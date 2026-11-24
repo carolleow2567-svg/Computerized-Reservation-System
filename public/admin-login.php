@@ -29,8 +29,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $error = "Please provide both admin identifier and password.";
         } else {
             // Prepared statement to prevent SQL injection
-            $stmt = $pdo->prepare("SELECT user_id, full_name, email, password, role FROM users WHERE email = :identifier OR full_name = :identifier LIMIT 1");
-            $stmt->execute(['identifier' => $emailOrUsername]);
+            $stmt = $pdo->prepare("SELECT user_id, full_name, email, password, role FROM users WHERE email = :email OR full_name = :full_name LIMIT 1");
+            $stmt->execute([
+                'email' => $emailOrUsername,
+                'full_name' => $emailOrUsername
+            ]);
             $user = $stmt->fetch();
 
             if ($user && password_verify($password, $user['password'])) {
