@@ -88,6 +88,41 @@ class SeatModel
         return array_values($trains);
     }
 
+    /** Future dates on which this route has a train (for "no result" suggestions). */
+    public function datesForRoute(int $from, int $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT DISTINCT DATE(f.departure_datetime) AS d
+               FROM schedules s
+               JOIN trains t ON t.train_id = s.train_id AND t.status = 'active'
+               JOIN v_schedule_stops f  ON f.schedule_id  = s.schedule_id AND f.station_id  = :f
+               JOIN v_schedule_stops tt ON tt.schedule_id = s.schedule_id AND tt.station_id = :t
+              WHERE s.status IN ('scheduled','delayed') AND f.stop_seq < tt.stop_seq
+                AND f.departure_datetime > NOW()
+              ORDER BY d LIMIT 5"
+        );
+        $stmt->execute([':f' => $from, ':t' => $to]);
+        return array_column($stmt->fetchAll(), 'd');
+    }
+
+    /** Routes (origin -> destination) that have a train on a date (for "no result" suggestions). */
+    public function routesOnDate(string $date): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT DISTINCT s.origin_station_id AS from_id, so.station_name AS from_name,
+                             s.destination_station_id AS to_id, sd.station_name AS to_name
+               FROM schedules s
+               JOIN trains t ON t.train_id = s.train_id AND t.status = 'active'
+               JOIN stations so ON so.station_id = s.origin_station_id
+               JOIN stations sd ON sd.station_id = s.destination_station_id
+              WHERE s.status IN ('scheduled','delayed') AND DATE(s.departure_datetime) = :d
+                AND s.departure_datetime > NOW()
+              ORDER BY so.station_name, sd.station_name LIMIT 8"
+        );
+        $stmt->execute([':d' => $date]);
+        return $stmt->fetchAll();
+    }
+
     /** One schedule between two stations (must still be bookable), or null. */
     public function segment(int $scheduleId, int $from, int $to): ?array
     {
