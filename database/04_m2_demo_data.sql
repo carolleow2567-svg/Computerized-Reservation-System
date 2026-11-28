@@ -61,20 +61,20 @@ SELECT s.schedule_id, st.station_id, x.seq,
 
 -- Coaches: Platinum P1; Gold G1 + G2; Silver S1
 INSERT IGNORE INTO coaches (train_id, coach_code, class_name, total_rows)
-SELECT train_id, 'P1', 'Platinum', 6 FROM trains WHERE train_number IN ('ETS 9','ETS 10');
+SELECT train_id, 'P1', 'Platinum', 12 FROM trains WHERE train_number IN ('ETS 9','ETS 10');
 INSERT IGNORE INTO coaches (train_id, coach_code, class_name, total_rows)
-SELECT t.train_id, c.code, 'Gold', 8 FROM trains t
+SELECT t.train_id, c.code, 'Gold', 12 FROM trains t
   JOIN (SELECT 'G1' code UNION ALL SELECT 'G2') c
  WHERE t.train_number IN ('ETS 9','ETS 23','ETS 31','ETS 10','ETS 24');
 INSERT IGNORE INTO coaches (train_id, coach_code, class_name, total_rows)
-SELECT train_id, 'S1', 'Silver', 8 FROM trains WHERE train_number IN ('ETS 23','ETS 31','ETS 24');
+SELECT train_id, 'S1', 'Silver', 12 FROM trains WHERE train_number IN ('ETS 23','ETS 31','ETS 24');
 
 -- Seats 1A..ND for every coach
 INSERT IGNORE INTO seats (coach_id, seat_number)
 SELECT c.coach_id, CONCAT(r.n, l.letter)
   FROM coaches c
   JOIN (SELECT 1 n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5
-        UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10) r
+        UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12) r
        ON r.n <= c.total_rows
   JOIN (SELECT 'A' letter UNION ALL SELECT 'B' UNION ALL SELECT 'C' UNION ALL SELECT 'D') l;
 
@@ -112,18 +112,19 @@ SELECT DISTINCT co.train_id, cl.class_id
 -- 2) Every class a train offers (train_classes) gets a test coach if it has none
 --    (coach code = class letter + 1, e.g. P1, G1, S1). M8 owns the real inventory.
 INSERT IGNORE INTO coaches (train_id, coach_code, class_name, total_rows)
-SELECT tc.train_id, CONCAT(cl.class_label, '1'), cl.class_name, 8
+SELECT tc.train_id, CONCAT(cl.class_label, '1'), cl.class_name, 12
   FROM train_classes tc
   JOIN classes cl ON cl.class_id = tc.class_id
  WHERE NOT EXISTS (SELECT 1 FROM coaches co
                     WHERE co.train_id = tc.train_id AND co.class_name = cl.class_name);
 
--- 3) Seats 1A..8D for coaches that have no seats yet
+-- 3) Make every test coach 12 rows (48 seats) like the design demo, then (re)generate seats
+UPDATE coaches SET total_rows = 12 WHERE total_rows < 12;
+
 INSERT IGNORE INTO seats (coach_id, seat_number)
 SELECT c.coach_id, CONCAT(r.n, l.letter)
   FROM coaches c
   JOIN (SELECT 1 n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5
-        UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10) r
+        UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12) r
        ON r.n <= c.total_rows
-  JOIN (SELECT 'A' letter UNION ALL SELECT 'B' UNION ALL SELECT 'C' UNION ALL SELECT 'D') l
- WHERE NOT EXISTS (SELECT 1 FROM seats s WHERE s.coach_id = c.coach_id);
+  JOIN (SELECT 'A' letter UNION ALL SELECT 'B' UNION ALL SELECT 'C' UNION ALL SELECT 'D') l;

@@ -8,6 +8,20 @@ class SeatModel
     /** Seat is blocked for a journey when another allocation overlaps its segment. */
     private const OVERLAP = "a.from_seq < ? AND a.to_seq > ?";
 
+    /**
+     * A seat is taken by a pending/confirmed booking in booking_seats (M3/M4's table).
+     * booking_seats.coach_number may be a real coach code (G1) or a plain letter (F, C, A):
+     * a real code matches that coach exactly; any other value matches by class + seat number.
+     * %s = SQL expression for the schedule id.
+     */
+    private const BOOKED = "EXISTS (SELECT 1 FROM booking_seats bs
+                                     JOIN bookings b ON b.booking_id = bs.booking_id
+                                    WHERE b.schedule_id = %s AND b.booking_status IN ('pending','confirmed')
+                                      AND bs.seat_number = se.seat_number AND bs.class_name = co.class_name
+                                      AND (bs.coach_number = co.coach_code
+                                           OR NOT EXISTS (SELECT 1 FROM coaches c2
+                                                           WHERE c2.train_id = co.train_id AND c2.coach_code = bs.coach_number)))";
+
     public function __construct(private PDO $pdo)
     {
         $this->pdo->exec("SET time_zone = '+08:00'");
@@ -47,7 +61,8 @@ class SeatModel
                              AND a.from_seq < tt.stop_seq AND a.to_seq > f.stop_seq
                              AND (a.allocation_status = 'confirmed'
                                   OR (a.allocation_status = 'held' AND a.hold_expires_at > NOW() AND a.user_id <> :u))
-                     )) AS free
+                     )
+                     AND NOT " . sprintf(self::BOOKED, 's.schedule_id') . ") AS free
             FROM schedules s
             JOIN trains t ON t.train_id = s.train_id AND t.status = 'active'
             JOIN v_schedule_stops f  ON f.schedule_id  = s.schedule_id AND f.station_id  = :f
@@ -194,15 +209,16 @@ class SeatModel
             EXISTS (SELECT 1 FROM seat_allocations a
                      WHERE a.schedule_id = ? AND a.seat_id = se.seat_id AND " . self::OVERLAP . "
                        AND a.allocation_status = 'held' AND a.hold_expires_at > NOW() AND a.user_id = ?) AS mine,
-            EXISTS (SELECT 1 FROM seat_allocations a
+            (EXISTS (SELECT 1 FROM seat_allocations a
                      WHERE a.schedule_id = ? AND a.seat_id = se.seat_id AND " . self::OVERLAP . "
                        AND (a.allocation_status = 'confirmed'
-                            OR (a.allocation_status = 'held' AND a.hold_expires_at > NOW() AND a.user_id <> ?))) AS busy
+                            OR (a.allocation_status = 'held' AND a.hold_expires_at > NOW() AND a.user_id <> ?)))
+                    OR " . sprintf(self::BOOKED, '?') . ") AS busy
             FROM seats se JOIN coaches co ON co.coach_id = se.coach_id
            WHERE co.train_id = ? AND co.class_name = ?
            ORDER BY co.coach_code, CAST(se.seat_number AS UNSIGNED), se.seat_number";
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([$scheduleId, $ts, $fs, $userId, $scheduleId, $ts, $fs, $userId, $trainId, $class]);
+        $stmt->execute([$scheduleId, $ts, $fs, $userId, $scheduleId, $ts, $fs, $userId, $scheduleId, $trainId, $class]);
 
         $coaches = [];
         foreach ($stmt->fetchAll() as $r) {
@@ -278,6 +294,19 @@ class SeatModel
             if ((int) $stmt->fetchColumn() > 0) {
                 $this->pdo->rollBack();
                 return ['ok' => false, 'to' => 'back', 'message' => 'Sorry, someone just booked one of those seats. Please choose different seats.'];
+            }
+
+            // seats already taken by a pending/confirmed booking (booking_seats)
+            $stmt = $this->pdo->prepare(
+                "SELECT COUNT(*)
+                   FROM seats se JOIN coaches co ON co.coach_id = se.coach_id
+                  WHERE se.seat_id IN ($in)
+                    AND " . sprintf(self::BOOKED, '?') . ""
+            );
+            $stmt->execute([...$ids, $scheduleId]);
+            if ((int) $stmt->fetchColumn() > 0) {
+                $this->pdo->rollBack();
+                return ['ok' => false, 'to' => 'back', 'message' => 'Sorry, one of those seats has just been booked. Please choose different seats.'];
             }
 
             $insert = $this->pdo->prepare(

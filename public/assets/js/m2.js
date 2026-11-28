@@ -35,7 +35,18 @@
   function update() {
     var checked = form.querySelectorAll('input[name="seats[]"]:checked');
     counter.textContent = checked.length;
+    var fare = parseFloat(form.dataset.fare) || 0;
+    var total = document.getElementById('total_fare');
+    if (total) {
+      total.textContent = 'RM ' + (fare * checked.length).toLocaleString('en-US', {
+        minimumFractionDigits: 2, maximumFractionDigits: 2
+      });
+    }
     cont.disabled = checked.length !== max;
+    var left = max - checked.length;
+    cont.textContent = left > 0
+      ? 'Select ' + left + ' more seat' + (left > 1 ? 's' : '')
+      : 'Continue to passenger details';
     var names = [];
     checked.forEach(function (c) { names.push(c.dataset.label); });
     list.textContent = names.length ? names.join(', ') : 'None yet';
