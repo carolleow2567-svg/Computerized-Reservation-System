@@ -18,7 +18,16 @@ $stepNames = ['Search', 'Seats', 'Passenger details', 'Payment', 'E-ticket'];
 </head>
 <body>
 <header class="top"><div class="wrap nav">
-  <a class="brand" href="<?= e(URL_HOME) ?>">RailMY</a>
+  <a class="brand" href="<?= e(URL_HOME) ?>" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;">
+    <svg width="24" height="28" viewBox="0 0 24 28" fill="none" aria-hidden="true">
+      <rect x="4" y="2" width="16" height="17" rx="4.5" fill="#F5A623"/>
+      <rect x="7" y="5.5" width="10" height="6.5" rx="1.5" fill="#0B2249"/>
+      <circle cx="8.5" cy="15.5" r="1.6" fill="#0B2249"/>
+      <circle cx="15.5" cy="15.5" r="1.6" fill="#0B2249"/>
+      <path d="M8.5 20L3.5 26M15.5 20L20.5 26" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+    <span>RailMY</span>
+  </a>
   <nav class="links" aria-label="Main">
     <a href="<?= e(URL_HOME) ?>">Home</a>
     <a class="on" href="train-search.php">Search Trains</a>

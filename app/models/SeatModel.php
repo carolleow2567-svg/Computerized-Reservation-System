@@ -52,7 +52,11 @@ class SeatModel
             JOIN trains t ON t.train_id = s.train_id AND t.status = 'active'
             JOIN v_schedule_stops f  ON f.schedule_id  = s.schedule_id AND f.station_id  = :f
             JOIN v_schedule_stops tt ON tt.schedule_id = s.schedule_id AND tt.station_id = :t
-            JOIN (SELECT DISTINCT train_id, class_name FROM coaches) c ON c.train_id = s.train_id
+            JOIN (SELECT DISTINCT co.train_id, co.class_name
+                    FROM coaches co
+                    JOIN classes cl ON cl.class_name = co.class_name
+                    JOIN train_classes tcl ON tcl.train_id = co.train_id AND tcl.class_id = cl.class_id) c
+              ON c.train_id = s.train_id
             JOIN travel_classes tc ON tc.class_name = c.class_name
            WHERE s.status IN ('scheduled','delayed')
              AND f.stop_seq < tt.stop_seq
@@ -114,7 +118,10 @@ class SeatModel
     {
         $stmt = $this->pdo->prepare(
             'SELECT DISTINCT tc.class_name, tc.fare_multiplier, tc.sort_order
-               FROM coaches c JOIN travel_classes tc ON tc.class_name = c.class_name
+               FROM coaches c
+               JOIN travel_classes tc ON tc.class_name = c.class_name
+               JOIN classes cl ON cl.class_name = c.class_name
+               JOIN train_classes tcl ON tcl.train_id = c.train_id AND tcl.class_id = cl.class_id
               WHERE c.train_id = ? ORDER BY tc.sort_order'
         );
         $stmt->execute([$trainId]);
@@ -195,6 +202,11 @@ class SeatModel
         if (!$seg) {
             return ['ok' => false, 'to' => 'search',
                     'message' => 'This train is no longer available for your journey. Please search again.'];
+        }
+
+        if (!isset($this->classPrices((int) $seg['train_id'], 0.0)[$class])) {
+            return ['ok' => false, 'to' => 'search',
+                    'message' => 'That class is not available on this train. Please search again.'];
         }
 
         $in = implode(',', array_fill(0, count($ids), '?'));

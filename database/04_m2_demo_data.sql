@@ -1,6 +1,9 @@
 -- =====================================================
--- M2 DEMO DATA (for testing only). Safe to run more than once.
--- Run AFTER 03_m2_seat_tables.sql.
+-- M2 TEST DATA (for testing only). Safe to run more than once.
+-- Run AFTER 03_m2_seat_tables.sql. Contains:
+--   demo passengers, demo ETS trains/schedules/seats, and at the end
+--   test coaches + seats for every train/class listed in M7's train_classes.
+-- Final seat inventory belongs to M8.
 -- =====================================================
 USE computerized_reservation_system;
 
@@ -94,3 +97,33 @@ SELECT s.schedule_id, se.seat_id, u.user_id,
   JOIN users   u  ON u.email = 'm2other@example.com'
  WHERE DATE(s.departure_datetime) = DATE_ADD(CURDATE(), INTERVAL 1 DAY)
    AND NOT EXISTS (SELECT 1 FROM seat_allocations a WHERE a.schedule_id = s.schedule_id AND a.seat_id = se.seat_id);
+
+-- =====================================================
+-- Align with M7's train_classes (classes a train offers)
+-- =====================================================
+-- 1) M2's demo ETS trains: offer the classes their coaches have
+INSERT IGNORE INTO train_classes (train_id, class_id)
+SELECT DISTINCT co.train_id, cl.class_id
+  FROM coaches co
+  JOIN trains  t  ON t.train_id = co.train_id
+  JOIN classes cl ON cl.class_name = co.class_name
+ WHERE t.train_number IN ('ETS 9','ETS 10','ETS 23','ETS 24','ETS 31');
+
+-- 2) Every class a train offers (train_classes) gets a test coach if it has none
+--    (coach code = class letter + 1, e.g. P1, G1, S1). M8 owns the real inventory.
+INSERT IGNORE INTO coaches (train_id, coach_code, class_name, total_rows)
+SELECT tc.train_id, CONCAT(cl.class_label, '1'), cl.class_name, 8
+  FROM train_classes tc
+  JOIN classes cl ON cl.class_id = tc.class_id
+ WHERE NOT EXISTS (SELECT 1 FROM coaches co
+                    WHERE co.train_id = tc.train_id AND co.class_name = cl.class_name);
+
+-- 3) Seats 1A..8D for coaches that have no seats yet
+INSERT IGNORE INTO seats (coach_id, seat_number)
+SELECT c.coach_id, CONCAT(r.n, l.letter)
+  FROM coaches c
+  JOIN (SELECT 1 n UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5
+        UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10) r
+       ON r.n <= c.total_rows
+  JOIN (SELECT 'A' letter UNION ALL SELECT 'B' UNION ALL SELECT 'C' UNION ALL SELECT 'D') l
+ WHERE NOT EXISTS (SELECT 1 FROM seats s WHERE s.coach_id = c.coach_id);
