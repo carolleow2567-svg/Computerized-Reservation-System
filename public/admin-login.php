@@ -1,10 +1,9 @@
 <?php
-// public/admin-login.php - High-End Luxury Dark Glassmorphism Admin Login (M6)
+// public/admin-login.php - Admin Authentication Portal (M6)
 session_start();
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/helpers/auth.php';
 
-// Redirect if already logged in as admin
 if (is_admin()) {
     header("Location: admin-dashboard.php");
     exit();
@@ -12,13 +11,11 @@ if (is_admin()) {
 
 $error = "";
 
-// CSRF Token Generation
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    // CSRF Check
     if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
         $error = "Session validation failed. Please refresh and try again.";
     } else {
@@ -26,9 +23,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $password = trim($_POST['password'] ?? '');
 
         if (empty($emailOrUsername) || empty($password)) {
-            $error = "Please provide both admin identifier and password.";
+            $error = "Please enter both email/username and password.";
         } else {
-            // Prepared statement to prevent SQL injection
             $stmt = $pdo->prepare("SELECT user_id, full_name, email, password, role FROM users WHERE email = :email OR full_name = :full_name LIMIT 1");
             $stmt->execute([
                 'email' => $emailOrUsername,
@@ -38,7 +34,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             if ($user && password_verify($password, $user['password'])) {
                 if ($user['role'] === 'admin') {
-                    // Regenerate session ID against session fixation attacks
                     session_regenerate_id(true);
 
                     $_SESSION['user_id'] = $user['user_id'];
@@ -49,213 +44,926 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     header("Location: admin-dashboard.php");
                     exit();
                 } else {
-                    $error = "Access Restricted: This account does not possess administrator clearance.";
+                    $error = "Access denied. Administrator account required.";
                 }
             } else {
-                $error = "Invalid administrator credentials supplied.";
+                $error = "Invalid email or password.";
             }
         }
     }
 }
+
+$skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out']);
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CRS Command Portal | Admin Authentication</title>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <title>Admin Sign In | CRS</title>
+    <script>
+        (function () {
+            let saved = localStorage.getItem('crs_m6_theme') || 'light';
+            if (saved === 'light-dark') saved = 'snowy';
+            document.documentElement.setAttribute('data-theme', saved);
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --primary-accent: #6366f1;
-            --primary-glow: rgba(99, 102, 241, 0.45);
-            --bg-dark: #090d16;
-            --card-bg: rgba(18, 24, 38, 0.75);
-            --border-glass: rgba(255, 255, 255, 0.08);
+        /* Theme 1: Light (#ededed) */
+        :root, [data-theme="light"] {
+            --bg: #ededed;
+            --surface: #ffffff;
+            --surface-alt: #f4f4f5;
+            --ink: #111827;
+            --ink-soft: #4b5563;
+            --ink-muted: #71717a;
+            --border: #d4d4d8;
+            --grid-dot: #c8c8cd;
+            --accent: #059669;
+            --accent-hover: #047857;
+            --accent-soft: #dcfce7;
+            --btn-bg: #111827;
+            --btn-ink: #ffffff;
+            --icon-fill: #111827;
+            --cursor-fill: rgba(17, 24, 39, 0.08);
+            --cursor-stroke: rgba(5, 150, 105, 0.30);
+            --ring-border: rgba(17, 24, 39, 0.14);
+            --spotlight: rgba(5, 150, 105, 0.08);
+            --shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.06);
+            --danger-bg: #fef2f2;
+            --danger-ink: #b91c1c;
+            --danger-border: #fecaca;
+            --warn-bg: #fffbeb;
+            --warn-ink: #b45309;
+            --warn-border: #fde68a;
+            --info-bg: #ecfdf5;
+            --info-ink: #047857;
+            --info-border: #a7f3d0;
         }
+
+        /* Theme 2: Cream (#FDFBD4) */
+        [data-theme="cream"] {
+            --bg: #FDFBD4;
+            --surface: #FFFDF0;
+            --surface-alt: #F6F2C2;
+            --ink: #2C2214;
+            --ink-soft: #5E4E37;
+            --ink-muted: #8C7B62;
+            --border: #E0D8A6;
+            --grid-dot: #D5CC92;
+            --accent: #B45309;
+            --accent-hover: #92400E;
+            --accent-soft: #FEF3C7;
+            --btn-bg: #2C2214;
+            --btn-ink: #FFFDF0;
+            --icon-fill: #2C2214;
+            --cursor-fill: rgba(44, 34, 20, 0.08);
+            --cursor-stroke: rgba(180, 83, 9, 0.32);
+            --ring-border: rgba(44, 34, 20, 0.14);
+            --spotlight: rgba(180, 83, 9, 0.09);
+            --shadow: 0 20px 40px -20px rgba(44, 34, 20, 0.16), 0 1px 3px rgba(44, 34, 20, 0.06);
+            --danger-bg: #fef2f2;
+            --danger-ink: #991b1b;
+            --danger-border: #fecaca;
+            --warn-bg: #fef3c7;
+            --warn-ink: #92400e;
+            --warn-border: #fcd34d;
+            --info-bg: #fef3c7;
+            --info-ink: #92400e;
+            --info-border: #fde68a;
+        }
+
+        /* Theme 3: Dark Snowy (Blurred Animated GIF Background) */
+        [data-theme="snowy"] {
+            --bg: #0c131d;
+            --surface: rgba(13, 21, 34, 0.78);
+            --surface-alt: rgba(23, 35, 54, 0.82);
+            --ink: #eef4fb;
+            --ink-soft: #b2c5da;
+            --ink-muted: #7b94b0;
+            --border: rgba(148, 179, 212, 0.22);
+            --grid-dot: transparent;
+            --accent: #f59e0b;
+            --accent-hover: #d97706;
+            --accent-soft: rgba(245, 158, 11, 0.18);
+            --btn-bg: #f59e0b;
+            --btn-ink: #0c131d;
+            --icon-fill: #eef4fb;
+            --cursor-fill: rgba(238, 244, 251, 0.12);
+            --cursor-stroke: rgba(251, 191, 36, 0.45);
+            --ring-border: rgba(238, 244, 251, 0.22);
+            --spotlight: rgba(245, 158, 11, 0.12);
+            --shadow: 0 24px 52px -16px rgba(0, 0, 0, 0.75);
+            --danger-bg: rgba(239, 68, 68, 0.18);
+            --danger-ink: #fca5a5;
+            --danger-border: rgba(239, 68, 68, 0.35);
+            --warn-bg: rgba(245, 158, 11, 0.18);
+            --warn-ink: #fcd34d;
+            --warn-border: rgba(245, 158, 11, 0.35);
+            --info-bg: rgba(56, 189, 248, 0.18);
+            --info-ink: #bae6fd;
+            --info-border: rgba(56, 189, 248, 0.35);
+        }
+
+        /* Theme 4: Midnight Black */
+        [data-theme="midnight"] {
+            --bg: #030508;
+            --surface: #0b0f17;
+            --surface-alt: #121824;
+            --ink: #f8fafc;
+            --ink-soft: #94a3b8;
+            --ink-muted: #64748b;
+            --border: #1e293b;
+            --grid-dot: #162032;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --accent-soft: rgba(59, 130, 246, 0.14);
+            --btn-bg: #3b82f6;
+            --btn-ink: #ffffff;
+            --icon-fill: #f8fafc;
+            --cursor-fill: rgba(248, 250, 252, 0.06);
+            --cursor-stroke: rgba(59, 130, 246, 0.38);
+            --ring-border: rgba(148, 163, 184, 0.14);
+            --spotlight: rgba(59, 130, 246, 0.11);
+            --shadow: 0 24px 52px -16px rgba(0, 0, 0, 0.85);
+            --danger-bg: rgba(239, 68, 68, 0.14);
+            --danger-ink: #fca5a5;
+            --danger-border: rgba(239, 68, 68, 0.32);
+            --warn-bg: rgba(245, 158, 11, 0.14);
+            --warn-ink: #fcd34d;
+            --warn-border: rgba(245, 158, 11, 0.32);
+            --info-bg: rgba(59, 130, 246, 0.14);
+            --info-ink: #93c5fd;
+            --info-border: rgba(59, 130, 246, 0.32);
+        }
+
         * {
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Plus Jakarta Sans', sans-serif;
         }
+
         body {
-            background-color: var(--bg-dark);
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.22) 0px, transparent 50%),
-                radial-gradient(at 100% 100%, rgba(14, 165, 233, 0.18) 0px, transparent 50%),
-                radial-gradient(at 50% 50%, rgba(244, 63, 94, 0.08) 0px, transparent 60%);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: var(--bg);
+            color: var(--ink);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow-x: hidden;
-            color: #f1f5f9;
+            overflow: hidden;
+            position: relative;
+            transition: background-color 0.25s ease, color 0.25s ease;
         }
-        .login-wrapper {
+
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+            background-size: 24px 24px;
+            z-index: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        /* Blurred GIF Snowy Background */
+        .snowy-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+            overflow: hidden;
+            transition: opacity 0.4s ease;
+        }
+
+        .snowy-bg::before {
+            content: "";
+            position: absolute;
+            inset: -24px;
+            background: url('assets/images/m6-snowy-train.gif') center center / cover no-repeat;
+            filter: blur(6px);
+            transform: scale(1.05);
+        }
+
+        .snowy-bg::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(8, 13, 22, 0.44) 0%, rgba(8, 13, 22, 0.34) 50%, rgba(8, 13, 22, 0.56) 100%);
+        }
+
+        [data-theme="snowy"] .snowy-bg {
+            opacity: 1;
+        }
+
+        [data-theme="snowy"] .bg-grid {
+            opacity: 0;
+        }
+
+        [data-theme="snowy"] .card,
+        [data-theme="snowy"] .side-dock {
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        /* Small Cursor-Following User Icon (Login Only) */
+        .cursor-spotlight {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background: radial-gradient(
+                220px circle at var(--mx, 50%) var(--my, 50%),
+                var(--spotlight),
+                transparent 72%
+            );
+        }
+
+        .cursor-bg-ring {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 104px;
+            height: 104px;
+            z-index: 1;
+            pointer-events: none;
+            border-radius: 50%;
+            border: 1px dashed var(--ring-border);
+            will-change: transform;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+        }
+
+        .cursor-bg-icon {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 72px;
+            height: 72px;
+            z-index: 1;
+            pointer-events: none;
+            will-change: transform;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+        }
+
+        body.cursor-active .cursor-bg-icon,
+        body.cursor-active .cursor-bg-ring {
+            opacity: 1;
+        }
+
+        .cursor-bg-icon svg {
             width: 100%;
-            max-width: 440px;
+            height: 100%;
+            overflow: visible;
+        }
+
+        /* Collapsible Side-Docked Theme Panel (Hides to the right side) */
+        .side-dock {
+            position: fixed;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%) translateX(calc(100% - 30px));
+            z-index: 50;
+            display: flex;
+            align-items: stretch;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-right: none;
+            border-radius: 10px 0 0 10px;
+            box-shadow: -8px 12px 30px rgba(0, 0, 0, 0.14);
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        .side-dock.open {
+            transform: translateY(-50%) translateX(0);
+        }
+
+        .dock-handle {
+            width: 30px;
+            border: none;
+            background: transparent;
+            color: var(--ink);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 10px 0;
+            border-right: 1px solid var(--border);
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .dock-handle:hover {
+            background: var(--surface-alt);
+            color: var(--accent);
+        }
+
+        .dock-handle svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .dock-body {
+            padding: 14px 16px;
+            width: 196px;
+        }
+
+        .dock-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--ink-muted);
+            margin-bottom: 10px;
+        }
+
+        .theme-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .theme-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            background: var(--surface-alt);
+            color: var(--ink-soft);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .theme-btn svg {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .theme-btn:hover {
+            color: var(--ink);
+            border-color: var(--accent);
+        }
+
+        .theme-btn.active {
+            background: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* Center Ball -> User Icon Morph Stage */
+        .morph-stage {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 30;
+            pointer-events: none;
+            transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        body.portal-ready .morph-stage {
+            opacity: 0;
+            transform: translateY(-100px) scale(0.5);
+        }
+
+        .morph-box {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .morph-pulse-ring {
+            position: absolute;
+            inset: 8px;
+            border-radius: 50%;
+            border: 1.5px solid var(--accent);
+            opacity: 0.4;
+            animation: pulseRing 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+
+        .morph-svg {
+            width: 96px;
+            height: 96px;
+            overflow: visible;
+        }
+
+        .morph-svg.is-gooey .morph-group {
+            filter: url(#ball-user-goo);
+        }
+
+        .morph-head {
+            transform-origin: 50px 50px;
+            transition: transform 0.85s cubic-bezier(0.34, 1.45, 0.64, 1);
+        }
+
+        .morph-shoulders {
+            transform-origin: 50px 50px;
+            transition: transform 0.85s cubic-bezier(0.34, 1.45, 0.64, 1), opacity 0.35s ease;
+        }
+
+        .morph-stage.state-ball .morph-head {
+            transform: translate(0px, 22.5px) scale(1.42);
+        }
+
+        .morph-stage.state-ball .morph-shoulders {
+            transform: translate(0px, -22px) scale(0.3, 0.32);
+            opacity: 0;
+        }
+
+        .morph-stage.state-user .morph-head {
+            transform: translate(0px, 0px) scale(1);
+        }
+
+        .morph-stage.state-user .morph-shoulders {
+            transform: translate(0px, 0px) scale(1);
+            opacity: 1;
+        }
+
+        .morph-label {
+            margin-top: 14px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11.5px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--ink-soft);
+        }
+
+        @keyframes pulseRing {
+            0% { transform: scale(0.85); opacity: 0.7; }
+            100% { transform: scale(1.45); opacity: 0; }
+        }
+
+        /* Login Card */
+        .login-container {
+            width: 100%;
+            max-width: 400px;
             padding: 20px;
             position: relative;
             z-index: 10;
-        }
-        .glass-card {
-            background: var(--card-bg);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--border-glass);
-            border-radius: 24px;
-            padding: 2.75rem 2.25rem;
-            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 40px rgba(99, 102, 241, 0.15);
-        }
-        .brand-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 6px 14px;
-            border-radius: 999px;
-            background: rgba(99, 102, 241, 0.15);
-            border: 1px solid rgba(99, 102, 241, 0.3);
-            color: #a5b4fc;
-            font-size: 0.8rem;
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-        }
-        .form-control {
-            background: rgba(15, 23, 42, 0.6);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: #f8fafc;
-            border-radius: 12px;
-            padding: 0.75rem 1rem 0.75rem 2.75rem;
-            font-size: 0.95rem;
-            transition: all 0.25s ease;
-        }
-        .form-control:focus {
-            background: rgba(15, 23, 42, 0.85);
-            border-color: #6366f1;
-            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.25);
-            color: #ffffff;
-        }
-        .input-icon-wrapper {
-            position: relative;
-        }
-        .input-icon-wrapper i {
-            position: absolute;
-            left: 1rem;
-            top: 50%;
-            transform: translateY(-50%);
-            color: #64748b;
-            font-size: 1.1rem;
+            opacity: 0;
+            transform: translateY(18px) scale(0.98);
+            transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
             pointer-events: none;
-            transition: color 0.2s;
         }
-        .form-control:focus + i, .form-control:not(:placeholder-shown) + i {
-            color: #818cf8;
+
+        body.portal-ready .login-container {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
         }
-        .btn-luxury {
-            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 50%, #06b6d4 100%);
-            border: none;
-            color: #ffffff;
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 34px 30px 26px;
+            box-shadow: var(--shadow);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        .card-header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .avatar-trigger {
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+        }
+
+        .avatar-trigger:hover {
+            transform: scale(1.06);
+            border-color: var(--accent);
+            background: var(--accent-soft);
+        }
+
+        .avatar-trigger svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        .card-header h1 {
+            font-size: 21px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+            margin-bottom: 4px;
+        }
+
+        .card-header p {
+            font-size: 13px;
+            color: var(--ink-soft);
+        }
+
+        .alert {
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            margin-bottom: 16px;
+            border: 1px solid transparent;
+        }
+
+        .alert-danger {
+            background: var(--danger-bg);
+            color: var(--danger-ink);
+            border-color: var(--danger-border);
+        }
+
+        .alert-warn {
+            background: var(--warn-bg);
+            color: var(--warn-ink);
+            border-color: var(--warn-border);
+        }
+
+        .alert-info {
+            background: var(--info-bg);
+            color: var(--info-ink);
+            border-color: var(--info-border);
+        }
+
+        .field {
+            margin-bottom: 15px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 12.5px;
             font-weight: 600;
-            padding: 0.85rem;
-            border-radius: 12px;
-            box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.5);
-            transition: all 0.25s ease;
-            letter-spacing: 0.3px;
+            color: var(--ink);
+            margin-bottom: 6px;
         }
-        .btn-luxury:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 15px 30px -5px rgba(79, 70, 229, 0.65);
+
+        .field input {
+            width: 100%;
+            padding: 11px 13px;
+            font-size: 14px;
+            font-family: inherit;
+            color: var(--ink);
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+
+        .field input::placeholder {
+            color: var(--ink-muted);
+        }
+
+        .field input:focus {
+            background: var(--surface);
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        .btn-submit {
+            width: 100%;
+            margin-top: 6px;
+            padding: 11px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: inherit;
+            color: var(--btn-ink);
+            background: var(--btn-bg);
+            border: none;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.12s ease;
+        }
+
+        .btn-submit:hover {
+            background: var(--accent);
             color: #ffffff;
         }
-        .quick-hint {
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px dashed rgba(255, 255, 255, 0.12);
-            border-radius: 12px;
-            padding: 12px;
+
+        .btn-submit:active {
+            transform: scale(0.99);
+        }
+
+        .demo-creds {
+            margin-top: 14px;
+            padding: 10px 12px;
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 8px;
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.8rem;
-            color: #94a3b8;
+            font-size: 11.5px;
+            color: var(--ink-soft);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .demo-creds strong {
+            color: var(--ink);
+        }
+
+        .card-footer {
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .card-footer a,
+        .card-footer button {
+            background: none;
+            border: none;
+            padding: 0;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--accent);
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .card-footer a:hover,
+        .card-footer button:hover {
+            text-decoration: underline;
         }
     </style>
 </head>
-<body>
+<body class="<?= $skipIntro ? 'portal-ready' : '' ?>">
 
-<div class="login-wrapper">
-    <div class="glass-card">
-        <div class="text-center mb-4">
-            <div class="brand-badge mb-3">
-                <i class="bi bi-shield-lock-fill text-indigo-400"></i> CRS CORE • M6 AUTH
+<div class="bg-grid"></div>
+<div class="snowy-bg" aria-hidden="true"></div>
+<div class="cursor-spotlight" id="cursorSpotlight"></div>
+
+<!-- Small Cursor-Following User Icon (Login Only) -->
+<div class="cursor-bg-ring" id="cursorBgRing" aria-hidden="true"></div>
+<div class="cursor-bg-icon" id="cursorBgIcon" aria-hidden="true">
+    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <g fill="var(--cursor-fill)" stroke="var(--cursor-stroke)" stroke-width="1.5">
+            <circle cx="50" cy="27.5" r="19" />
+            <path d="M 32 54 Q 50 66 68 54 C 79 54 90 61 90 74 L 90 83 C 90 92 83 96 73 96 L 27 96 C 17 96 10 92 10 83 L 10 74 C 10 61 21 54 32 54 Z" />
+        </g>
+    </svg>
+</div>
+
+<!-- Collapsible Side-Docked Theme Panel -->
+<aside id="sideDock" class="side-dock" aria-label="Theme Options">
+    <button type="button" id="dockToggle" class="dock-handle" title="Toggle Theme Panel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
+            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
+            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+        </svg>
+    </button>
+    <div class="dock-body">
+        <div class="dock-title">Appearance</div>
+        <div class="theme-list">
+            <button type="button" class="theme-btn" data-set-theme="light">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                Light
+            </button>
+            <button type="button" class="theme-btn" data-set-theme="cream">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
+                Cream
+            </button>
+            <button type="button" class="theme-btn" data-set-theme="snowy">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/></svg>
+                Dark Snowy
+            </button>
+            <button type="button" class="theme-btn" data-set-theme="midnight">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                Midnight
+            </button>
+        </div>
+    </div>
+</aside>
+
+<!-- Center Screen Ball -> User Icon Morph Stage -->
+<div id="morphStage" class="morph-stage state-ball" aria-hidden="true">
+    <div class="morph-box">
+        <div class="morph-pulse-ring"></div>
+        <svg id="morphSvg" class="morph-svg is-gooey" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <filter id="ball-user-goo">
+                    <feGaussianBlur in="SourceGraphic" stdDeviation="3.2" result="blur" />
+                    <feColorMatrix in="blur" mode="matrix" values="
+                        1 0 0 0 0
+                        0 1 0 0 0
+                        0 0 1 0 0
+                        0 0 0 20 -8" result="goo" />
+                    <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
+                </filter>
+            </defs>
+            <g class="morph-group" fill="var(--icon-fill)">
+                <circle class="morph-head" cx="50" cy="27.5" r="19" />
+                <path class="morph-shoulders" d="M 32 54 Q 50 66 68 54 C 79 54 90 61 90 74 L 90 83 C 90 92 83 96 73 96 L 27 96 C 17 96 10 92 10 83 L 10 74 C 10 61 21 54 32 54 Z" />
+            </g>
+        </svg>
+    </div>
+    <div id="morphLabel" class="morph-label">Admin Portal</div>
+</div>
+
+<!-- Login Card -->
+<div class="login-container">
+    <div class="card">
+        <div class="card-header">
+            <div id="replayAvatarBtn" class="avatar-trigger" title="Replay ball-to-user icon transition">
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="50" cy="27.5" r="19" fill="var(--icon-fill)" />
+                    <path d="M 32 54 Q 50 66 68 54 C 79 54 90 61 90 74 L 90 83 C 90 92 83 96 73 96 L 27 96 C 17 96 10 92 10 83 L 10 74 C 10 61 21 54 32 54 Z" fill="var(--icon-fill)" />
+                </svg>
             </div>
-            <h2 class="fw-bold tracking-tight text-white mb-1">Command Portal</h2>
-            <p class="text-secondary small mb-0">Authorized Administrator Access Only</p>
+            <h1>Administrator Sign In</h1>
+            <p>Computerized Railway Reservation System</p>
         </div>
 
         <?php if (isset($_GET['error']) && $_GET['error'] === 'unauthorized'): ?>
-            <div class="alert alert-warning py-2 small border-0 bg-warning-subtle text-warning-emphasis rounded-3 mb-3 d-flex align-items-center">
-                <i class="bi bi-shield-slash-fill me-2 fs-5"></i> Unauthorized access. Please authenticate.
-            </div>
+            <div class="alert alert-warn">Please sign in with an administrator account to continue.</div>
         <?php endif; ?>
 
         <?php if (isset($_GET['logged_out'])): ?>
-            <div class="alert alert-info py-2 small border-0 bg-info-subtle text-info-emphasis rounded-3 mb-3 d-flex align-items-center">
-                <i class="bi bi-check-circle-fill me-2 fs-5"></i> Session terminated securely.
-            </div>
+            <div class="alert alert-info">You have been signed out.</div>
         <?php endif; ?>
 
         <?php if (!empty($error)): ?>
-            <div class="alert alert-danger py-2 small border-0 bg-danger-subtle text-danger-emphasis rounded-3 mb-3 d-flex align-items-center">
-                <i class="bi bi-exclamation-octagon-fill me-2 fs-5"></i> <?= esc($error) ?>
-            </div>
+            <div class="alert alert-danger"><?= esc($error) ?></div>
         <?php endif; ?>
 
         <form method="POST" action="admin-login.php">
             <input type="hidden" name="csrf_token" value="<?= esc($_SESSION['csrf_token']) ?>">
 
-            <div class="mb-3">
-                <label class="form-label text-slate-300 small fw-semibold">Admin Email / Username</label>
-                <div class="input-icon-wrapper">
-                    <input type="text" name="email" class="form-control" placeholder="admin@crs.com" required autofocus>
-                    <i class="bi bi-person-badge"></i>
-                </div>
+            <div class="field">
+                <label for="email">Email or Full Name</label>
+                <input id="email" type="text" name="email" placeholder="admin@crs.com" required autofocus>
             </div>
 
-            <div class="mb-4">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                    <label class="form-label text-slate-300 small fw-semibold mb-0">Password</label>
-                    <span class="text-xs text-muted">Argon2 / BCRYPT</span>
-                </div>
-                <div class="input-icon-wrapper">
-                    <input type="password" name="password" class="form-control" placeholder="••••••••••••" required>
-                    <i class="bi bi-key-fill"></i>
-                </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input id="password" type="password" name="password" placeholder="Enter your password" required>
             </div>
 
-            <button type="submit" class="btn btn-luxury w-100 mb-3">
-                <i class="bi bi-box-arrow-in-right me-1"></i> Authenticate & Enter
-            </button>
+            <button type="submit" class="btn-submit">Sign In</button>
         </form>
 
-        <div class="quick-hint mt-3">
-            <div class="d-flex justify-content-between align-items-center">
-                <span>Demo User:</span>
-                <span class="text-white">admin@crs.com</span>
-            </div>
-            <div class="d-flex justify-content-between align-items-center mt-1">
-                <span>Password:</span>
-                <span class="text-white">admin123</span>
-            </div>
-            <div class="text-center mt-2 pt-2 border-top border-secondary border-opacity-25">
-                <a href="setup_crs_database.php" class="text-info text-decoration-none small">
-                    <i class="bi bi-database-gear me-1"></i> First time? Click to initialize DB
-                </a>
-            </div>
+        <div class="demo-creds">
+            <span>Demo: <strong>admin@crs.com</strong></span>
+            <span>Pass: <strong>admin123</strong></span>
+        </div>
+
+        <div class="card-footer">
+            <a href="setup_crs_database.php">Initialize Database</a>
+            <button type="button" id="replayIntroBtn">Replay Icon Morph</button>
         </div>
     </div>
 </div>
 
+<script>
+    // 1. Side-Docked Theme Panel & 4-Theme Manager
+    const sideDock = document.getElementById('sideDock');
+    const dockToggle = document.getElementById('dockToggle');
+    const themeBtns = document.querySelectorAll('[data-set-theme]');
+
+    dockToggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sideDock.classList.toggle('open');
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!sideDock.contains(e.target)) {
+            sideDock.classList.remove('open');
+        }
+    });
+
+    function applyTheme(theme) {
+        if (theme === 'light-dark') theme = 'snowy';
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('crs_m6_theme', theme);
+        themeBtns.forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-set-theme') === theme);
+        });
+    }
+    applyTheme(localStorage.getItem('crs_m6_theme') || 'light');
+    themeBtns.forEach(btn => {
+        btn.addEventListener('click', () => applyTheme(btn.getAttribute('data-set-theme')));
+    });
+
+    // 2. Center Ball-to-User-Icon Morph Sequence
+    const morphStage = document.getElementById('morphStage');
+    const morphSvg = document.getElementById('morphSvg');
+    const morphLabel = document.getElementById('morphLabel');
+    const replayAvatarBtn = document.getElementById('replayAvatarBtn');
+    const replayIntroBtn = document.getElementById('replayIntroBtn');
+
+    let timers = [];
+
+    function playMorph() {
+        timers.forEach(clearTimeout);
+        timers = [];
+
+        document.body.classList.remove('portal-ready');
+        morphStage.classList.remove('state-user');
+        morphStage.classList.add('state-ball');
+        morphSvg.classList.add('is-gooey');
+        morphLabel.textContent = 'Admin Portal';
+
+        timers.push(setTimeout(() => {
+            morphStage.classList.remove('state-ball');
+            morphStage.classList.add('state-user');
+            morphLabel.textContent = 'Admin Identity';
+        }, 480));
+
+        timers.push(setTimeout(() => {
+            morphSvg.classList.remove('is-gooey');
+        }, 1150));
+
+        timers.push(setTimeout(() => {
+            document.body.classList.add('portal-ready');
+        }, 1650));
+    }
+
+    <?php if (!$skipIntro): ?>
+        window.addEventListener('DOMContentLoaded', playMorph);
+    <?php endif; ?>
+
+    replayAvatarBtn.addEventListener('click', playMorph);
+    replayIntroBtn.addEventListener('click', playMorph);
+
+    // 3. Small Dynamic Cursor-Following Background User Icon (Login Only)
+    const spotlight = document.getElementById('cursorSpotlight');
+    const bgIcon = document.getElementById('cursorBgIcon');
+    const bgRing = document.getElementById('cursorBgRing');
+
+    let targetX = window.innerWidth / 2;
+    let targetY = window.innerHeight / 2;
+    let currentX = targetX;
+    let currentY = targetY;
+    let ringX = targetX;
+    let ringY = targetY;
+    let cursorMoved = false;
+
+    window.addEventListener('mousemove', (e) => {
+        targetX = e.clientX;
+        targetY = e.clientY;
+        if (!cursorMoved) {
+            cursorMoved = true;
+            document.body.classList.add('cursor-active');
+        }
+        spotlight.style.setProperty('--mx', `${targetX}px`);
+        spotlight.style.setProperty('--my', `${targetY}px`);
+    });
+
+    document.addEventListener('mouseleave', () => {
+        document.body.classList.remove('cursor-active');
+        cursorMoved = false;
+    });
+
+    function animateCursorBackground() {
+        const dx = targetX - currentX;
+        const dy = targetY - currentY;
+
+        currentX += dx * 0.14;
+        currentY += dy * 0.14;
+        ringX += (targetX - ringX) * 0.08;
+        ringY += (targetY - ringY) * 0.08;
+
+        const tilt = Math.max(-10, Math.min(10, dx * 0.2));
+        const speed = Math.min(0.12, Math.hypot(dx, dy) * 0.0012);
+
+        bgIcon.style.transform = `translate3d(${currentX - 36}px, ${currentY - 36}px, 0) rotate(${tilt}deg) scale(${1 + speed})`;
+        bgRing.style.transform = `translate3d(${ringX - 52}px, ${ringY - 52}px, 0)`;
+
+        requestAnimationFrame(animateCursorBackground);
+    }
+
+    requestAnimationFrame(animateCursorBackground);
+</script>
 </body>
 </html>
