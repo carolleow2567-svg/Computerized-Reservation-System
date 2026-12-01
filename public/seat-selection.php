@@ -31,7 +31,7 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
         'to' => $q['to'], 'n' => $q['n'], 'class' => $cls,
     ]);
 ?>
-  <form id="seatform" method="post" action="seat-hold.php" data-max="<?= (int) $q['n'] ?>">
+  <form id="seatform" method="post" action="seat-hold.php" data-max="<?= (int) $q['n'] ?>" data-fare="<?= e($classFares[$q['class']]) ?>">
     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
     <input type="hidden" name="schedule_id" value="<?= (int) $q['schedule_id'] ?>">
     <input type="hidden" name="date" value="<?= e($q['date']) ?>">
@@ -113,16 +113,24 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
       </section>
 
       <aside class="card sidec sum" aria-label="Booking summary">
-        <h2 class="h2">Your selection</h2>
+        <h2 class="h2">Journey summary</h2>
+        <div class="b" style="font-size:18px;color:var(--navy)"><?= e($stations[$q['from']]) ?> to <?= e($stations[$q['to']]) ?></div>
+        <div class="mut sm" style="margin-bottom:12px"><?= e(date('l, j F Y', strtotime($q['date']))) ?></div>
         <dl>
-          <dt>Train</dt><dd><?= e($seg['train_no']) ?></dd>
-          <dt>Date</dt><dd><?= e(date('j M Y', strtotime($q['date']))) ?></dd>
-          <dt>Journey</dt><dd><?= e($stations[$q['from']]) ?> to <?= e($stations[$q['to']]) ?></dd>
+          <dt>Train</dt><dd><?= e($seg['train_no']) ?> <?= e($seg['name']) ?></dd>
+          <dt>Departs</dt><dd><?= e(substr($seg['dep_time'], 0, 5)) ?></dd>
+          <dt>Arrives</dt><dd><?= e(substr($seg['arr_time'], 0, 5)) ?></dd>
+          <dt>Duration</dt><dd><?= e(duration_text((int) ((strtotime($seg['arr']) - strtotime($seg['dep'])) / 60))) ?></dd>
           <dt>Class</dt><dd><?= e($q['class']) ?></dd>
           <dt>Passengers</dt><dd><?= (int) $q['n'] ?></dd>
+          <dt>Fare per passenger</dt><dd><?= e(money($classFares[$q['class']])) ?></dd>
           <dt>Seats</dt><dd id="picked_list">None yet</dd>
         </dl>
-        <p class="mut sm">Seats are held for <?= (int) HOLD_MINUTES ?> minutes after you continue. The final fare is calculated at checkout.</p>
+        <div class="row sp" style="margin:12px 0 4px;padding-top:12px;border-top:1px solid var(--line)">
+          <span class="b">Total fare (estimate)</span>
+          <span class="b" id="total_fare" style="font-size:22px;color:var(--navy)"><?= e(money(0)) ?></span>
+        </div>
+        <p class="mut sm">Before taxes and booking fee. The final fare is confirmed at checkout. Seats are held for <?= (int) HOLD_MINUTES ?> minutes after you continue.</p>
         <button class="btn gold wide" id="cont" type="submit" disabled>Continue to passenger details</button>
       </aside>
     </div>

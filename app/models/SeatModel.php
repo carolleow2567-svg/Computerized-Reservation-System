@@ -8,6 +8,20 @@ class SeatModel
     /** Seat is blocked for a journey when another allocation overlaps its segment. */
     private const OVERLAP = "a.from_seq < ? AND a.to_seq > ?";
 
+    /**
+     * A seat is taken by a pending/confirmed booking in booking_seats (M3/M4's table).
+     * booking_seats.coach_number may be a real coach code (G1) or a plain letter (F, C, A):
+     * a real code matches that coach exactly; any other value matches by class + seat number.
+     * %s = SQL expression for the schedule id.
+     */
+    private const BOOKED = "EXISTS (SELECT 1 FROM booking_seats bs
+                                     JOIN bookings b ON b.booking_id = bs.booking_id
+                                    WHERE b.schedule_id = %s AND b.booking_status IN ('pending','confirmed')
+                                      AND bs.seat_number = se.seat_number AND bs.class_name = co.class_name
+                                      AND (bs.coach_number = co.coach_code
+                                           OR NOT EXISTS (SELECT 1 FROM coaches c2
+                                                           WHERE c2.train_id = co.train_id AND c2.coach_code = bs.coach_number)))";
+
     public function __construct(private PDO $pdo)
     {
         $this->pdo->exec("SET time_zone = '+08:00'");
@@ -47,12 +61,17 @@ class SeatModel
                              AND a.from_seq < tt.stop_seq AND a.to_seq > f.stop_seq
                              AND (a.allocation_status = 'confirmed'
                                   OR (a.allocation_status = 'held' AND a.hold_expires_at > NOW() AND a.user_id <> :u))
-                     )) AS free
+                     )
+                     AND NOT " . sprintf(self::BOOKED, 's.schedule_id') . ") AS free
             FROM schedules s
             JOIN trains t ON t.train_id = s.train_id AND t.status = 'active'
             JOIN v_schedule_stops f  ON f.schedule_id  = s.schedule_id AND f.station_id  = :f
             JOIN v_schedule_stops tt ON tt.schedule_id = s.schedule_id AND tt.station_id = :t
-            JOIN (SELECT DISTINCT train_id, class_name FROM coaches) c ON c.train_id = s.train_id
+            JOIN (SELECT DISTINCT co.train_id, co.class_name
+                    FROM coaches co
+                    JOIN classes cl ON cl.class_name = co.class_name
+                    JOIN train_classes tcl ON tcl.train_id = co.train_id AND tcl.class_id = cl.class_id) c
+              ON c.train_id = s.train_id
             JOIN travel_classes tc ON tc.class_name = c.class_name
            WHERE s.status IN ('scheduled','delayed')
              AND f.stop_seq < tt.stop_seq
@@ -82,6 +101,41 @@ class SeatModel
             ];
         }
         return array_values($trains);
+    }
+
+    /** Future dates on which this route has a train (for "no result" suggestions). */
+    public function datesForRoute(int $from, int $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT DISTINCT DATE(f.departure_datetime) AS d
+               FROM schedules s
+               JOIN trains t ON t.train_id = s.train_id AND t.status = 'active'
+               JOIN v_schedule_stops f  ON f.schedule_id  = s.schedule_id AND f.station_id  = :f
+               JOIN v_schedule_stops tt ON tt.schedule_id = s.schedule_id AND tt.station_id = :t
+              WHERE s.status IN ('scheduled','delayed') AND f.stop_seq < tt.stop_seq
+                AND f.departure_datetime > NOW()
+              ORDER BY d LIMIT 5"
+        );
+        $stmt->execute([':f' => $from, ':t' => $to]);
+        return array_column($stmt->fetchAll(), 'd');
+    }
+
+    /** Routes (origin -> destination) that have a train on a date (for "no result" suggestions). */
+    public function routesOnDate(string $date): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT DISTINCT s.origin_station_id AS from_id, so.station_name AS from_name,
+                             s.destination_station_id AS to_id, sd.station_name AS to_name
+               FROM schedules s
+               JOIN trains t ON t.train_id = s.train_id AND t.status = 'active'
+               JOIN stations so ON so.station_id = s.origin_station_id
+               JOIN stations sd ON sd.station_id = s.destination_station_id
+              WHERE s.status IN ('scheduled','delayed') AND DATE(s.departure_datetime) = :d
+                AND s.departure_datetime > NOW()
+              ORDER BY so.station_name, sd.station_name LIMIT 8"
+        );
+        $stmt->execute([':d' => $date]);
+        return $stmt->fetchAll();
     }
 
     /** One schedule between two stations (must still be bookable), or null. */
@@ -114,7 +168,10 @@ class SeatModel
     {
         $stmt = $this->pdo->prepare(
             'SELECT DISTINCT tc.class_name, tc.fare_multiplier, tc.sort_order
-               FROM coaches c JOIN travel_classes tc ON tc.class_name = c.class_name
+               FROM coaches c
+               JOIN travel_classes tc ON tc.class_name = c.class_name
+               JOIN classes cl ON cl.class_name = c.class_name
+               JOIN train_classes tcl ON tcl.train_id = c.train_id AND tcl.class_id = cl.class_id
               WHERE c.train_id = ? ORDER BY tc.sort_order'
         );
         $stmt->execute([$trainId]);
@@ -152,15 +209,16 @@ class SeatModel
             EXISTS (SELECT 1 FROM seat_allocations a
                      WHERE a.schedule_id = ? AND a.seat_id = se.seat_id AND " . self::OVERLAP . "
                        AND a.allocation_status = 'held' AND a.hold_expires_at > NOW() AND a.user_id = ?) AS mine,
-            EXISTS (SELECT 1 FROM seat_allocations a
+            (EXISTS (SELECT 1 FROM seat_allocations a
                      WHERE a.schedule_id = ? AND a.seat_id = se.seat_id AND " . self::OVERLAP . "
                        AND (a.allocation_status = 'confirmed'
-                            OR (a.allocation_status = 'held' AND a.hold_expires_at > NOW() AND a.user_id <> ?))) AS busy
+                            OR (a.allocation_status = 'held' AND a.hold_expires_at > NOW() AND a.user_id <> ?)))
+                    OR " . sprintf(self::BOOKED, '?') . ") AS busy
             FROM seats se JOIN coaches co ON co.coach_id = se.coach_id
            WHERE co.train_id = ? AND co.class_name = ?
            ORDER BY co.coach_code, CAST(se.seat_number AS UNSIGNED), se.seat_number";
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute([$scheduleId, $ts, $fs, $userId, $scheduleId, $ts, $fs, $userId, $trainId, $class]);
+        $stmt->execute([$scheduleId, $ts, $fs, $userId, $scheduleId, $ts, $fs, $userId, $scheduleId, $trainId, $class]);
 
         $coaches = [];
         foreach ($stmt->fetchAll() as $r) {
@@ -197,6 +255,11 @@ class SeatModel
                     'message' => 'This train is no longer available for your journey. Please search again.'];
         }
 
+        if (!isset($this->classPrices((int) $seg['train_id'], 0.0)[$class])) {
+            return ['ok' => false, 'to' => 'search',
+                    'message' => 'That class is not available on this train. Please search again.'];
+        }
+
         $in = implode(',', array_fill(0, count($ids), '?'));
         try {
             $this->pdo->beginTransaction();
@@ -231,6 +294,19 @@ class SeatModel
             if ((int) $stmt->fetchColumn() > 0) {
                 $this->pdo->rollBack();
                 return ['ok' => false, 'to' => 'back', 'message' => 'Sorry, someone just booked one of those seats. Please choose different seats.'];
+            }
+
+            // seats already taken by a pending/confirmed booking (booking_seats)
+            $stmt = $this->pdo->prepare(
+                "SELECT COUNT(*)
+                   FROM seats se JOIN coaches co ON co.coach_id = se.coach_id
+                  WHERE se.seat_id IN ($in)
+                    AND " . sprintf(self::BOOKED, '?') . ""
+            );
+            $stmt->execute([...$ids, $scheduleId]);
+            if ((int) $stmt->fetchColumn() > 0) {
+                $this->pdo->rollBack();
+                return ['ok' => false, 'to' => 'back', 'message' => 'Sorry, one of those seats has just been booked. Please choose different seats.'];
             }
 
             $insert = $this->pdo->prepare(

@@ -98,8 +98,32 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
           <div class="mut sm"><?= e(date('D, j M Y', strtotime($q['date']))) ?> &middot; <?= (int) $q['n'] ?> passenger(s) &middot; <?= count($results) ?> train(s) found</div>
         </div>
         <?php if (!$results): ?>
-          <div class="card" style="text-align:center"><div class="b" style="font-size:18px">No trains match your search</div>
-            <p class="mut" style="margin:6px 0 0">Try a different class, a higher price limit or another date.</p></div>
+          <div class="card">
+            <div class="b" style="font-size:18px">No trains match your search</div>
+            <p class="mut" style="margin:6px 0 0">Try a different class, a higher price limit or another date.</p>
+
+            <?php if ($suggest['dates']): ?>
+              <div class="b" style="margin-top:14px">This route has trains on:</div>
+              <div class="chips" style="margin-top:8px">
+                <?php foreach ($suggest['dates'] as $d): ?>
+                  <a class="chip-link" href="train-search.php?<?= e(http_build_query(['from' => $q['from'], 'to' => $q['to'], 'date' => $d, 'n' => $q['n']])) ?>"><?= e(date('D, j M Y', strtotime($d))) ?></a>
+                <?php endforeach; ?>
+              </div>
+            <?php endif; ?>
+
+            <?php if ($suggest['routes']): ?>
+              <div class="b" style="margin-top:14px">Routes with trains on <?= e(date('j M Y', strtotime($q['date']))) ?>:</div>
+              <div class="chips" style="margin-top:8px">
+                <?php foreach ($suggest['routes'] as $r): ?>
+                  <a class="chip-link" href="train-search.php?<?= e(http_build_query(['from' => $r['from_id'], 'to' => $r['to_id'], 'date' => $q['date'], 'n' => $q['n']])) ?>"><?= e($r['from_name']) ?> to <?= e($r['to_name']) ?></a>
+                <?php endforeach; ?>
+              </div>
+            <?php endif; ?>
+
+            <?php if (!$suggest['dates'] && !$suggest['routes']): ?>
+              <p class="mut sm" style="margin-top:14px">There are no upcoming trains for this route or date yet.</p>
+            <?php endif; ?>
+          </div>
         <?php endif; ?>
 
         <?php foreach ($results as $t): ?>

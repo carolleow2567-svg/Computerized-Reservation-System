@@ -88,6 +88,7 @@ class SeatController
 
         $results = [];
         $dbError = false;
+        $suggest = ['dates' => [], 'routes' => []];
         if ($submitted && !$errors) {
             try {
                 foreach ($this->model->search($q['from'], $q['to'], $q['date'], $userId) as $train) {
@@ -104,6 +105,12 @@ class SeatController
                     'dur'   => $a['mins'] <=> $b['mins'],
                     default => strcmp($a['dep'], $b['dep']),
                 });
+                if (!$results) {
+                    $suggest = [
+                        'dates'  => $this->model->datesForRoute($q['from'], $q['to']),
+                        'routes' => $this->model->routesOnDate($q['date']),
+                    ];
+                }
             } catch (PDOException $ex) {
                 error_log('SeatController::searchPage ' . $ex->getMessage());
                 $dbError = true;
@@ -115,7 +122,7 @@ class SeatController
             'stations'    => $stations, 'classes' => $classes,
             'stationName' => array_column($stations, 'name', 'station_id'),
             'maxFare'     => $maxFare, 'sort' => $sort,
-            'results'     => $results, 'dbError' => $dbError,
+            'results'     => $results, 'dbError' => $dbError, 'suggest' => $suggest,
         ];
     }
 
