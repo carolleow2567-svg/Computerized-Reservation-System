@@ -23,31 +23,60 @@ try {
     // 5. Pending Bookings
     $pendingBookings = max(0, $totalBookings - $confirmedBookings - $cancelledBookings);
 
-    // 6. Total Revenue (Confirmed bookings)
+    // 6. Total Revenue (Confirmed bookings) & Cancelled / Pending Revenue
     $totalRevenue = (float)$pdo->query("SELECT COALESCE(SUM(total_amount), 0) FROM bookings WHERE booking_status = 'confirmed'")->fetchColumn();
+    $cancelledRevenue = (float)$pdo->query("SELECT COALESCE(SUM(total_amount), 0) FROM bookings WHERE booking_status = 'cancelled'")->fetchColumn();
+    $pendingRevenue = (float)$pdo->query("SELECT COALESCE(SUM(total_amount), 0) FROM bookings WHERE booking_status = 'pending'")->fetchColumn();
+    $avgTicketFare = $confirmedBookings > 0 ? ($totalRevenue / $confirmedBookings) : 0.0;
 
     // 7. Active Trains count
     $activeTrains = (int)$pdo->query("SELECT COUNT(*) FROM trains WHERE status = 'active'")->fetchColumn();
 
-    // 8. Seat Occupancy Rate calculation
+    // 8. Seat Occupancy Rate calculation + Per-Train Occupancy Breakdown
     $totalSeats = 0;
     $occupiedSeats = 0;
+    $unavailableSeats = 0;
     $seatOccupancy = 0.0;
+    $trainOccupancy = [];
 
     $tableCheck = $pdo->query("SHOW TABLES LIKE 'seats'")->fetch();
     if ($tableCheck) {
         $totalSeats = (int)$pdo->query("SELECT COUNT(*) FROM seats")->fetchColumn();
+        $unavailableSeats = (int)$pdo->query("SELECT COUNT(*) FROM seats WHERE status = 'unavailable'")->fetchColumn();
         $allocCheck = $pdo->query("SHOW TABLES LIKE 'seat_allocations'")->fetch();
         if ($allocCheck) {
             $occupiedSeats = (int)$pdo->query("SELECT COUNT(*) FROM seat_allocations WHERE allocation_status = 'confirmed'")->fetchColumn();
+            $trainOccStmt = $pdo->query("
+                SELECT t.train_number, t.train_name,
+                       COUNT(DISTINCT se.seat_id) AS total_seats,
+                       COUNT(DISTINCT CASE WHEN sa.allocation_status = 'confirmed' THEN sa.seat_id END) AS occ_seats
+                FROM trains t
+                JOIN coaches co ON co.train_id = t.train_id
+                JOIN seats se ON se.coach_id = co.coach_id
+                LEFT JOIN seat_allocations sa ON sa.seat_id = se.seat_id AND sa.allocation_status = 'confirmed'
+                GROUP BY t.train_id, t.train_number, t.train_name
+                ORDER BY occ_seats DESC, t.train_number ASC
+                LIMIT 5
+            ");
+            $trainOccupancy = $trainOccStmt->fetchAll();
         } else {
-            $occupiedSeats = (int)$pdo->query("SELECT COUNT(*) FROM seats WHERE status = 'unavailable'")->fetchColumn();
+            $occupiedSeats = $unavailableSeats;
         }
         $seatOccupancy = $totalSeats > 0 ? round(($occupiedSeats / $totalSeats) * 100, 1) : 0.0;
     }
+    $availableSeats = max(0, $totalSeats - $occupiedSeats - $unavailableSeats);
 
-    // 9. Recent Booking Activity
-    $recentStmt = $pdo->query("
+    // 9. Top 10 Most Recent Passengers (for Total Passengers hover card)
+    $recentPassengers = $pdo->query("
+        SELECT full_name, email, phone_number, created_at
+        FROM users
+        WHERE role = 'passenger'
+        ORDER BY created_at DESC, user_id DESC
+        LIMIT 10
+    ")->fetchAll();
+
+    // 10. Recent Booking Activity (All, Confirmed Top 10, Cancelled Top 10)
+    $bookingSelectBase = "
         SELECT 
             b.booking_reference,
             b.total_amount,
@@ -65,10 +94,26 @@ try {
         LEFT JOIN trains t ON sch.train_id = t.train_id
         LEFT JOIN stations s_orig ON sch.origin_station_id = s_orig.station_id
         LEFT JOIN stations s_dest ON sch.destination_station_id = s_dest.station_id
-        ORDER BY b.booking_date DESC
-        LIMIT 20
-    ");
-    $recentBookings = $recentStmt->fetchAll();
+    ";
+
+    $recentBookings = $pdo->query($bookingSelectBase . " ORDER BY b.booking_date DESC LIMIT 50")->fetchAll();
+    $hoverAllBookings = array_slice($recentBookings, 0, 10);
+    $hoverConfirmedBookings = $pdo->query($bookingSelectBase . " WHERE b.booking_status = 'confirmed' ORDER BY b.booking_date DESC LIMIT 10")->fetchAll();
+    $hoverCancelledBookings = $pdo->query($bookingSelectBase . " WHERE b.booking_status = 'cancelled' ORDER BY b.booking_date DESC LIMIT 10")->fetchAll();
+
+    // 11. Daily Revenue & Cancelled Series (Last 10 active days for Revenue Graphs)
+    $dailyRows = $pdo->query("
+        SELECT DATE(booking_date) AS day,
+               SUM(CASE WHEN booking_status = 'confirmed' THEN total_amount ELSE 0 END) AS confirmed_rev,
+               SUM(CASE WHEN booking_status = 'cancelled' THEN total_amount ELSE 0 END) AS cancelled_rev,
+               SUM(CASE WHEN booking_status = 'confirmed' THEN 1 ELSE 0 END) AS confirmed_cnt,
+               SUM(CASE WHEN booking_status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_cnt
+        FROM bookings
+        GROUP BY DATE(booking_date)
+        ORDER BY day DESC
+        LIMIT 10
+    ")->fetchAll();
+    $dailySeries = array_reverse($dailyRows);
 
     $confirmedPct = $totalBookings > 0 ? round(($confirmedBookings / $totalBookings) * 100, 1) : 0;
     $cancelledPct = $totalBookings > 0 ? round(($cancelledBookings / $totalBookings) * 100, 1) : 0;
@@ -89,23 +134,26 @@ try {
             let saved = localStorage.getItem('crs_m6_theme') || 'light';
             if (saved === 'light-dark') saved = 'snowy';
             document.documentElement.setAttribute('data-theme', saved);
+            if (localStorage.getItem('crs_m6_bg_off') === '1') {
+                document.documentElement.classList.add('bg-disabled');
+            }
         })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
-        /* Theme 1: Light (#ededed) */
+        /* Theme 1: Hypnotic White (Blurred Halftone Background) */
         :root, [data-theme="light"] {
             --bg: #ededed;
-            --surface: #ffffff;
-            --surface-alt: #f4f4f5;
+            --surface: rgba(255, 255, 255, 0.86);
+            --surface-alt: rgba(244, 244, 245, 0.90);
             --ink: #111827;
             --ink-soft: #4b5563;
             --ink-muted: #71717a;
             --border: #d4d4d8;
             --row-border: #e4e4e7;
-            --grid-dot: #c8c8cd;
+            --grid-dot: transparent;
             --accent: #059669;
             --accent-hover: #047857;
             --accent-soft: #dcfce7;
@@ -171,17 +219,17 @@ try {
             --brand-ink: #0c131d;
         }
 
-        /* Theme 4: Midnight Black */
+        /* Theme 4: Festive Black (Blurred Fireworks Background) */
         [data-theme="midnight"] {
             --bg: #030508;
-            --surface: #0b0f17;
-            --surface-alt: #121824;
+            --surface: rgba(11, 15, 23, 0.84);
+            --surface-alt: rgba(18, 24, 36, 0.88);
             --ink: #f8fafc;
             --ink-soft: #94a3b8;
             --ink-muted: #64748b;
             --border: #1e293b;
             --row-border: #151e2e;
-            --grid-dot: #162032;
+            --grid-dot: transparent;
             --accent: #3b82f6;
             --accent-hover: #2563eb;
             --accent-soft: rgba(59, 130, 246, 0.16);
@@ -203,13 +251,17 @@ try {
         }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             background-color: var(--bg);
             color: var(--ink);
             min-height: 100vh;
             overflow-x: hidden;
             position: relative;
             transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        h1, h2, h3, .kpi-val, .g-big, .l-val, .brand-mark {
+            font-family: 'Space Grotesk', sans-serif;
         }
 
         .bg-grid {
@@ -253,16 +305,92 @@ try {
             opacity: 1;
         }
 
-        [data-theme="snowy"] .bg-grid {
+        /* Blurred Hypnotic White & Festive Black Backgrounds */
+        .hypnotic-bg,
+        .festive-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+            overflow: hidden;
+            transition: opacity 0.4s ease;
+        }
+
+        .hypnotic-bg::before {
+            content: "";
+            position: absolute;
+            inset: -24px;
+            background: url('assets/images/white.gif') center center / cover no-repeat;
+            filter: blur(5px);
+            transform: scale(1.05);
+        }
+
+        .hypnotic-bg::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: rgba(240, 240, 243, 0.50);
+        }
+
+        .festive-bg::before {
+            content: "";
+            position: absolute;
+            inset: -24px;
+            background: url('assets/images/black.gif') center center / cover no-repeat;
+            filter: blur(4px);
+            transform: scale(1.05);
+        }
+
+        .festive-bg::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: rgba(3, 5, 8, 0.30);
+        }
+
+        [data-theme="light"] .hypnotic-bg {
+            opacity: 1;
+        }
+
+        [data-theme="midnight"] .festive-bg {
+            opacity: 1;
+        }
+
+        [data-theme="light"] .bg-grid,
+        [data-theme="snowy"] .bg-grid,
+        [data-theme="midnight"] .bg-grid {
             opacity: 0;
         }
 
+        [data-theme="light"] .panel,
+        [data-theme="light"] .sidebar,
+        [data-theme="light"] .dock-handle,
+        [data-theme="light"] .dock-body,
+        [data-theme="light"] .clock-pill,
+        [data-theme="light"] .kpi-popover,
         [data-theme="snowy"] .panel,
         [data-theme="snowy"] .sidebar,
-        [data-theme="snowy"] .side-dock,
-        [data-theme="snowy"] .clock-pill {
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
+        [data-theme="snowy"] .dock-handle,
+        [data-theme="snowy"] .dock-body,
+        [data-theme="snowy"] .clock-pill,
+        [data-theme="snowy"] .kpi-popover,
+        [data-theme="midnight"] .panel,
+        [data-theme="midnight"] .sidebar,
+        [data-theme="midnight"] .dock-handle,
+        [data-theme="midnight"] .dock-body,
+        [data-theme="midnight"] .clock-pill,
+        [data-theme="midnight"] .kpi-popover {
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        /* Background Off Mode */
+        html.bg-disabled .hypnotic-bg,
+        html.bg-disabled .snowy-bg,
+        html.bg-disabled .festive-bg,
+        html.bg-disabled .bg-grid {
+            display: none !important;
         }
 
         /* App Shell & Dynamic Sidebar Placement */
@@ -291,10 +419,11 @@ try {
 
         .main {
             flex: 1;
+            width: 100%;
+            min-width: 0;
             margin-left: var(--sidebar-w);
             margin-right: 0;
-            padding: 28px 34px 48px;
-            max-width: 1440px;
+            padding: 16px 24px 20px;
             transition: margin 0.25s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
@@ -366,57 +495,35 @@ try {
             transform: rotate(0deg);
         }
 
-        /* Collapsible Side-Docked Customize & Theme Panel (Hides to the side) */
-        .side-dock {
+        /* Stationary Handle + Seamless Slide-Out Drawer */
+        .dock-handle {
             position: fixed;
             right: 0;
             top: 50%;
-            transform: translateY(-50%) translateX(calc(100% - 30px));
-            z-index: 60;
-            display: flex;
-            align-items: stretch;
-            background: var(--surface);
+            transform: translateY(-50%);
+            z-index: 70;
+            width: 30px;
+            height: 44px;
             border: 1px solid var(--border);
             border-right: none;
             border-radius: 10px 0 0 10px;
-            box-shadow: -8px 12px 30px rgba(0, 0, 0, 0.16);
-            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, border-color 0.25s ease;
+            background: var(--surface);
+            color: var(--ink);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: -4px 6px 18px rgba(0, 0, 0, 0.14);
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.25s ease;
         }
 
-        body.sidebar-right .side-dock {
+        body.sidebar-right .dock-handle {
             right: auto;
             left: 0;
             border-right: 1px solid var(--border);
             border-left: none;
             border-radius: 0 10px 10px 0;
-            flex-direction: row-reverse;
-            transform: translateY(-50%) translateX(calc(-100% + 30px));
-            box-shadow: 8px 12px 30px rgba(0, 0, 0, 0.16);
-        }
-
-        .side-dock.open {
-            transform: translateY(-50%) translateX(0) !important;
-        }
-
-        .dock-handle {
-            width: 30px;
-            border: none;
-            background: transparent;
-            color: var(--ink);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            cursor: pointer;
-            padding: 10px 0;
-            border-right: 1px solid var(--border);
-            transition: background-color 0.15s ease, color 0.15s ease;
-        }
-
-        body.sidebar-right .dock-handle {
-            border-right: none;
-            border-left: 1px solid var(--border);
+            box-shadow: 4px 6px 18px rgba(0, 0, 0, 0.14);
         }
 
         .dock-handle:hover {
@@ -430,8 +537,44 @@ try {
         }
 
         .dock-body {
+            position: fixed;
+            right: 30px;
+            top: 50%;
+            z-index: 65;
             padding: 16px;
             width: 224px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-right: none;
+            border-radius: 12px 0 0 12px;
+            box-shadow: -10px 14px 32px rgba(0, 0, 0, 0.18);
+            transform-origin: right center;
+            transform: translateY(-50%) translateX(16px) scaleX(0.92);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        body.sidebar-right .dock-body {
+            right: auto;
+            left: 30px;
+            border-right: 1px solid var(--border);
+            border-left: none;
+            border-radius: 0 12px 12px 0;
+            box-shadow: 10px 14px 32px rgba(0, 0, 0, 0.18);
+            transform-origin: left center;
+            transform: translateY(-50%) translateX(-16px) scaleX(0.92);
+        }
+
+        .side-dock.open .dock-body {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0) scaleX(1);
+            pointer-events: auto;
+        }
+
+        .side-dock.open .dock-handle {
+            background: var(--surface-alt);
+            color: var(--accent);
         }
 
         .dock-section-title {
@@ -620,7 +763,7 @@ try {
         }
 
         .tag {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'IBM Plex Mono', monospace;
             font-size: 10px;
             padding: 2px 6px;
             border-radius: 4px;
@@ -704,51 +847,74 @@ try {
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
-            align-items: flex-end;
-            gap: 16px;
-            margin-bottom: 22px;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
         }
 
         .topbar h1 {
-            font-size: 24px;
+            font-size: 21px;
             font-weight: 700;
             letter-spacing: -0.02em;
             color: var(--ink);
         }
 
         .topbar p {
-            font-size: 13.5px;
+            font-size: 12.5px;
             color: var(--ink-soft);
-            margin-top: 3px;
+            margin-top: 2px;
         }
 
         .topbar-actions {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
+        }
+
+        .quick-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 10px;
+            border-radius: 7px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--ink-soft);
+            text-decoration: none;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .quick-pill:hover {
+            border-color: var(--accent);
+            color: var(--ink);
+            background: var(--surface-alt);
         }
 
         .clock-pill {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 12px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11.5px;
             color: var(--ink-soft);
             background: var(--surface);
             border: 1px solid var(--border);
-            padding: 8px 12px;
-            border-radius: 8px;
+            padding: 6px 10px;
+            border-radius: 7px;
         }
 
         .btn-primary {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            padding: 8px 14px;
-            border-radius: 8px;
+            padding: 7px 12px;
+            border-radius: 7px;
             background: var(--accent);
             color: #ffffff;
             text-decoration: none;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 600;
             transition: background-color 0.15s ease;
         }
@@ -757,45 +923,34 @@ try {
             background: var(--accent-hover);
         }
 
-        /* Dynamic Reorderable Sections & Panels */
+        /* Dynamic Reorderable Sections & Panels (Dashed outline only, zero height shift) */
         .sections-stack {
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 12px;
         }
 
         .dash-section {
             position: relative;
+            border-radius: 12px;
             transition: transform 0.2s ease, opacity 0.2s ease;
         }
 
-        .section-drag-bar {
-            display: none;
-            align-items: center;
-            justify-content: space-between;
-            padding: 5px 10px;
-            margin-bottom: 8px;
-            border-radius: 8px;
-            background: var(--surface);
-            border: 1px dashed var(--accent);
-            font-size: 11.5px;
-            font-weight: 600;
-            color: var(--accent-text);
+        body.edit-layout .dash-section {
+            outline: 1.5px dashed var(--accent);
+            outline-offset: 3px;
             cursor: grab;
-        }
-
-        body.edit-layout .section-drag-bar {
-            display: flex;
         }
 
         body.edit-layout .panel[draggable="true"] {
             cursor: grab;
-            border-style: dashed;
+            outline: 1.5px dashed var(--accent);
+            outline-offset: -1.5px;
         }
 
         .panel-grip {
             display: none;
-            color: var(--ink-muted);
+            color: var(--accent);
             font-size: 13px;
             letter-spacing: -1px;
             cursor: grab;
@@ -821,31 +976,151 @@ try {
         .kpi-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 16px;
+            gap: 12px;
         }
 
         .panel {
+            position: relative;
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 12px;
-            padding: 20px;
+            padding: 13px 15px;
             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
             transition: background-color 0.25s ease, border-color 0.2s ease, transform 0.2s ease;
         }
 
         .panel:hover {
             transform: translateY(-1px);
+            z-index: 80;
+        }
+
+        /* Smart Hover Inspector Popover on KPI Cards */
+        .kpi-card {
+            cursor: default;
+        }
+
+        .kpi-hint {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10px;
+            color: var(--ink-muted);
+            opacity: 0.75;
+        }
+
+        .kpi-popover {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            width: 390px;
+            max-width: 92vw;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 13px 14px;
+            box-shadow: 0 20px 44px -10px rgba(0, 0, 0, 0.28);
+            z-index: 120;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(6px);
+            transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+        }
+
+        /* Invisible hover bridge so moving cursor into popover doesn't close it */
+        .kpi-popover::before {
+            content: "";
+            position: absolute;
+            top: -12px;
+            left: 0;
+            right: 0;
+            height: 14px;
+        }
+
+        .kpi-popover.align-right {
+            left: auto;
+            right: 0;
+        }
+
+        .kpi-card:hover .kpi-popover {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
+        body.edit-layout .kpi-popover {
+            display: none !important;
+        }
+
+        .pop-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .pop-list {
+            max-height: 240px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .pop-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 7px;
+            border-radius: 7px;
+            background: var(--surface-alt);
+            font-size: 11.5px;
+        }
+
+        .pop-row-main {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .pop-row-title {
+            font-weight: 600;
+            color: var(--ink);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pop-row-sub {
+            font-size: 10.5px;
+            color: var(--ink-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pop-row-right {
+            text-align: right;
+            flex-shrink: 0;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--ink);
         }
 
         .kpi-top {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 10px;
+            margin-bottom: 6px;
         }
 
         .kpi-label {
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: 600;
             color: var(--ink-soft);
         }
@@ -863,7 +1138,7 @@ try {
         .kpi-dot.dark { background: var(--ink); }
 
         .kpi-val {
-            font-size: 28px;
+            font-size: 24px;
             font-weight: 700;
             letter-spacing: -0.03em;
             font-variant-numeric: tabular-nums;
@@ -872,16 +1147,77 @@ try {
         }
 
         .kpi-sub {
-            font-size: 12px;
+            font-size: 11.5px;
             color: var(--ink-muted);
-            margin-top: 6px;
+            margin-top: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
 
-        /* Analytics Split Row */
+        /* Analytics Split Row (3 Panels side-by-side) */
         .analytics-grid {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 16px;
+            grid-template-columns: 1.45fr 1fr 1fr;
+            gap: 12px;
+        }
+
+        .rev-chart-wrap {
+            position: relative;
+            width: 100%;
+            height: 118px;
+        }
+
+        .rev-bar-group rect {
+            transition: opacity 0.15s ease;
+            cursor: pointer;
+        }
+
+        .rev-bar-group:hover rect {
+            opacity: 0.8;
+        }
+
+        .rev-tooltip {
+            position: absolute;
+            top: 0;
+            right: 0;
+            padding: 4px 8px;
+            border-radius: 6px;
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10.5px;
+            color: var(--ink);
+            pointer-events: none;
+        }
+
+        .occ-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            margin-top: 10px;
+        }
+
+        .occ-bar-item .occ-bar-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            margin-bottom: 3px;
+            color: var(--ink-soft);
+        }
+
+        .occ-bar-track {
+            height: 6px;
+            border-radius: 999px;
+            background: var(--surface-alt);
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .occ-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--accent);
         }
 
         .panel-head-row {
@@ -994,8 +1330,8 @@ try {
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
-            padding: 18px 20px;
+            gap: 10px;
+            padding: 13px 16px;
             border-bottom: 1px solid var(--border);
         }
 
@@ -1062,8 +1398,8 @@ try {
 
         th {
             text-align: left;
-            padding: 12px 20px;
-            font-size: 11.5px;
+            padding: 9px 16px;
+            font-size: 11px;
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.05em;
@@ -1073,10 +1409,32 @@ try {
         }
 
         td {
-            padding: 14px 20px;
-            font-size: 13.5px;
+            padding: 9px 16px;
+            font-size: 13px;
             border-bottom: 1px solid var(--row-border);
             vertical-align: middle;
+        }
+
+        .show-more-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            padding: 9px 16px;
+            border: none;
+            border-top: 1px solid var(--border);
+            background: var(--surface-alt);
+            color: var(--accent-text);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .show-more-row:hover {
+            background: var(--accent-soft);
         }
 
         tbody tr:hover td {
@@ -1084,7 +1442,7 @@ try {
         }
 
         .mono {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'IBM Plex Mono', monospace;
             font-size: 12.5px;
             font-weight: 500;
         }
@@ -1142,7 +1500,9 @@ try {
 <body>
 
 <div class="bg-grid"></div>
+<div class="hypnotic-bg" aria-hidden="true"></div>
 <div class="snowy-bg" aria-hidden="true"></div>
+<div class="festive-bg" aria-hidden="true"></div>
 
 <!-- Collapsible Side-Docked Theme & Layout Customizer -->
 <aside id="sideDock" class="side-dock" aria-label="Customize Dashboard">
@@ -1160,7 +1520,7 @@ try {
         <div class="theme-list">
             <button type="button" class="dock-btn" data-set-theme="light">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-                Light
+                Hypnotic White
             </button>
             <button type="button" class="dock-btn" data-set-theme="cream">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
@@ -1172,7 +1532,7 @@ try {
             </button>
             <button type="button" class="dock-btn" data-set-theme="midnight">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-                Midnight
+                Festive Black
             </button>
         </div>
 
@@ -1197,6 +1557,10 @@ try {
             <button type="button" id="toggleEditLayout" class="dock-btn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
                 Move Panels
+            </button>
+            <button type="button" id="toggleBgBtn" class="dock-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                <span id="toggleBgLabel">Background: On</span>
             </button>
             <button type="button" id="resetLayoutBtn" class="dock-btn">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
@@ -1229,6 +1593,12 @@ try {
                     <span class="nav-link-left">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
                         <span class="nav-label">Dashboard</span>
+                    </span>
+                </a>
+                <a href="admin-profile.php" class="nav-link" title="Admin Profile & Customizer">
+                    <span class="nav-link-left">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        <span class="nav-label">Admin Profile</span>
                     </span>
                 </a>
 
@@ -1273,8 +1643,8 @@ try {
         </div>
 
         <div class="sidebar-footer">
-            <div class="admin-user">
-                <div class="admin-avatar" title="<?= esc($_SESSION['full_name'] ?? 'Administrator') ?>">
+            <a href="admin-profile.php" class="admin-user" style="text-decoration:none;border-radius:8px;transition:background-color 0.15s;" title="Customize Admin Profile">
+                <div class="admin-avatar" id="sidebarAvatarBox">
                     <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
                         <circle cx="50" cy="27.5" r="19" fill="var(--ink)" />
                         <path d="M 32 54 Q 50 66 68 54 C 79 54 90 61 90 74 L 90 83 C 90 92 83 96 73 96 L 27 96 C 17 96 10 92 10 83 L 10 74 C 10 61 21 54 32 54 Z" fill="var(--ink)" />
@@ -1282,9 +1652,9 @@ try {
                 </div>
                 <div class="admin-meta">
                     <div class="name"><?= esc($_SESSION['full_name'] ?? 'Administrator') ?></div>
-                    <div class="email"><?= esc($_SESSION['email'] ?? 'admin@crs.com') ?></div>
+                    <div class="email" id="sidebarCustomRole"><?= esc($_SESSION['email'] ?? 'admin@crs.com') ?></div>
                 </div>
-            </div>
+            </a>
             <a href="admin-logout.php" class="btn-logout" title="Sign Out" style="display:flex;align-items:center;justify-content:center;gap:6px;">
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                 <span class="logout-label">Sign Out</span>
@@ -1300,6 +1670,12 @@ try {
                 <p>Live passenger, booking, revenue, and seat occupancy summary.</p>
             </div>
             <div class="topbar-actions">
+                <a href="trains.php" class="quick-pill">Trains</a>
+                <a href="schedules.php" class="quick-pill">Schedules</a>
+                <a href="bookings.php" class="quick-pill">Bookings</a>
+                <a href="seat-selection.php" class="quick-pill">Seats</a>
+                <a href="admin-profile.php" class="quick-pill">Profile</a>
+                <button type="button" id="quickThemeBtn" class="quick-pill">Themes</button>
                 <div class="clock-pill" id="liveClock"><?= date('Y-m-d H:i:s') ?></div>
                 <a href="train-create.php" class="btn-primary">+ Add Train</a>
             </div>
@@ -1308,14 +1684,11 @@ try {
         <!-- Reorderable Sections Container -->
         <div id="sectionsStack" class="sections-stack">
 
-            <!-- Section 1: KPI Cards -->
+            <!-- Section 1: KPI Cards with Live Hover Inspectors -->
             <section class="dash-section" data-section-id="sec-kpis">
-                <div class="section-drag-bar">
-                    <span>⋮⋮ Key Statistics Section</span>
-                    <span>Drag to reorder section</span>
-                </div>
                 <div id="kpiGrid" class="kpi-grid">
-                    <div class="panel" data-kpi-id="kpi-passengers">
+                    <!-- 1. Total Passengers -->
+                    <div class="panel kpi-card" data-kpi-id="kpi-passengers">
                         <div class="kpi-top">
                             <span class="kpi-label">Total Passengers</span>
                             <div style="display:flex;align-items:center;gap:8px;">
@@ -1324,10 +1697,36 @@ try {
                             </div>
                         </div>
                         <div class="kpi-val"><?= number_format($totalPassengers) ?></div>
-                        <div class="kpi-sub">Registered passenger accounts</div>
+                        <div class="kpi-sub">
+                            <span>Registered passenger accounts</span>
+                            <span class="kpi-hint">Hover: Top 10</span>
+                        </div>
+
+                        <div class="kpi-popover">
+                            <div class="pop-head">
+                                <span>Top 10 Recent Passengers</span>
+                                <span class="mono" style="color:var(--accent-text);"><?= count($recentPassengers) ?> shown</span>
+                            </div>
+                            <div class="pop-list">
+                                <?php if (empty($recentPassengers)): ?>
+                                    <div class="pop-row"><span class="pop-row-sub">No passengers found.</span></div>
+                                <?php else: ?>
+                                    <?php foreach ($recentPassengers as $rp): ?>
+                                        <div class="pop-row">
+                                            <div class="pop-row-main">
+                                                <div class="pop-row-title"><?= esc($rp['full_name']) ?></div>
+                                                <div class="pop-row-sub"><?= esc($rp['email']) ?></div>
+                                            </div>
+                                            <div class="pop-row-right"><?= date('M d', strtotime($rp['created_at'])) ?></div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="panel" data-kpi-id="kpi-bookings">
+                    <!-- 2. Total Bookings -->
+                    <div class="panel kpi-card" data-kpi-id="kpi-bookings">
                         <div class="kpi-top">
                             <span class="kpi-label">Total Bookings</span>
                             <div style="display:flex;align-items:center;gap:8px;">
@@ -1336,10 +1735,36 @@ try {
                             </div>
                         </div>
                         <div class="kpi-val"><?= number_format($totalBookings) ?></div>
-                        <div class="kpi-sub">All recorded reservations</div>
+                        <div class="kpi-sub">
+                            <span>All recorded reservations</span>
+                            <span class="kpi-hint">Hover: Recent 10</span>
+                        </div>
+
+                        <div class="kpi-popover">
+                            <div class="pop-head">
+                                <span>10 Most Recent Bookings</span>
+                                <span class="mono"><?= number_format($totalBookings) ?> total</span>
+                            </div>
+                            <div class="pop-list">
+                                <?php if (empty($hoverAllBookings)): ?>
+                                    <div class="pop-row"><span class="pop-row-sub">No bookings yet.</span></div>
+                                <?php else: ?>
+                                    <?php foreach ($hoverAllBookings as $hb): ?>
+                                        <div class="pop-row">
+                                            <div class="pop-row-main">
+                                                <div class="pop-row-title"><span class="mono"><?= esc($hb['booking_reference']) ?></span> · <?= esc($hb['passenger_name'] ?? 'Guest') ?></div>
+                                                <div class="pop-row-sub"><?= esc($hb['train_number']) ?> · <?= ucfirst(esc($hb['booking_status'])) ?></div>
+                                            </div>
+                                            <div class="pop-row-right">RM <?= number_format($hb['total_amount'], 0) ?></div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="panel" data-kpi-id="kpi-confirmed">
+                    <!-- 3. Confirmed Bookings -->
+                    <div class="panel kpi-card" data-kpi-id="kpi-confirmed">
                         <div class="kpi-top">
                             <span class="kpi-label">Confirmed Bookings</span>
                             <div style="display:flex;align-items:center;gap:8px;">
@@ -1348,10 +1773,36 @@ try {
                             </div>
                         </div>
                         <div class="kpi-val"><?= number_format($confirmedBookings) ?></div>
-                        <div class="kpi-sub"><?= $confirmedPct ?>% confirmation rate</div>
+                        <div class="kpi-sub">
+                            <span><?= $confirmedPct ?>% confirmation rate</span>
+                            <span class="kpi-hint">Hover: Recent 10</span>
+                        </div>
+
+                        <div class="kpi-popover">
+                            <div class="pop-head">
+                                <span>10 Most Recent Confirmed</span>
+                                <span class="mono" style="color:var(--accent-text);"><?= $confirmedPct ?>%</span>
+                            </div>
+                            <div class="pop-list">
+                                <?php if (empty($hoverConfirmedBookings)): ?>
+                                    <div class="pop-row"><span class="pop-row-sub">No confirmed bookings.</span></div>
+                                <?php else: ?>
+                                    <?php foreach ($hoverConfirmedBookings as $hc): ?>
+                                        <div class="pop-row">
+                                            <div class="pop-row-main">
+                                                <div class="pop-row-title"><span class="mono"><?= esc($hc['booking_reference']) ?></span> · <?= esc($hc['passenger_name'] ?? 'Guest') ?></div>
+                                                <div class="pop-row-sub"><?= esc($hc['origin']) ?> &rarr; <?= esc($hc['destination']) ?></div>
+                                            </div>
+                                            <div class="pop-row-right" style="color:var(--accent-text);">RM <?= number_format($hc['total_amount'], 2) ?></div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="panel" data-kpi-id="kpi-cancelled">
+                    <!-- 4. Cancelled Bookings -->
+                    <div class="panel kpi-card" data-kpi-id="kpi-cancelled">
                         <div class="kpi-top">
                             <span class="kpi-label">Cancelled Bookings</span>
                             <div style="display:flex;align-items:center;gap:8px;">
@@ -1360,10 +1811,36 @@ try {
                             </div>
                         </div>
                         <div class="kpi-val"><?= number_format($cancelledBookings) ?></div>
-                        <div class="kpi-sub"><?= $cancelledPct ?>% cancellation rate</div>
+                        <div class="kpi-sub">
+                            <span><?= $cancelledPct ?>% cancellation rate</span>
+                            <span class="kpi-hint">Hover: Recent 10</span>
+                        </div>
+
+                        <div class="kpi-popover">
+                            <div class="pop-head">
+                                <span>10 Most Recent Cancelled</span>
+                                <span class="mono" style="color:var(--danger-text);">-RM <?= number_format($cancelledRevenue, 0) ?></span>
+                            </div>
+                            <div class="pop-list">
+                                <?php if (empty($hoverCancelledBookings)): ?>
+                                    <div class="pop-row"><span class="pop-row-sub">No cancelled bookings.</span></div>
+                                <?php else: ?>
+                                    <?php foreach ($hoverCancelledBookings as $hx): ?>
+                                        <div class="pop-row">
+                                            <div class="pop-row-main">
+                                                <div class="pop-row-title"><span class="mono"><?= esc($hx['booking_reference']) ?></span> · <?= esc($hx['passenger_name'] ?? 'Guest') ?></div>
+                                                <div class="pop-row-sub"><?= esc($hx['train_number']) ?> · <?= date('M d, H:i', strtotime($hx['booking_date'])) ?></div>
+                                            </div>
+                                            <div class="pop-row-right" style="color:var(--danger-text);">-RM <?= number_format($hx['total_amount'], 2) ?></div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="panel" data-kpi-id="kpi-revenue">
+                    <!-- 5. Total Revenue (with SVG Revenue Diagram on Hover) -->
+                    <div class="panel kpi-card" data-kpi-id="kpi-revenue">
                         <div class="kpi-top">
                             <span class="kpi-label">Total Revenue</span>
                             <div style="display:flex;align-items:center;gap:8px;">
@@ -1372,10 +1849,50 @@ try {
                             </div>
                         </div>
                         <div class="kpi-val">RM <?= number_format($totalRevenue, 2) ?></div>
-                        <div class="kpi-sub">From confirmed bookings</div>
+                        <div class="kpi-sub">
+                            <span>From confirmed bookings</span>
+                            <span class="kpi-hint">Hover: Diagram</span>
+                        </div>
+
+                        <div class="kpi-popover">
+                            <div class="pop-head">
+                                <span>Revenue vs Cancelled Diagram</span>
+                                <span class="mono" style="color:var(--accent-text);">Avg RM <?= number_format($avgTicketFare, 0) ?></span>
+                            </div>
+                            <?php
+                            $popMaxRev = 1;
+                            foreach ($dailySeries as $dr) {
+                                $popMaxRev = max($popMaxRev, (float)$dr['confirmed_rev'], (float)$dr['cancelled_rev']);
+                            }
+                            ?>
+                            <svg viewBox="0 0 340 92" style="width:100%;height:92px;display:block;margin-bottom:8px;">
+                                <?php
+                                $nDays = max(1, count($dailySeries));
+                                $slotW = 340 / $nDays;
+                                foreach ($dailySeries as $idx => $dr):
+                                    $cH = round(((float)$dr['confirmed_rev'] / $popMaxRev) * 66);
+                                    $xH = round(((float)$dr['cancelled_rev'] / $popMaxRev) * 66);
+                                    $bx = $idx * $slotW + 4;
+                                    $bw = max(6, ($slotW - 10) / 2);
+                                ?>
+                                    <rect x="<?= round($bx, 1) ?>" y="<?= 74 - $cH ?>" width="<?= round($bw, 1) ?>" height="<?= max(2, $cH) ?>" rx="2" fill="var(--accent)" />
+                                    <rect x="<?= round($bx + $bw + 2, 1) ?>" y="<?= 74 - $xH ?>" width="<?= round($bw, 1) ?>" height="<?= max(2, $xH) ?>" rx="2" fill="var(--danger)" opacity="0.85" />
+                                    <text x="<?= round($bx + $bw, 1) ?>" y="88" text-anchor="middle" font-size="8.5" fill="var(--ink-muted)" font-family="IBM Plex Mono, monospace"><?= date('d', strtotime($dr['day'])) ?></text>
+                                <?php endforeach; ?>
+                            </svg>
+                            <div class="pop-row">
+                                <div class="pop-row-main"><div class="pop-row-title">Confirmed Revenue</div></div>
+                                <div class="pop-row-right" style="color:var(--accent-text);">RM <?= number_format($totalRevenue, 2) ?></div>
+                            </div>
+                            <div class="pop-row" style="margin-top:4px;">
+                                <div class="pop-row-main"><div class="pop-row-title">Cancelled Value</div></div>
+                                <div class="pop-row-right" style="color:var(--danger-text);">-RM <?= number_format($cancelledRevenue, 2) ?></div>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="panel" data-kpi-id="kpi-occupancy">
+                    <!-- 6. Seat Occupancy (with SVG Occupancy Diagram on Hover) -->
+                    <div class="panel kpi-card" data-kpi-id="kpi-occupancy">
                         <div class="kpi-top">
                             <span class="kpi-label">Seat Occupancy</span>
                             <div style="display:flex;align-items:center;gap:8px;">
@@ -1384,28 +1901,114 @@ try {
                             </div>
                         </div>
                         <div class="kpi-val"><?= $seatOccupancy ?>%</div>
-                        <div class="kpi-sub"><?= $occupiedSeats ?> of <?= $totalSeats ?> seats occupied</div>
+                        <div class="kpi-sub">
+                            <span><?= $occupiedSeats ?> of <?= $totalSeats ?> seats occupied</span>
+                            <span class="kpi-hint">Hover: Diagram</span>
+                        </div>
+
+                        <div class="kpi-popover">
+                            <div class="pop-head">
+                                <span>Seat Utilization Diagram</span>
+                                <span class="mono"><?= $occupiedSeats ?> / <?= $totalSeats ?></span>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px;">
+                                <?php
+                                $pR = 26;
+                                $pC = 2 * M_PI * $pR;
+                                $pOff = $pC * (1 - ($seatOccupancy / 100));
+                                ?>
+                                <svg viewBox="0 0 68 68" style="width:64px;height:64px;transform:rotate(-90deg);flex-shrink:0;">
+                                    <circle cx="34" cy="34" r="<?= $pR ?>" fill="none" stroke="var(--surface-alt)" stroke-width="8" />
+                                    <circle cx="34" cy="34" r="<?= $pR ?>" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round"
+                                            stroke-dasharray="<?= round($pC, 2) ?>" stroke-dashoffset="<?= round($pOff, 2) ?>" />
+                                </svg>
+                                <div style="font-size:11.5px;line-height:1.55;">
+                                    <div><strong style="color:var(--accent-text);"><?= number_format($occupiedSeats) ?></strong> Occupied</div>
+                                    <div><strong><?= number_format($availableSeats) ?></strong> Available</div>
+                                    <div><strong style="color:var(--danger-text);"><?= number_format($unavailableSeats) ?></strong> Maintenance</div>
+                                </div>
+                            </div>
+                            <div class="occ-bars" style="margin-top:0;">
+                                <?php foreach (array_slice($trainOccupancy, 0, 4) as $to): ?>
+                                    <?php $pct = $to['total_seats'] > 0 ? round(($to['occ_seats'] / $to['total_seats']) * 100, 1) : 0; ?>
+                                    <div class="occ-bar-item">
+                                        <div class="occ-bar-top">
+                                            <span class="mono"><?= esc($to['train_number']) ?></span>
+                                            <span><?= $pct ?>% (<?= (int)$to['occ_seats'] ?>/<?= (int)$to['total_seats'] ?>)</span>
+                                        </div>
+                                        <div class="occ-bar-track"><div class="occ-bar-fill" style="width:<?= $pct ?>%;"></div></div>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
 
-            <!-- Section 2: Analytics Row -->
+            <!-- Section 2: Analytics Row (Revenue Trend Graph, Status/Cancelled Breakdown, Seat Occupancy Diagram) -->
             <section class="dash-section" data-section-id="sec-analytics">
-                <div class="section-drag-bar">
-                    <span>⋮⋮ Analytics & Utilization Section</span>
-                    <span>Drag to reorder section</span>
-                </div>
                 <div id="analyticsGrid" class="analytics-grid">
+                    <!-- Panel A: Revenue & Cancelled Trend Graph -->
+                    <div class="panel" data-ana-id="ana-revenue">
+                        <div class="panel-head-row">
+                            <div>
+                                <div class="panel-title">Revenue &amp; Cancelled Graph</div>
+                                <div class="panel-sub" style="margin-bottom:8px;">Daily confirmed revenue vs cancelled value</div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <span class="panel-grip" title="Drag panel">⋮⋮</span>
+                            </div>
+                        </div>
+
+                        <div class="rev-chart-wrap">
+                            <div id="revHoverTip" class="rev-tooltip">Hover bars for day details</div>
+                            <?php
+                            $maxDayRev = 1;
+                            foreach ($dailySeries as $dr) {
+                                $maxDayRev = max($maxDayRev, (float)$dr['confirmed_rev'], (float)$dr['cancelled_rev']);
+                            }
+                            ?>
+                            <svg viewBox="0 0 420 112" style="width:100%;height:112px;display:block;">
+                                <line x1="0" y1="88" x2="420" y2="88" stroke="var(--border)" stroke-width="1" />
+                                <?php
+                                $countDays = max(1, count($dailySeries));
+                                $colW = 420 / $countDays;
+                                foreach ($dailySeries as $i => $dRow):
+                                    $confH = round(((float)$dRow['confirmed_rev'] / $maxDayRev) * 68);
+                                    $cancH = round(((float)$dRow['cancelled_rev'] / $maxDayRev) * 68);
+                                    $gx = $i * $colW + 5;
+                                    $barW = max(6, min(14, ($colW - 12) / 2));
+                                    $dayLabel = date('M d', strtotime($dRow['day']));
+                                ?>
+                                    <g class="rev-bar-group"
+                                       data-day="<?= esc($dayLabel) ?>"
+                                       data-conf="<?= number_format((float)$dRow['confirmed_rev'], 2) ?>"
+                                       data-canc="<?= number_format((float)$dRow['cancelled_rev'], 2) ?>"
+                                       data-cnt="<?= (int)$dRow['confirmed_cnt'] ?>/<?= (int)$dRow['cancelled_cnt'] ?>">
+                                        <rect x="<?= round($gx, 1) ?>" y="<?= 88 - max(2, $confH) ?>" width="<?= round($barW, 1) ?>" height="<?= max(2, $confH) ?>" rx="3" fill="var(--accent)" />
+                                        <rect x="<?= round($gx + $barW + 2, 1) ?>" y="<?= 88 - max(2, $cancH) ?>" width="<?= round($barW, 1) ?>" height="<?= max(2, $cancH) ?>" rx="3" fill="var(--danger)" opacity="0.85" />
+                                        <text x="<?= round($gx + $barW, 1) ?>" y="104" text-anchor="middle" font-size="9.5" fill="var(--ink-muted)" font-family="IBM Plex Mono, monospace"><?= date('d/m', strtotime($dRow['day'])) ?></text>
+                                    </g>
+                                <?php endforeach; ?>
+                            </svg>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-soft);margin-top:4px;padding-top:6px;border-top:1px solid var(--border);">
+                            <span><span class="kpi-dot green" style="display:inline-block;margin-right:4px;"></span>Confirmed: <strong>RM <?= number_format($totalRevenue, 0) ?></strong></span>
+                            <span><span class="kpi-dot red" style="display:inline-block;margin-right:4px;"></span>Cancelled: <strong>RM <?= number_format($cancelledRevenue, 0) ?></strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Panel B: Booking Status Distribution -->
                     <div class="panel" data-ana-id="ana-status">
                         <div class="panel-head-row">
                             <div>
-                                <div class="panel-title">Booking Status Distribution</div>
-                                <div class="panel-sub">Real-time breakdown across <?= number_format($totalBookings) ?> reservations</div>
+                                <div class="panel-title">Bookings &amp; Cancellations</div>
+                                <div class="panel-sub" style="margin-bottom:10px;"><?= number_format($totalBookings) ?> total reservations</div>
                             </div>
                             <span class="panel-grip" title="Drag panel">⋮⋮</span>
                         </div>
 
-                        <div class="segmented-bar">
+                        <div class="segmented-bar" style="margin-bottom:12px;">
                             <div class="seg-confirmed" style="width: <?= $confirmedPct ?>%"></div>
                             <div class="seg-pending" style="width: <?= $pendingPct ?>%"></div>
                             <div class="seg-cancelled" style="width: <?= $cancelledPct ?>%"></div>
@@ -1414,43 +2017,54 @@ try {
                         <div class="legend-row">
                             <div class="legend-item">
                                 <div class="l-head"><span class="kpi-dot green"></span> Confirmed</div>
-                                <div class="l-val"><?= number_format($confirmedBookings) ?> <span style="font-size:12px;font-weight:500;color:var(--ink-muted)">(<?= $confirmedPct ?>%)</span></div>
+                                <div class="l-val"><?= number_format($confirmedBookings) ?> <span style="font-size:11px;font-weight:500;color:var(--ink-muted)">(<?= $confirmedPct ?>%)</span></div>
                             </div>
                             <div class="legend-item">
                                 <div class="l-head"><span class="kpi-dot amber"></span> Pending</div>
-                                <div class="l-val"><?= number_format($pendingBookings) ?> <span style="font-size:12px;font-weight:500;color:var(--ink-muted)">(<?= $pendingPct ?>%)</span></div>
+                                <div class="l-val"><?= number_format($pendingBookings) ?> <span style="font-size:11px;font-weight:500;color:var(--ink-muted)">(<?= $pendingPct ?>%)</span></div>
                             </div>
                             <div class="legend-item">
                                 <div class="l-head"><span class="kpi-dot red"></span> Cancelled</div>
-                                <div class="l-val"><?= number_format($cancelledBookings) ?> <span style="font-size:12px;font-weight:500;color:var(--ink-muted)">(<?= $cancelledPct ?>%)</span></div>
+                                <div class="l-val"><?= number_format($cancelledBookings) ?> <span style="font-size:11px;font-weight:500;color:var(--ink-muted)">(<?= $cancelledPct ?>%)</span></div>
                             </div>
                         </div>
                     </div>
 
+                    <!-- Panel C: Seat Occupancy Diagram -->
                     <div class="panel" data-ana-id="ana-fleet">
                         <div class="panel-head-row">
                             <div>
-                                <div class="panel-title">Fleet & Seat Utilization</div>
-                                <div class="panel-sub"><?= $activeTrains ?> active train(s) currently scheduled</div>
+                                <div class="panel-title">Seat Occupancy Diagram</div>
+                                <div class="panel-sub" style="margin-bottom:8px;"><?= $activeTrains ?> active trains · <?= number_format($totalSeats) ?> seats</div>
                             </div>
                             <span class="panel-grip" title="Drag panel">⋮⋮</span>
                         </div>
 
                         <?php
-                        $radius = 38;
+                        $radius = 32;
                         $circumference = 2 * M_PI * $radius;
                         $offset = $circumference * (1 - ($seatOccupancy / 100));
                         ?>
-                        <div class="gauge-wrap">
-                            <svg class="gauge-svg" viewBox="0 0 96 96">
-                                <circle class="gauge-bg" cx="48" cy="48" r="<?= $radius ?>" />
-                                <circle class="gauge-fill" cx="48" cy="48" r="<?= $radius ?>"
+                        <div style="display:flex;align-items:center;gap:14px;">
+                            <svg class="gauge-svg" viewBox="0 0 80 80" style="width:76px;height:76px;">
+                                <circle class="gauge-bg" cx="40" cy="40" r="<?= $radius ?>" stroke-width="8" />
+                                <circle class="gauge-fill" cx="40" cy="40" r="<?= $radius ?>" stroke-width="8"
                                         stroke-dasharray="<?= round($circumference, 2) ?>"
                                         stroke-dashoffset="<?= round($offset, 2) ?>" />
                             </svg>
-                            <div class="gauge-info">
-                                <div class="g-big"><?= $seatOccupancy ?>%</div>
-                                <div class="g-meta"><?= number_format($occupiedSeats) ?> occupied seats<br><?= number_format(max(0, $totalSeats - $occupiedSeats)) ?> seats available</div>
+                            <div style="flex:1;min-width:0;">
+                                <div class="occ-bars" style="margin-top:0;">
+                                    <?php foreach (array_slice($trainOccupancy, 0, 3) as $to): ?>
+                                        <?php $pct = $to['total_seats'] > 0 ? round(($to['occ_seats'] / $to['total_seats']) * 100, 1) : 0; ?>
+                                        <div class="occ-bar-item">
+                                            <div class="occ-bar-top">
+                                                <span class="mono"><?= esc($to['train_number']) ?></span>
+                                                <span><?= $pct ?>%</span>
+                                            </div>
+                                            <div class="occ-bar-track"><div class="occ-bar-fill" style="width:<?= $pct ?>%;"></div></div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -1459,14 +2073,10 @@ try {
 
             <!-- Section 3: Recent Booking Activity -->
             <section class="dash-section" data-section-id="sec-bookings">
-                <div class="section-drag-bar">
-                    <span>⋮⋮ Recent Booking Activity Section</span>
-                    <span>Drag to reorder section</span>
-                </div>
                 <div class="panel table-panel">
                     <div class="table-toolbar">
                         <div>
-                            <div class="panel-title">Recent Booking Activity</div>
+                            <div class="panel-title" style="display:flex;align-items:center;gap:8px;">Recent Booking Activity <span class="panel-grip" title="Drag section">⋮⋮</span></div>
                             <div class="panel-sub" style="margin-bottom:0;">Filter by status or search passenger, reference, or train</div>
                         </div>
                         <div class="filter-controls">
@@ -1522,6 +2132,7 @@ try {
                                     <?php endforeach; ?>
                                 </tbody>
                             </table>
+                            <button type="button" id="showMoreRow" class="show-more-row" style="display:none;"></button>
                             <div id="noMatchRow" class="empty-state" style="display:none;">No bookings match your current filter.</div>
                         </div>
                     <?php endif; ?>
@@ -1561,6 +2172,29 @@ try {
     applyTheme(localStorage.getItem('crs_m6_theme') || 'light');
     themeBtns.forEach(btn => {
         btn.addEventListener('click', () => applyTheme(btn.getAttribute('data-set-theme')));
+    });
+
+    // Quick-open Theme & Layout dock from topbar
+    const quickThemeBtn = document.getElementById('quickThemeBtn');
+    if (quickThemeBtn) {
+        quickThemeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sideDock.classList.toggle('open');
+        });
+    }
+
+    // Background On/Off Toggle
+    const toggleBgBtn = document.getElementById('toggleBgBtn');
+    const toggleBgLabel = document.getElementById('toggleBgLabel');
+    function applyBgDisabled(off) {
+        document.documentElement.classList.toggle('bg-disabled', off);
+        localStorage.setItem('crs_m6_bg_off', off ? '1' : '0');
+        toggleBgBtn.classList.toggle('active', off);
+        toggleBgLabel.textContent = off ? 'Background: Off' : 'Background: On';
+    }
+    applyBgDisabled(localStorage.getItem('crs_m6_bg_off') === '1');
+    toggleBgBtn.addEventListener('click', () => {
+        applyBgDisabled(!document.documentElement.classList.contains('bg-disabled'));
     });
 
     // 2. Dynamic Sidebar Placement (Left / Right) & Collapse State
@@ -1682,16 +2316,34 @@ try {
     }
     setInterval(updateClock, 1000);
 
-    // 5. Interactive Table Search & Status Filter
+    // 5. Interactive Table Search, Status Filter & Show-5-More Pagination
     const searchInput = document.getElementById('bookingSearch');
     const filterButtons = document.querySelectorAll('.filter-pill');
     const tableRows = document.querySelectorAll('#bookingsTable tbody tr');
+    const showMoreRow = document.getElementById('showMoreRow');
     const noMatchRow = document.getElementById('noMatchRow');
+    const defaultRowsPref = parseInt(localStorage.getItem('crs_m6_default_rows') || '5', 10) || 5;
     let activeStatus = 'all';
+    let visibleLimit = defaultRowsPref;
+
+    // Sync custom admin profile ring/title from Profile Customizer
+    try {
+        const prof = JSON.parse(localStorage.getItem('crs_m6_profile_prefs') || 'null');
+        if (prof) {
+            if (prof.title) {
+                const roleEl = document.getElementById('sidebarCustomRole');
+                if (roleEl) roleEl.textContent = prof.title;
+            }
+            if (prof.ringColor) {
+                const avBox = document.getElementById('sidebarAvatarBox');
+                if (avBox) avBox.style.borderColor = prof.ringColor;
+            }
+        }
+    } catch (_) {}
 
     function filterBookings() {
         const query = (searchInput?.value || '').trim().toLowerCase();
-        let visibleCount = 0;
+        const matchingRows = [];
 
         tableRows.forEach(row => {
             const status = row.getAttribute('data-status');
@@ -1700,20 +2352,59 @@ try {
             const matchesQuery = !query || text.includes(query);
 
             if (matchesStatus && matchesQuery) {
-                row.style.display = '';
-                visibleCount++;
+                matchingRows.push(row);
             } else {
                 row.style.display = 'none';
             }
         });
 
+        matchingRows.forEach((row, index) => {
+            row.style.display = index < visibleLimit ? '' : 'none';
+        });
+
         if (noMatchRow) {
-            noMatchRow.style.display = visibleCount === 0 ? 'block' : 'none';
+            noMatchRow.style.display = matchingRows.length === 0 ? 'block' : 'none';
+        }
+
+        if (showMoreRow) {
+            const total = matchingRows.length;
+            if (total <= defaultRowsPref) {
+                showMoreRow.style.display = 'none';
+            } else if (visibleLimit < total) {
+                const nextBatch = Math.min(5, total - visibleLimit);
+                const remaining = total - visibleLimit;
+                showMoreRow.style.display = 'flex';
+                showMoreRow.textContent = `Show ${nextBatch} more (${remaining} remaining) ↓`;
+            } else {
+                showMoreRow.style.display = 'flex';
+                showMoreRow.textContent = `Showing all ${total} bookings · Show first ${defaultRowsPref} ↑`;
+            }
         }
     }
 
+    if (showMoreRow) {
+        showMoreRow.addEventListener('click', () => {
+            const query = (searchInput?.value || '').trim().toLowerCase();
+            const totalMatching = Array.from(tableRows).filter(row => {
+                const status = row.getAttribute('data-status');
+                const text = row.textContent.toLowerCase();
+                return (activeStatus === 'all' || status === activeStatus) && (!query || text.includes(query));
+            }).length;
+
+            if (visibleLimit < totalMatching) {
+                visibleLimit += 5;
+            } else {
+                visibleLimit = defaultRowsPref;
+            }
+            filterBookings();
+        });
+    }
+
     if (searchInput) {
-        searchInput.addEventListener('input', filterBookings);
+        searchInput.addEventListener('input', () => {
+            visibleLimit = defaultRowsPref;
+            filterBookings();
+        });
     }
 
     filterButtons.forEach(btn => {
@@ -1721,9 +2412,37 @@ try {
             filterButtons.forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             activeStatus = btn.getAttribute('data-status');
+            visibleLimit = defaultRowsPref;
             filterBookings();
         });
     });
+
+    // 6. Smart Edge-Clamping for KPI Hover Popovers + Revenue Graph Tooltips
+    document.querySelectorAll('.kpi-card').forEach(card => {
+        card.addEventListener('mouseenter', () => {
+            const pop = card.querySelector('.kpi-popover');
+            if (!pop) return;
+            pop.classList.remove('align-right');
+            const rect = card.getBoundingClientRect();
+            if (rect.left + 400 > window.innerWidth) {
+                pop.classList.add('align-right');
+            }
+        });
+    });
+
+    const revHoverTip = document.getElementById('revHoverTip');
+    document.querySelectorAll('.rev-bar-group').forEach(grp => {
+        grp.addEventListener('mouseenter', () => {
+            if (!revHoverTip) return;
+            const d = grp.getAttribute('data-day');
+            const conf = grp.getAttribute('data-conf');
+            const canc = grp.getAttribute('data-canc');
+            const cnt = grp.getAttribute('data-cnt');
+            revHoverTip.textContent = `${d}: +RM ${conf} | -RM ${canc} (${cnt})`;
+        });
+    });
+
+    filterBookings();
 </script>
 </body>
 </html>

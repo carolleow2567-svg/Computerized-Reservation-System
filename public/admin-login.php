@@ -66,22 +66,25 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             let saved = localStorage.getItem('crs_m6_theme') || 'light';
             if (saved === 'light-dark') saved = 'snowy';
             document.documentElement.setAttribute('data-theme', saved);
+            if (localStorage.getItem('crs_m6_bg_off') === '1') {
+                document.documentElement.classList.add('bg-disabled');
+            }
         })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
-        /* Theme 1: Light (#ededed) */
+        /* Theme 1: Hypnotic White (Blurred Halftone Background) */
         :root, [data-theme="light"] {
             --bg: #ededed;
-            --surface: #ffffff;
-            --surface-alt: #f4f4f5;
+            --surface: rgba(255, 255, 255, 0.86);
+            --surface-alt: rgba(244, 244, 245, 0.90);
             --ink: #111827;
             --ink-soft: #4b5563;
             --ink-muted: #71717a;
             --border: #d4d4d8;
-            --grid-dot: #c8c8cd;
+            --grid-dot: transparent;
             --accent: #059669;
             --accent-hover: #047857;
             --accent-soft: #dcfce7;
@@ -92,7 +95,7 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             --cursor-stroke: rgba(5, 150, 105, 0.30);
             --ring-border: rgba(17, 24, 39, 0.14);
             --spotlight: rgba(5, 150, 105, 0.08);
-            --shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.06);
+            --shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.06);
             --danger-bg: #fef2f2;
             --danger-ink: #b91c1c;
             --danger-border: #fecaca;
@@ -168,16 +171,16 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             --info-border: rgba(56, 189, 248, 0.35);
         }
 
-        /* Theme 4: Midnight Black */
+        /* Theme 4: Festive Black (Blurred Fireworks Background) */
         [data-theme="midnight"] {
             --bg: #030508;
-            --surface: #0b0f17;
-            --surface-alt: #121824;
+            --surface: rgba(11, 15, 23, 0.84);
+            --surface-alt: rgba(18, 24, 36, 0.88);
             --ink: #f8fafc;
             --ink-soft: #94a3b8;
             --ink-muted: #64748b;
             --border: #1e293b;
-            --grid-dot: #162032;
+            --grid-dot: transparent;
             --accent: #3b82f6;
             --accent-hover: #2563eb;
             --accent-soft: rgba(59, 130, 246, 0.14);
@@ -207,7 +210,7 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
         }
 
         body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             background-color: var(--bg);
             color: var(--ink);
             min-height: 100vh;
@@ -217,6 +220,10 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             overflow: hidden;
             position: relative;
             transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Space Grotesk', sans-serif;
         }
 
         .bg-grid {
@@ -260,14 +267,92 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             opacity: 1;
         }
 
-        [data-theme="snowy"] .bg-grid {
+        /* Blurred Hypnotic White & Festive Black Backgrounds */
+        .hypnotic-bg,
+        .festive-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+            overflow: hidden;
+            transition: opacity 0.4s ease;
+        }
+
+        .hypnotic-bg::before {
+            content: "";
+            position: absolute;
+            inset: -24px;
+            background: url('assets/images/white.gif') center center / cover no-repeat;
+            filter: blur(5px);
+            transform: scale(1.05);
+        }
+
+        .hypnotic-bg::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: rgba(240, 240, 243, 0.48);
+        }
+
+        .festive-bg::before {
+            content: "";
+            position: absolute;
+            inset: -24px;
+            background: url('assets/images/black.gif') center center / cover no-repeat;
+            filter: blur(4px);
+            transform: scale(1.05);
+        }
+
+        .festive-bg::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: rgba(3, 5, 8, 0.25);
+        }
+
+        [data-theme="light"] .hypnotic-bg {
+            opacity: 1;
+        }
+
+        [data-theme="midnight"] .festive-bg {
+            opacity: 1;
+        }
+
+        [data-theme="light"] .bg-grid,
+        [data-theme="snowy"] .bg-grid,
+        [data-theme="midnight"] .bg-grid {
             opacity: 0;
         }
 
+        [data-theme="light"] .card,
+        [data-theme="light"] .dock-handle,
+        [data-theme="light"] .dock-body,
         [data-theme="snowy"] .card,
-        [data-theme="snowy"] .side-dock {
+        [data-theme="snowy"] .dock-handle,
+        [data-theme="snowy"] .dock-body,
+        [data-theme="midnight"] .card,
+        [data-theme="midnight"] .dock-handle,
+        [data-theme="midnight"] .dock-body {
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
+        }
+
+        /* Background Off Mode */
+        html.bg-disabled .hypnotic-bg,
+        html.bg-disabled .snowy-bg,
+        html.bg-disabled .festive-bg,
+        html.bg-disabled .bg-grid,
+        html.bg-disabled .cursor-spotlight,
+        html.bg-disabled .cursor-bg-icon,
+        html.bg-disabled .cursor-bg-ring {
+            display: none !important;
+        }
+
+        .dock-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 10px 0;
         }
 
         /* Small Cursor-Following User Icon (Login Only) */
@@ -322,41 +407,26 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             overflow: visible;
         }
 
-        /* Collapsible Side-Docked Theme Panel (Hides to the right side) */
-        .side-dock {
+        /* Stationary Handle + Seamless Slide-Out Drawer */
+        .dock-handle {
             position: fixed;
             right: 0;
             top: 50%;
-            transform: translateY(-50%) translateX(calc(100% - 30px));
-            z-index: 50;
-            display: flex;
-            align-items: stretch;
-            background: var(--surface);
+            transform: translateY(-50%);
+            z-index: 65;
+            width: 30px;
+            height: 44px;
             border: 1px solid var(--border);
             border-right: none;
             border-radius: 10px 0 0 10px;
-            box-shadow: -8px 12px 30px rgba(0, 0, 0, 0.14);
-            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, border-color 0.25s ease;
-        }
-
-        .side-dock.open {
-            transform: translateY(-50%) translateX(0);
-        }
-
-        .dock-handle {
-            width: 30px;
-            border: none;
-            background: transparent;
+            background: var(--surface);
             color: var(--ink);
             display: flex;
-            flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 4px;
             cursor: pointer;
-            padding: 10px 0;
-            border-right: 1px solid var(--border);
-            transition: background-color 0.15s ease, color 0.15s ease;
+            box-shadow: -4px 6px 18px rgba(0, 0, 0, 0.12);
+            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.25s ease;
         }
 
         .dock-handle:hover {
@@ -370,8 +440,33 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
         }
 
         .dock-body {
+            position: fixed;
+            right: 30px;
+            top: 50%;
+            z-index: 60;
             padding: 14px 16px;
-            width: 196px;
+            width: 198px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-right: none;
+            border-radius: 12px 0 0 12px;
+            box-shadow: -10px 14px 32px rgba(0, 0, 0, 0.16);
+            transform-origin: right center;
+            transform: translateY(-50%) translateX(16px) scaleX(0.92);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        .side-dock.open .dock-body {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0) scaleX(1);
+            pointer-events: auto;
+        }
+
+        .side-dock.open .dock-handle {
+            background: var(--surface-alt);
+            color: var(--accent);
         }
 
         .dock-title {
@@ -500,7 +595,7 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
 
         .morph-label {
             margin-top: 14px;
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'IBM Plex Mono', monospace;
             font-size: 11.5px;
             letter-spacing: 0.08em;
             text-transform: uppercase;
@@ -675,7 +770,7 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             background: var(--surface-alt);
             border: 1px solid var(--border);
             border-radius: 8px;
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'IBM Plex Mono', monospace;
             font-size: 11.5px;
             color: var(--ink-soft);
             display: flex;
@@ -718,7 +813,9 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
 <body class="<?= $skipIntro ? 'portal-ready' : '' ?>">
 
 <div class="bg-grid"></div>
+<div class="hypnotic-bg" aria-hidden="true"></div>
 <div class="snowy-bg" aria-hidden="true"></div>
+<div class="festive-bg" aria-hidden="true"></div>
 <div class="cursor-spotlight" id="cursorSpotlight"></div>
 
 <!-- Small Cursor-Following User Icon (Login Only) -->
@@ -748,7 +845,7 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
         <div class="theme-list">
             <button type="button" class="theme-btn" data-set-theme="light">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-                Light
+                Hypnotic White
             </button>
             <button type="button" class="theme-btn" data-set-theme="cream">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
@@ -760,9 +857,14 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             </button>
             <button type="button" class="theme-btn" data-set-theme="midnight">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-                Midnight
+                Festive Black
             </button>
         </div>
+        <div class="dock-divider"></div>
+        <button type="button" id="toggleBgBtn" class="theme-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+            <span id="toggleBgLabel">Background: On</span>
+        </button>
     </div>
 </aside>
 
@@ -873,6 +975,20 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
     applyTheme(localStorage.getItem('crs_m6_theme') || 'light');
     themeBtns.forEach(btn => {
         btn.addEventListener('click', () => applyTheme(btn.getAttribute('data-set-theme')));
+    });
+
+    // Background On/Off Toggle
+    const toggleBgBtn = document.getElementById('toggleBgBtn');
+    const toggleBgLabel = document.getElementById('toggleBgLabel');
+    function applyBgDisabled(off) {
+        document.documentElement.classList.toggle('bg-disabled', off);
+        localStorage.setItem('crs_m6_bg_off', off ? '1' : '0');
+        toggleBgBtn.classList.toggle('active', off);
+        toggleBgLabel.textContent = off ? 'Background: Off' : 'Background: On';
+    }
+    applyBgDisabled(localStorage.getItem('crs_m6_bg_off') === '1');
+    toggleBgBtn.addEventListener('click', () => {
+        applyBgDisabled(!document.documentElement.classList.contains('bg-disabled'));
     });
 
     // 2. Center Ball-to-User-Icon Morph Sequence
