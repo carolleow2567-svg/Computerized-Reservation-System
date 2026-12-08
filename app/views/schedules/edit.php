@@ -32,11 +32,17 @@ require __DIR__ . '/../partials/admin_start.php';
             </div>
         <?php endif; ?>
 
+        <?php if (!empty($locked)): ?>
+            <div class="error-message">
+                <p>This schedule has pending or confirmed bookings, so its train, route and times are locked. Only the fare and delay status can be changed.</p>
+            </div>
+        <?php endif; ?>
+
         <form method="POST">
             <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
             <div class="form-group">
                 <label>Train</label>
-                <select name="train_id" required>
+                <select name="train_id" required <?= !empty($locked) ? 'disabled' : '' ?>>
                     <?php foreach ($trains as $train): ?>
                         <option value="<?= e($train['train_id']) ?>"
                             <?= (string)$data['train_id'] === (string)$train['train_id'] ? 'selected' : '' ?>>
@@ -48,7 +54,7 @@ require __DIR__ . '/../partials/admin_start.php';
 
             <div class="form-group">
                 <label>Origin Station</label>
-                <select name="origin_station_id" required>
+                <select name="origin_station_id" required <?= !empty($locked) ? 'disabled' : '' ?>>
                     <?php foreach ($stations as $station): ?>
                         <option value="<?= e($station['station_id']) ?>"
                             <?= (string)$data['origin_station_id'] === (string)$station['station_id'] ? 'selected' : '' ?>>
@@ -60,7 +66,7 @@ require __DIR__ . '/../partials/admin_start.php';
 
             <div class="form-group">
                 <label>Destination Station</label>
-                <select name="destination_station_id" required>
+                <select name="destination_station_id" required <?= !empty($locked) ? 'disabled' : '' ?>>
                     <?php foreach ($stations as $station): ?>
                         <option value="<?= e($station['station_id']) ?>"
                             <?= (string)$data['destination_station_id'] === (string)$station['station_id'] ? 'selected' : '' ?>>
@@ -72,13 +78,13 @@ require __DIR__ . '/../partials/admin_start.php';
 
             <div class="form-group">
                 <label>Departure</label>
-                <input type="datetime-local" name="departure_datetime"
+                <input type="datetime-local" name="departure_datetime" <?= !empty($locked) ? 'disabled' : '' ?>
                        value="<?= e($data['departure_datetime']) ?>" required>
             </div>
 
             <div class="form-group">
                 <label>Arrival</label>
-                <input type="datetime-local" name="arrival_datetime"
+                <input type="datetime-local" name="arrival_datetime" <?= !empty($locked) ? 'disabled' : '' ?>
                        value="<?= e($data['arrival_datetime']) ?>" required>
             </div>
 
@@ -91,7 +97,7 @@ require __DIR__ . '/../partials/admin_start.php';
             <div class="form-group">
                 <label>Status</label>
                 <select name="status" required>
-                    <?php foreach (['scheduled', 'delayed', 'cancelled', 'completed'] as $status): ?>
+                    <?php foreach (['scheduled', 'delayed'] as $status): ?>
                         <option value="<?= e($status) ?>"
                             <?= $data['status'] === $status ? 'selected' : '' ?>>
                             <?= e(ucfirst($status)) ?>
