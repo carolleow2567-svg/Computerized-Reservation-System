@@ -1,4 +1,3 @@
-
 <?php
 
 session_start();
@@ -13,7 +12,7 @@ if (
     exit;
 }
 
-$fullName = $_SESSION['full_name'] ?? 'Passenger';
+$fullName = $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'Passenger';
 
 ?>
 
@@ -30,7 +29,7 @@ $fullName = $_SESSION['full_name'] ?? 'Passenger';
 
     <title>Passenger Home - CRS</title>
 
-    <link rel="stylesheet" href="/Computerized-Reservation-System/public/assets/css/auth.css">
+    <link rel="stylesheet" href="assets/css/auth.css">
 </head>
 
 <body class="home-page">
@@ -55,7 +54,7 @@ $fullName = $_SESSION['full_name'] ?? 'Passenger';
         <section class="welcome-card">
 
             <h1>
-                Welcome, <?= htmlspecialchars($fullName) ?>!
+                Welcome, <?= htmlspecialchars($fullName, ENT_QUOTES, 'UTF-8') ?>!
             </h1>
 
             <p>
@@ -77,32 +76,32 @@ $fullName = $_SESSION['full_name'] ?? 'Passenger';
 
         <div class="dashboard-grid">
 
-            <section class="dashboard-card">
+            <a class="dashboard-card" href="train-search.php" style="text-decoration:none;color:inherit;display:block;">
                 <h3>Train Schedules</h3>
 
                 <p>
                     Check available train schedules
                     and plan your journey.
                 </p>
-            </section>
+            </a>
 
-            <section class="dashboard-card">
+            <a class="dashboard-card" href="booking-history.php" style="text-decoration:none;color:inherit;display:block;">
                 <h3>My Bookings</h3>
 
                 <p>
                     Manage your train reservations
                     and booking information.
                 </p>
-            </section>
+            </a>
 
-            <section class="dashboard-card">
+            <a class="dashboard-card" href="passenger-profile.php" style="text-decoration:none;color:inherit;display:block;">
                 <h3>My Profile</h3>
 
                 <p>
                     View your passenger account
                     and personal information.
                 </p>
-            </section>
+            </a>
 
         </div>
 

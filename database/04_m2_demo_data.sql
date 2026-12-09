@@ -6,8 +6,8 @@ USE computerized_reservation_system;
 
 -- Demo passengers (dummy password, cannot log in; used by M2's DEV_LOGIN switch)
 INSERT IGNORE INTO users (full_name, email, password, role) VALUES
-    ('M2 Demo Passenger', 'm2demo@example.com',  'DEV_ONLY_NOT_A_HASH', 'passenger'),
-    ('M2 Other Passenger','m2other@example.com', 'DEV_ONLY_NOT_A_HASH', 'passenger');
+    ('Demo Passenger', 'demoPass@crs.com',  'demoPass123', 'passenger'),
+    ('Other Passenger','otherPass@crs.com', 'otherPass123', 'passenger');
 
 INSERT IGNORE INTO stations (station_code, station_name, city) VALUES
     ('BTW','Butterworth','Butterworth'), ('TPG','Taiping','Taiping'), ('IPH','Ipoh','Ipoh'),
