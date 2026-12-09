@@ -2,7 +2,7 @@
 /** Expects: $pageTitle (string), $step (1 = Search, 2 = Seats) */
 $pageTitle = $pageTitle ?? 'RailMY';
 $step      = $step ?? 0;
-$userName  = $_SESSION['user_name'] ?? 'Passenger';
+$userName  = $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'Passenger';
 $initials  = strtoupper(mb_substr($userName, 0, 2));
 $stepNames = ['Search', 'Seats', 'Passenger details', 'Payment', 'E-ticket'];
 ?>
