@@ -1,7 +1,13 @@
 <?php
 // public/admin-login.php - Admin Authentication Portal (M6)
 session_start();
-require_once __DIR__ . '/../app/config/database.php';
+$dbError = "";
+$pdo = null;
+try {
+    require_once __DIR__ . '/../app/config/database.php';
+} catch (Throwable $e) {
+    $dbError = "Database is not initialized or app/config/database.php credentials do not match MySQL. Click 'Initialize Database' below.";
+}
 require_once __DIR__ . '/../app/helpers/auth.php';
 
 if (is_admin()) {
@@ -9,7 +15,7 @@ if (is_admin()) {
     exit();
 }
 
-$error = "";
+$error = $dbError;
 
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -20,34 +26,41 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $error = "Session validation failed. Please refresh and try again.";
     } else {
         $emailOrUsername = trim($_POST['email'] ?? '');
-        $password = trim($_POST['password'] ?? '');
+        $password = (string)($_POST['password'] ?? '');
 
-        if (empty($emailOrUsername) || empty($password)) {
+        if (empty($emailOrUsername) || $password === '') {
             $error = "Please enter both email/username and password.";
+        } elseif (!$pdo instanceof PDO) {
+            $error = "Database connection unavailable. Click 'Initialize Database' below first.";
         } else {
-            $stmt = $pdo->prepare("SELECT user_id, full_name, email, password, role FROM users WHERE email = :email OR full_name = :full_name LIMIT 1");
-            $stmt->execute([
-                'email' => $emailOrUsername,
-                'full_name' => $emailOrUsername
-            ]);
-            $user = $stmt->fetch();
+            try {
+                $stmt = $pdo->prepare("SELECT user_id, full_name, email, password, role FROM users WHERE email = :email OR full_name = :full_name OR (:short_admin = 'admin' AND email = 'admin@crs.com') LIMIT 1");
+                $stmt->execute([
+                    'email' => $emailOrUsername,
+                    'full_name' => $emailOrUsername,
+                    'short_admin' => strtolower($emailOrUsername)
+                ]);
+                $user = $stmt->fetch();
 
-            if ($user && password_verify($password, $user['password'])) {
-                if ($user['role'] === 'admin') {
-                    session_regenerate_id(true);
+                if ($user && password_verify($password, $user['password'])) {
+                    if ($user['role'] === 'admin') {
+                        session_regenerate_id(true);
 
-                    $_SESSION['user_id'] = $user['user_id'];
-                    $_SESSION['full_name'] = $user['full_name'];
-                    $_SESSION['email'] = $user['email'];
-                    $_SESSION['role'] = $user['role'];
+                        $_SESSION['user_id'] = $user['user_id'];
+                        $_SESSION['full_name'] = $user['full_name'];
+                        $_SESSION['email'] = $user['email'];
+                        $_SESSION['role'] = $user['role'];
 
-                    header("Location: admin-dashboard.php");
-                    exit();
+                        header("Location: admin-dashboard.php");
+                        exit();
+                    } else {
+                        $error = "Access denied. This account is a passenger, not an administrator.";
+                    }
                 } else {
-                    $error = "Access denied. Administrator account required.";
+                    $error = "Invalid email or password. Try clicking 'Initialize Database' below first.";
                 }
-            } else {
-                $error = "Invalid email or password.";
+            } catch (PDOException $e) {
+                $error = "Database not ready yet. Click 'Initialize Database' below first.";
             }
         }
     }
@@ -935,9 +948,9 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             <button type="submit" class="btn-submit">Sign In</button>
         </form>
 
-        <div class="demo-creds">
-            <span>Demo: <strong>admin@crs.com</strong></span>
-            <span>Pass: <strong>admin123</strong></span>
+        <div class="demo-creds" style="align-items:center;">
+            <span>Demo: <strong>admin@crs.com</strong> / <strong>admin123</strong></span>
+            <button type="button" id="fillDemoBtn" style="background:none;border:none;color:var(--accent);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;">Fill</button>
         </div>
 
         <div class="card-footer">
@@ -1031,6 +1044,14 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
 
     replayAvatarBtn.addEventListener('click', playMorph);
     replayIntroBtn.addEventListener('click', playMorph);
+
+    const fillDemoBtn = document.getElementById('fillDemoBtn');
+    if (fillDemoBtn) {
+        fillDemoBtn.addEventListener('click', () => {
+            document.getElementById('email').value = 'admin@crs.com';
+            document.getElementById('password').value = 'admin123';
+        });
+    }
 
     // 3. Small Dynamic Cursor-Following Background User Icon (Login Only)
     const spotlight = document.getElementById('cursorSpotlight');

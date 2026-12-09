@@ -46,19 +46,26 @@ try {
         $allocCheck = $pdo->query("SHOW TABLES LIKE 'seat_allocations'")->fetch();
         if ($allocCheck) {
             $occupiedSeats = (int)$pdo->query("SELECT COUNT(*) FROM seat_allocations WHERE allocation_status = 'confirmed'")->fetchColumn();
-            $trainOccStmt = $pdo->query("
-                SELECT t.train_number, t.train_name,
-                       COUNT(DISTINCT se.seat_id) AS total_seats,
-                       COUNT(DISTINCT CASE WHEN sa.allocation_status = 'confirmed' THEN sa.seat_id END) AS occ_seats
-                FROM trains t
-                JOIN coaches co ON co.train_id = t.train_id
-                JOIN seats se ON se.coach_id = co.coach_id
-                LEFT JOIN seat_allocations sa ON sa.seat_id = se.seat_id AND sa.allocation_status = 'confirmed'
-                GROUP BY t.train_id, t.train_number, t.train_name
-                ORDER BY occ_seats DESC, t.train_number ASC
-                LIMIT 5
-            ");
-            $trainOccupancy = $trainOccStmt->fetchAll();
+            $coachesCheck = $pdo->query("SHOW TABLES LIKE 'coaches'")->fetch();
+            if ($coachesCheck) {
+                try {
+                    $trainOccStmt = $pdo->query("
+                        SELECT t.train_number, t.train_name,
+                               COUNT(DISTINCT se.seat_id) AS total_seats,
+                               COUNT(DISTINCT CASE WHEN sa.allocation_status = 'confirmed' THEN sa.seat_id END) AS occ_seats
+                        FROM trains t
+                        JOIN coaches co ON co.train_id = t.train_id
+                        JOIN seats se ON se.coach_id = co.coach_id
+                        LEFT JOIN seat_allocations sa ON sa.seat_id = se.seat_id AND sa.allocation_status = 'confirmed'
+                        GROUP BY t.train_id, t.train_number, t.train_name
+                        ORDER BY occ_seats DESC, t.train_number ASC
+                        LIMIT 5
+                    ");
+                    $trainOccupancy = $trainOccStmt->fetchAll();
+                } catch (Throwable $e) {
+                    $trainOccupancy = [];
+                }
+            }
         } else {
             $occupiedSeats = $unavailableSeats;
         }
