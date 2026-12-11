@@ -639,3 +639,21 @@ body {
 .login-card .demo-fill:hover {
     background: #102e5c;
 }
+
+.login-success {
+    background: #ecfdf3;
+    border: 1px solid #abefc6;
+    color: #067647;
+    padding: 10px;
+    border-radius: 5px;
+}
+
+.auth-switch {
+    margin: 18px 0 0;
+    text-align: center;
+}
+
+.auth-switch a {
+    color: #174d91;
+    font-weight: bold;
+}

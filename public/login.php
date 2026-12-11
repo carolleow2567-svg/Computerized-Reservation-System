@@ -129,6 +129,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </p>
                 <?php endif; ?>
 
+                <?php if (isset($_GET['registered'])): ?>
+                    <p class="login-success" role="status">Account created. You can now log in.</p>
+                <?php endif; ?>
+
                 <?php if ($showDemoAccount): ?>
                     <div class="demo-box">
                         <strong>Demo account</strong>
@@ -171,6 +175,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <button type="submit">Login</button>
 
                 </form>
+
+                <p class="auth-switch">New here? <a href="register.php">Create an account</a></p>
 
             </div>
 

@@ -68,7 +68,7 @@ function runSqlFileIfExists(PDO $pdo, string $filePath, array &$warnings): bool
 }
 
 try {
-    $pdo->exec("CREATE DATABASE IF NOT EXISTS `computerized_reservation_system` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    $pdo->exec("CREATE DATABASE IF NOT EXISTS `computerized_reservation_system` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
     $pdo->exec("USE `computerized_reservation_system`");
 
     // 1. Run core tables only if 'users' table does not exist yet
@@ -215,7 +215,7 @@ try {
     }
 
     // 4. Run M2/M8 seat tables & demo data safely
-    foreach (['03_m2_seat_tables.sql', '04_m2_demo_data.sql', '05_m2_seats_for_existing_trains.sql'] as $sqlFile) {
+    foreach (['03_m2_seat_tables.sql', '04_m2_demo_data.sql', '05_m2_seats_for_existing_trains.sql', '03_m4_extra.sql', '06_m1_demo_accounts.sql', 'enquiries.sql'] as $sqlFile) {
         runSqlFileIfExists($pdo, __DIR__ . '/../database/' . $sqlFile, $warnings);
     }
 
