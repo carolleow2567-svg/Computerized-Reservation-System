@@ -928,7 +928,7 @@ th[data-sort="desc"]::after {
 }
 
 /* Unified M6/M7/M8 admin shell: keep the original M8 train photo as the sidebar background. */
-.shell>.side{background:linear-gradient(180deg,rgba(22,31,44,.91),rgba(22,31,44,.96)),url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxISEhUSEhMWFRUXFxcXFxUX
+.shell>.side{background:linear-gradient(180deg,rgba(22,31,44,.70),rgba(22,31,44,.84)),url("data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wCEAAkGBxISEhUSEhMWFRUXFxcXFxUX
 FxUVFxYVFxYWFhcVFhcYHSggGBolGxcYITEhJSkrLi4uGB8zODMtNygtLisB
 CgoKDg0OGxAQGy0lHyUtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0t
 LS0tLS0tLS0tLS0tLS0tLS0tLf/AABEIAmsB7wMBIgACEQEDEQH/xAAcAAAC
