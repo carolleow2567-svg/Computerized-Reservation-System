@@ -9,11 +9,10 @@ class Booking
         $this->db = $pdo;
     }
 
-    // Retrieve all bookings with account, passenger, train,
-    // seat, payment and refund information.
-    public function getAll(): array
+    // Shared SELECT/JOIN part of the booking list queries.
+    private function listSelect(): string
     {
-        $sql = "SELECT
+        return "SELECT
                     b.booking_id,
                     b.booking_reference,
                     b.booking_date,
@@ -84,10 +83,97 @@ class Booking
 
                 INNER JOIN stations d
                     ON s.destination_station_id = d.station_id
+                ";
+    }
 
-                ORDER BY b.booking_date DESC";
+    // Retrieve all bookings with account, passenger, train,
+    // seat, payment and refund information.
+    public function getAll(): array
+    {
+        $sql = $this->listSelect() . " ORDER BY b.booking_date DESC";
 
         return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // Filtered, paginated list. $filters keys: search, status, payment_status,
+    // departure_date. Returns the same columns as getAll() (no contact PII).
+    public function getPage(array $filters, int $limit, int $offset): array
+    {
+        [$where, $params] = $this->buildFilter($filters);
+
+        $sql = $this->listSelect() . $where .
+               " ORDER BY b.booking_date DESC LIMIT :limit OFFSET :offset";
+
+        $stmt = $this->db->prepare($sql);
+
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
+        }
+
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function countFiltered(array $filters): int
+    {
+        [$where, $params] = $this->buildFilter($filters);
+
+        $sql = "SELECT COUNT(*)
+                FROM bookings b
+                INNER JOIN users u ON b.user_id = u.user_id
+                INNER JOIN schedules s ON b.schedule_id = s.schedule_id
+                INNER JOIN trains t ON s.train_id = t.train_id" . $where;
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    private function buildFilter(array $filters): array
+    {
+        $conditions = [];
+        $params = [];
+
+        if (($filters['search'] ?? '') !== '') {
+            $conditions[] = "(b.booking_reference LIKE :s1
+                OR u.full_name LIKE :s2
+                OR u.email LIKE :s3
+                OR t.train_number LIKE :s4
+                OR EXISTS (
+                    SELECT 1 FROM booking_passengers bp
+                    WHERE bp.booking_id = b.booking_id
+                    AND (bp.passenger_name LIKE :s5
+                         OR bp.passenger_email LIKE :s6)
+                ))";
+            $like = '%' . addcslashes($filters['search'], '%_\\') . '%';
+
+            foreach ([':s1', ':s2', ':s3', ':s4', ':s5', ':s6'] as $key) {
+                $params[$key] = $like;
+            }
+        }
+
+        if (($filters['status'] ?? '') !== '') {
+            $conditions[] = "b.booking_status = :status";
+            $params[':status'] = $filters['status'];
+        }
+
+        if (($filters['payment_status'] ?? '') !== '') {
+            $conditions[] = "b.payment_status = :payment_status";
+            $params[':payment_status'] = $filters['payment_status'];
+        }
+
+        if (($filters['departure_date'] ?? '') !== '') {
+            $conditions[] = "DATE(s.departure_datetime) = :departure_date";
+            $params[':departure_date'] = $filters['departure_date'];
+        }
+
+        $where = $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '';
+
+        return [$where, $params];
     }
 
     // Retrieve complete booking information.
@@ -187,40 +273,84 @@ class Booking
     }
 
     // Update booking status and cancellation information.
-    public function updateStatus(int $id, string $status, ?string $reason = null): bool {
-
-        if ($status === 'cancelled') {
-
-            $sql = "UPDATE bookings
-                    SET booking_status = 'cancelled',
-                        cancellation_date = NOW(),
-                        cancellation_reason = :reason
-                    WHERE booking_id = :id
-                    AND booking_status IN ('pending', 'confirmed')";
-
-            $stmt = $this->db->prepare($sql);
-
-            $stmt->execute([
-                'reason' => $reason,
-                'id' => $id
-            ]);
-
-            return $stmt->rowCount() > 0;
+    // Confirming requires a paid booking; cancelling releases the seats.
+    public function updateStatus(int $id, string $status, ?string $reason = null): bool
+    {
+        if (!in_array($status, ['confirmed', 'cancelled'], true)) {
+            return false;
         }
 
-        $sql = "UPDATE bookings
-                SET booking_status = :status
-                WHERE booking_id = :id
-                AND booking_status = 'pending'";
+        try {
+            $this->db->beginTransaction();
 
-        $stmt = $this->db->prepare($sql);
+            if ($status === 'cancelled') {
 
-        $stmt->execute([
-            'status' => $status,
-            'id' => $id
-        ]);
+                $stmt = $this->db->prepare(
+                    "UPDATE bookings
+                     SET booking_status = 'cancelled',
+                         cancellation_date = NOW(),
+                         cancellation_reason = :reason
+                     WHERE booking_id = :id
+                     AND booking_status IN ('pending', 'confirmed')"
+                );
+                $stmt->execute(['reason' => $reason, 'id' => $id]);
 
-        return $stmt->rowCount() > 0;
+                if ($stmt->rowCount() === 0) {
+                    $this->db->rollBack();
+                    return false;
+                }
+
+                // Release the seats held by this booking (M7 seat records).
+                $stmt = $this->db->prepare(
+                    "DELETE FROM booking_seats WHERE booking_id = :id"
+                );
+                $stmt->execute(['id' => $id]);
+
+                // Release M2 seat allocations if that table exists.
+                $this->releaseSeatAllocations($id);
+
+                $this->db->commit();
+                return true;
+            }
+
+            // Confirm: only pending + paid bookings.
+            $stmt = $this->db->prepare(
+                "UPDATE bookings
+                 SET booking_status = 'confirmed'
+                 WHERE booking_id = :id
+                 AND booking_status = 'pending'
+                 AND payment_status = 'paid'"
+            );
+            $stmt->execute(['id' => $id]);
+
+            $changed = $stmt->rowCount() > 0;
+            $this->db->commit();
+
+            return $changed;
+
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
+    // Free M2 seat allocations linked to a booking. Skipped silently when
+    // the M2 tables are not installed in this database.
+    private function releaseSeatAllocations(int $bookingId): void
+    {
+        $check = $this->db->query("SHOW TABLES LIKE 'seat_allocations'");
+
+        if (!$check || $check->fetchColumn() === false) {
+            return;
+        }
+
+        $stmt = $this->db->prepare(
+            "DELETE FROM seat_allocations WHERE booking_id = :id"
+        );
+        $stmt->execute(['id' => $bookingId]);
     }
 
     public function updatePaymentStatus(int $id, string $status): bool

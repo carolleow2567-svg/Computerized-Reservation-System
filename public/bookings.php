@@ -1,31 +1,14 @@
 <?php
 
-session_start();
+require_once __DIR__ . '/../app/helpers/m7_admin_guard.php';
 
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/controllers/BookingController.php';
 
 $controller = new BookingController($pdo);
-$bookings = $controller->index();
-
-function e($value): string
-{
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
-}
-
-// Mask IC number, showing only the final four characters.
-function maskIC($ic): string
-{
-    $ic = (string)$ic;
-
-    if (strlen($ic) <= 4) {
-        return str_repeat('*', strlen($ic));
-    }
-
-    return str_repeat('*', strlen($ic) - 4) . substr($ic, -4);
-}
 
 $search = trim($_GET['search'] ?? '');
+$search = mb_substr($search, 0, 100);
 
 $statusFilter = $_GET['status'] ?? '';
 $paymentFilter = $_GET['payment_status'] ?? '';
@@ -54,50 +37,21 @@ if (
     $dateFilter = '';
 }
 
-// Apply search and all filters together.
-$bookings = array_filter($bookings, function ($booking) use (
-    $search,
-    $statusFilter,
-    $paymentFilter,
-    $dateFilter
-) {
-    $matchesSearch = true;
-    $matchesStatus = true;
-    $matchesPayment = true;
-    $matchesDate = true;
+$perPage = 20;
+$requestedPage = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT) ?: 1;
 
-    if ($search !== '') {
-        $matchesSearch =
-            stripos($booking['booking_reference'] ?? '', $search) !== false ||
-            stripos($booking['full_name'] ?? '', $search) !== false ||
-            stripos($booking['email'] ?? '', $search) !== false ||
-            stripos($booking['passenger_details'] ?? '', $search) !== false ||
-            stripos($booking['passenger_emails'] ?? '', $search) !== false ||
-            stripos($booking['train_number'] ?? '', $search) !== false;
-    }
+$filters = [
+    'search' => $search,
+    'status' => $statusFilter,
+    'payment_status' => $paymentFilter,
+    'departure_date' => $dateFilter,
+];
 
-    if ($statusFilter !== '') {
-        $matchesStatus =
-            $booking['booking_status'] === $statusFilter;
-    }
+[$bookings, $totalBookings, $currentPage, $totalPages] =
+    $controller->listPage($filters, $requestedPage, $perPage);
 
-    if ($paymentFilter !== '') {
-        $matchesPayment =
-            $booking['payment_status'] === $paymentFilter;
-    }
-
-    if ($dateFilter !== '') {
-        $matchesDate =
-            date('Y-m-d', strtotime($booking['departure_datetime'])) === $dateFilter;
-    }
-
-    return $matchesSearch &&
-           $matchesStatus &&
-           $matchesPayment &&
-           $matchesDate;
-});
-
-$totalBookings = count($bookings);
+// Query string (without "page") reused by the pagination links.
+$pageQuery = http_build_query(array_filter($filters, fn($v) => $v !== ''));
 
 ?>
 
@@ -144,44 +98,46 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
     </header>
 
     <section class="table-section" aria-label="Search and filters">
-        <div class="toolbar">
+        <form method="get" action="bookings.php" class="toolbar">
             <div class="grow">
                 <label for="fSearch">Search</label>
-                <input id="fSearch" type="search" autocomplete="off"
+                <input id="fSearch" name="search" type="search" autocomplete="off"
+                    value="<?= e($search) ?>" maxlength="100"
                     placeholder="Reference, passenger, email or train">
             </div>
             <div>
                 <label for="fStatus">Booking status</label>
-                <select id="fStatus">
+                <select id="fStatus" name="status">
                     <option value="">All</option>
                     <?php foreach ($allowedStatuses as $status): ?>
-                        <option value="<?= e($status) ?>"><?= e(ucfirst($status)) ?></option>
+                        <option value="<?= e($status) ?>"<?= $status === $statusFilter ? ' selected' : '' ?>><?= e(ucfirst($status)) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div>
                 <label for="fPayment">Payment status</label>
-                <select id="fPayment">
+                <select id="fPayment" name="payment_status">
                     <option value="">All</option>
                     <?php foreach ($allowedPaymentStatuses as $payment): ?>
-                        <option value="<?= e($payment) ?>"><?= e(ucfirst($payment)) ?></option>
+                        <option value="<?= e($payment) ?>"<?= $payment === $paymentFilter ? ' selected' : '' ?>><?= e(ucfirst($payment)) ?></option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div>
                 <label for="fDate">Departure date</label>
-                <input id="fDate" type="date">
+                <input id="fDate" name="departure_date" type="date" value="<?= e($dateFilter) ?>">
             </div>
-            <button type="button" class="btn-secondary" id="fClear">Clear</button>
-        </div>
-        <div class="filter-count"><span id="fShown"><?= count($bookings) ?></span> booking(s) found</div>
+            <button type="submit" class="btn-primary">Filter</button>
+            <a href="bookings.php" class="btn-secondary" id="fClear">Clear</a>
+        </form>
+        <div class="filter-count"><span id="fShown"><?= (int)$totalBookings ?></span> booking(s) found</div>
     </section>
 
     <section class="table-section card-flush" aria-label="Booking records">
 
         <div class="table-heading">
             <h2>Booking Records</h2>
-            <span>Total Bookings: <?= count($bookings) ?></span>
+            <span>Total Bookings: <?= (int)$totalBookings ?></span>
         </div>
 
         <div class="table-wrapper">
@@ -216,10 +172,6 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                 <?php else: ?>
 
                     <?php foreach ($bookings as $booking): ?>
-
-                        <?php
-                        $dialogId = 'booking-dialog-' . (int)$booking['booking_id'];
-                        ?>
 
                         <tr data-status="<?= e($booking['booking_status']) ?>"
                             data-payment="<?= e($booking['payment_status']) ?>"
@@ -290,24 +242,22 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
 
                             <td>
                                 <div class="row-actions">
-                                <button
-                                    type="button"
-                                    class="btn-view"
-                                    onclick="document.getElementById('booking-dialog-<?= (int)$booking['booking_id'] ?>').showModal()">
+                                <a
+                                    href="booking-edit.php?id=<?= (int)$booking['booking_id'] ?>"
+                                    class="btn-view">
                                     View
-                                </button>
+                                </a>
 
                                 <a
-                                    href="booking-edit.php?id=<?= e($booking['booking_id']) ?>"
+                                    href="booking-edit.php?id=<?= (int)$booking['booking_id'] ?>"
                                     class="btn-edit">
                                     Edit
                                 </a>
 
                                 <?php if ($booking['booking_status'] !== 'cancelled'): ?>
                                     <a
-                                        href="booking-cancel.php?id=<?= (int)$booking['booking_id'] ?>&action=cancel"
-                                        class="btn-edit danger"
-                                        onclick="return confirm('Are you sure you want to cancel this booking?');">
+                                        href="booking-edit.php?id=<?= (int)$booking['booking_id'] ?>&action=cancel"
+                                        class="btn-edit danger">
                                         Cancel
                                     </a>
                                 <?php endif; ?>
@@ -326,10 +276,15 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
 
         </div>
 
-        <div class="empty" id="fNoMatch" hidden>
-            <div class="b">No records found</div>
-            Adjust the search or filters.
-        </div>
+        <?php if ($totalPages > 1): ?>
+            <nav class="pagination" aria-label="Booking pages" style="display:flex;gap:.5rem;justify-content:center;padding:1rem;">
+                <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                    <a href="bookings.php?<?= e($pageQuery . ($pageQuery !== '' ? '&' : '') . 'page=' . $i) ?>"
+                       class="<?= $i === $currentPage ? 'btn-primary' : 'btn-secondary' ?>"
+                       <?= $i === $currentPage ? 'aria-current="page"' : '' ?>><?= $i ?></a>
+                <?php endfor; ?>
+            </nav>
+        <?php endif; ?>
 
     </section>
 
@@ -376,269 +331,4 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
 })();
 </script>
 
-<script>
-// Live filtering of the rows already rendered by PHP (no page reload).
-(function () {
-    var rows = document.querySelectorAll('#recordTable tbody tr[data-status]');
-    if (!rows.length) { return; }
-
-    var q = document.getElementById('fSearch');
-    var st = document.getElementById('fStatus');
-    var pay = document.getElementById('fPayment');   // bookings only
-    var date = document.getElementById('fDate');
-    var shown = document.getElementById('fShown');
-    var none = document.getElementById('fNoMatch');
-
-    function apply() {
-        var term = q.value.trim().toLowerCase();
-        var count = 0;
-
-        rows.forEach(function (row) {
-            var ok =
-                (!st.value || row.dataset.status === st.value) &&
-                (!pay || !pay.value || row.dataset.payment === pay.value) &&
-                (!date.value || row.dataset.date === date.value) &&
-                (!term || row.textContent.toLowerCase().indexOf(term) !== -1);
-
-            row.hidden = !ok;
-            if (ok) { count++; }
-        });
-
-        shown.textContent = count;
-        if (none) { none.hidden = count !== 0; }
-    }
-
-    [q, st, pay, date].forEach(function (el) {
-        if (el) {
-            el.addEventListener('input', apply);
-            el.addEventListener('change', apply);
-        }
-    });
-
-    document.getElementById('fClear').addEventListener('click', function () {
-        [q, st, pay, date].forEach(function (el) { if (el) { el.value = ''; } });
-        apply();
-    });
-})();
-</script>
-
 <?php require __DIR__ . '/../app/views/partials/admin_end.php'; ?>
-
-
-<?php if (!empty($bookings)): ?>
-
-    <?php foreach ($bookings as $booking): ?>
-
-        <?php
-        $details = $controller->show((int)$booking['booking_id']);
-
-        if (!$details) {
-            continue;
-        }
-
-        $dialogId = 'booking-dialog-' . (int)$booking['booking_id'];
-        ?>
-
-        <dialog id="<?= e($dialogId) ?>" class="booking-dialog">
-
-            <div class="booking-dialog-header">
-
-                <h2>
-                    Booking Details:
-                    <?= e($details['booking_reference']) ?>
-                </h2>
-
-                <span class="schedule-status <?= e($details['booking_status']) ?>">
-                    <?= e(ucfirst($details['booking_status'])) ?>
-                </span>
-
-            </div>
-
-            <div class="booking-section">
-
-                <h3>Booking Information</h3>
-
-                <dl class="dl">
-
-                    <dt>Booking Reference</dt>
-<dd><?= e($details['booking_reference']) ?></dd>
-
-                    <dt>Booking Date</dt>
-<dd><?= e($details['booking_date']) ?></dd>
-
-                    <dt>Booked By</dt>
-<dd><?= e($details['account_name']) ?></dd>
-
-                    <dt>Account Email</dt>
-<dd><?= e($details['account_email']) ?></dd>
-
-                    <dt>Account Phone</dt>
-<dd><?= e($details['account_phone']) ?></dd>
-
-                </dl>
-
-            </div>
-
-            <div class="booking-section">
-
-                <h3>Passenger Details</h3>
-
-                <?php if (!empty($details['passengers'])): ?>
-
-                    <?php foreach ($details['passengers'] as $index => $passenger): ?>
-
-                        <div class="booking-passenger">
-
-                            <strong>
-                                Passenger <?= $index + 1 ?>:
-                                <?= e($passenger['passenger_name']) ?>
-                            </strong>
-
-                            <dl class="dl">
-
-                                <dt>Email</dt>
-<dd><?= e($passenger['passenger_email']) ?></dd>
-
-                                <dt>Phone</dt>
-<dd><?= e($passenger['passenger_phone']) ?></dd>
-
-                                <dt>IC Number (Masked)</dt>
-<dd><?= e(maskIC($passenger['passenger_ic'])) ?></dd>
-
-                                <dt>Seat Assignment</dt>
-<dd><?php if (!empty($passenger['seat_number'])): ?>
-
-                                        <?= e($passenger['coach_number']) ?>
-                                        -
-                                        <?= e($passenger['seat_number']) ?>
-
-                                    <?php else: ?>
-
-                                        Not assigned
-
-                                    <?php endif; ?></dd>
-
-                                <dt>Coach Class</dt>
-<dd><?= !empty($passenger['class_name'])
-                                        ? e($passenger['class_name'])
-                                        : 'Not assigned' ?></dd>
-
-                            </dl>
-
-                        </div>
-
-                    <?php endforeach; ?>
-
-                <?php else: ?>
-
-                    <p>No passenger records found for this booking.</p>
-
-                <?php endif; ?>
-
-            </div>
-
-            <div class="booking-section">
-
-                <h3>Train and Journey Details</h3>
-
-                <dl class="dl">
-
-                    <dt>Train Number</dt>
-<dd><?= e($details['train_number']) ?></dd>
-
-                    <dt>Train Name</dt>
-<dd><?= e($details['train_name']) ?></dd>
-
-                    <dt>Train Type</dt>
-<dd><?= e($details['train_type']) ?></dd>
-
-                    <dt>Route</dt>
-<dd><?= e($details['origin_name']) ?>
-                        →
-                        <?= e($details['destination_name']) ?></dd>
-
-                    <dt>Departure</dt>
-<dd><?= e($details['departure_datetime']) ?></dd>
-
-                    <dt>Arrival</dt>
-<dd><?= e($details['arrival_datetime']) ?></dd>
-
-                </dl>
-
-            </div>
-
-            <div class="booking-section">
-
-                <h3>Payment and Refund Information</h3>
-
-                <dl class="dl">
-
-                    <dt>Total Fare</dt>
-<dd>RM <?= e(number_format((float)$details['total_amount'], 2)) ?></dd>
-
-                    <dt>Payment Status</dt>
-<dd><span class="schedule-status pay-<?= e($details['payment_status']) ?>"><?= e(ucfirst($details['payment_status'])) ?></span></dd>
-
-                    <dt>Refund Amount</dt>
-<dd>RM <?= e(number_format((float)$details['refund_amount'], 2)) ?></dd>
-
-                    <dt>Refund Status</dt>
-<dd><?= e(ucfirst($details['refund_status'])) ?></dd>
-
-                </dl>
-
-            </div>
-
-            <div class="booking-section">
-
-                <h3>Cancellation Information</h3>
-
-                <dl class="dl">
-
-                    <dt>Cancellation Status</dt>
-<dd><?= $details['booking_status'] === 'cancelled'
-                            ? 'Cancelled'
-                            : 'Not cancelled' ?></dd>
-
-                    <dt>Cancellation Date</dt>
-<dd><?= !empty($details['cancellation_date'])
-                            ? e($details['cancellation_date'])
-                            : 'Not applicable' ?></dd>
-
-                    <dt>Cancellation Reason</dt>
-<dd><?= !empty($details['cancellation_reason'])
-                            ? e($details['cancellation_reason'])
-                            : 'Not provided' ?></dd>
-
-                </dl>
-
-            </div>
-
-            <div class="booking-dialog-actions">
-
-                <button
-                    type="button"
-                    class="btn-close"
-                    onclick="this.closest('dialog').close()"
-                >
-                    Close
-                </button>
-
-                <a
-                    href="booking-edit.php?id=<?= e($details['booking_id']) ?>"
-                    class="btn-primary"
-                >
-                    Edit Booking
-                </a>
-
-            </div>
-
-        </dialog>
-
-    <?php endforeach; ?>
-
-<?php endif; ?>
-
-
-</body>
-</html>

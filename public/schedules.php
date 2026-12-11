@@ -1,6 +1,6 @@
 <?php
 
-session_start();
+require_once __DIR__ . '/../app/helpers/m7_admin_guard.php';
 
 // Generate CSRF token if not already set
 if (empty($_SESSION['csrf_token'])) {
@@ -13,10 +13,6 @@ require_once __DIR__ . '/../app/controllers/ScheduleController.php';
 $controller = new ScheduleController($pdo);
 $schedules = $controller->index();
 
-function e($value): string
-{
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-}
 
 $search = trim($_GET['search'] ?? '');
 
