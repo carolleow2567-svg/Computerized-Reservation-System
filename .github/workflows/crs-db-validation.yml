@@ -56,6 +56,8 @@ jobs:
         run: |
           php public/setup_crs_database.php
           php public/setup_crs_database.php
+          CRS_SEED_LARGE_DEMO=1 php public/setup_crs_database.php
+          CRS_SEED_LARGE_DEMO=1 php public/setup_crs_database.php
 
       - name: Verify migration and repeat-run safety
         run: |
@@ -65,3 +67,5 @@ jobs:
           test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bookings' AND COLUMN_NAME = 'verification_token' AND NON_UNIQUE = 0 GROUP BY INDEX_NAME HAVING COUNT(*) = 1")" = "1"
           test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM users WHERE email = 'demoPass@crs.com'")" = "1"
           test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM enquiries")" = "0"
+          test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM bookings WHERE booking_reference BETWEEN 'CRS-2001' AND 'CRS-2150'")" = "150"
+          test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM users WHERE email = 'passenger001@crs.com'")" = "1"
