@@ -11,7 +11,29 @@ function routeLabel(){el.route.textContent='Viewing: '+el.train.selectedOptions[
 function visibleSeats(){const status=el.status.value,q=el.search.value.trim().toLowerCase();return seats.filter(s=>(!status||s.seat_status===status)&&(!q||s.seat_number.toLowerCase().includes(q)||s.coach_code.toLowerCase().includes(q)));}
 function render(){const view=visibleSeats(),counts={total:view.length,available:0,occupied:0,reserved:0,unavailable:0};view.forEach(s=>counts[s.seat_status]++);Object.keys(counts).forEach(k=>$(k).textContent=counts[k]);
 el.tabs.replaceChildren();coaches.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='inventory-tab'+(Number(c.coach_id)===activeCoach?' active':'');b.textContent=c.coach_code+' · '+c.class_name;b.onclick=()=>{activeCoach=Number(c.coach_id);selectedSeat=0;render();};el.tabs.append(b);});
-el.map.replaceChildren();const coach=coaches.find(c=>Number(c.coach_id)===activeCoach);if(coach){const front=document.createElement('div');front.className='inventory-coach-front';front.textContent='Rear | '+coach.coach_code+' | Front';el.map.append(front);const mine=view.filter(s=>Number(s.coach_id)===activeCoach),rows={};mine.forEach(s=>{const m=s.seat_number.match(/^(\d+)([A-D])$/i);if(m)(rows[m[1]]??=[]).push(s);});Object.keys(rows).sort((a,b)=>Number(a)-Number(b)).forEach(n=>{const row=document.createElement('div');row.className='inventory-seat-row';['A','B','C','D'].forEach((letter,i)=>{if(i===2){const aisle=document.createElement('span');aisle.className='inventory-aisle';row.append(aisle);}const s=rows[n].find(x=>x.seat_number.toUpperCase()===n+letter);if(!s){const blank=document.createElement('span');blank.className='inventory-seat-empty';row.append(blank);return;}const b=document.createElement('button');b.type='button';b.className='inventory-seat '+s.seat_status+(Number(s.seat_id)===selectedSeat?' selected':'');b.textContent=s.seat_number;b.title=s.coach_code+' '+s.seat_number+' — '+s.seat_status;b.onclick=()=>{selectedSeat=Number(s.seat_id);render();};row.append(b);});el.map.append(row);});}else el.map.textContent='No coaches available.';
+el.map.replaceChildren();
+const coach=coaches.find(c=>Number(c.coach_id)===activeCoach);
+if(coach){
+ const rear=document.createElement('div');rear.className='inventory-coach-end';rear.innerHTML='<span>←</span> REAR OF TRAIN';el.map.append(rear);
+ const mine=view.filter(s=>Number(s.coach_id)===activeCoach),rows={};
+ mine.forEach(s=>{const m=s.seat_number.match(/^(\d+)([A-D])$/i);if(m)(rows[m[1]]??=[]).push(s);});
+ Object.keys(rows).sort((a,b)=>Number(a)-Number(b)).forEach(n=>{
+  const row=document.createElement('div');row.className='inventory-seat-row';
+  ['A','B'].forEach(letter=>{
+   const s=rows[n].find(x=>x.seat_number.toUpperCase()===n+letter);
+   if(!s){const blank=document.createElement('span');blank.className='inventory-seat-empty';row.append(blank);return;}
+   const btn=document.createElement('button');btn.type='button';btn.className='inventory-seat '+s.seat_status+(Number(s.seat_id)===selectedSeat?' selected':'');btn.textContent=letter;btn.title=s.coach_code+' '+s.seat_number+' — '+s.seat_status;btn.setAttribute('aria-label','Seat '+s.seat_number+', '+s.seat_status);btn.onclick=()=>{selectedSeat=Number(s.seat_id);render();};row.append(btn);
+  });
+  const aisle=document.createElement('span');aisle.className='inventory-aisle';aisle.textContent=n;aisle.setAttribute('aria-label','Row '+n);row.append(aisle);
+  ['C','D'].forEach(letter=>{
+   const s=rows[n].find(x=>x.seat_number.toUpperCase()===n+letter);
+   if(!s){const blank=document.createElement('span');blank.className='inventory-seat-empty';row.append(blank);return;}
+   const btn=document.createElement('button');btn.type='button';btn.className='inventory-seat '+s.seat_status+(Number(s.seat_id)===selectedSeat?' selected':'');btn.textContent=letter;btn.title=s.coach_code+' '+s.seat_number+' — '+s.seat_status;btn.setAttribute('aria-label','Seat '+s.seat_number+', '+s.seat_status);btn.onclick=()=>{selectedSeat=Number(s.seat_id);render();};row.append(btn);
+  });
+  el.map.append(row);
+ });
+ const front=document.createElement('div');front.className='inventory-coach-end';front.innerHTML='FRONT OF TRAIN <span>→</span>';el.map.append(front);
+}else el.map.textContent='No coaches available.';
 const selected=seats.find(s=>Number(s.seat_id)===selectedSeat);el.info.replaceChildren();el.actions.replaceChildren();if(!selected){el.info.textContent='No seat selected';el.info.classList.add('is-empty');}else{el.info.classList.remove('is-empty');const strong=document.createElement('strong');strong.textContent=selected.coach_code+' · Seat '+selected.seat_number;el.info.append(strong);[['Class',selected.class_name],['Status',selected.seat_status]].forEach(([k,v])=>{const p=document.createElement('p');p.textContent=k+': '+v;el.info.append(p);});if(['occupied','reserved'].includes(selected.seat_status)){const p=document.createElement('p');p.className='inventory-readonly-note';p.textContent='This status is derived from an active booking or seat hold and cannot be changed manually.';el.actions.append(p);}else['available','unavailable'].forEach(st=>{const b=document.createElement('button');b.type='button';b.className=st==='available'?'btn-primary':'btn-deactivate';b.textContent=st==='available'?'Mark available':'Mark unavailable';b.disabled=st===selected.seat_status;b.onclick=()=>updateStatus(selected.seat_id,st);el.actions.append(b);});}
 el.table.replaceChildren();if(!coaches.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.className='empty';td.textContent='No coaches found.';tr.append(td);el.table.append(tr);}coaches.forEach(c=>{const tr=document.createElement('tr');[c.coach_code,c.class_name,c.total_rows,c.seat_count].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});const td=document.createElement('td'),b=document.createElement('button');b.type='button';b.className='btn-edit';b.textContent='Edit';b.onclick=()=>editCoach(c);td.append(b);tr.append(td);el.table.append(tr);});
 }
