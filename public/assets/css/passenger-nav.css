@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap");
+
 /* Shared passenger navigation bar (navy + orange, same as the M2 search pages) */
 .pn-bar{background:#0b2249;color:#fff;font-family:Figtree,Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4}
 .pn-inner{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:28px}
@@ -243,3 +245,32 @@ body:has(.pn-bar) .help-header p {
   body:has(.pn-bar) .pn-logout { padding: 8px 10px; }
 }
 
+
+/* Shared page-heading treatment used by the prototype */
+body:has(.pn-bar) .page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--railmy-line);
+}
+body:has(.pn-bar) .page-header h1,
+body:has(.pn-bar) .help-header h1 {
+  margin: 0;
+  color: var(--railmy-navy);
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+body:has(.pn-bar) .welcome-card {
+  background: var(--railmy-navy);
+  border: 0;
+  border-radius: 14px;
+  color: #fff;
+  box-shadow: none;
+}
+body:has(.pn-bar) .welcome-card h1 { color: #fff; }
+body:has(.pn-bar) .welcome-card p { color: #C9D8EE; }
+body:has(.pn-bar) .welcome-card strong { color: var(--railmy-gold); }
