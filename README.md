@@ -4,14 +4,24 @@ PHP + MySQL (XAMPP) train booking system. Group 7, BIC21203.
 
 ## Run it locally (XAMPP)
 
-1. Copy this folder to `C:\xampp\htdocs\Computerized-Reservation-System`.
+1. Copy this folder to `C:\\xampp\\htdocs\\Computerized-Reservation-System`.
 2. Start **Apache** and **MySQL** in the XAMPP Control Panel.
-3. Copy `app/config/database.example.php` to `app/config/database.php` and set your MySQL
-   password (`''` if you never set one; the example uses `000000`).
-4. Open **http://localhost/Computerized-Reservation-System/public/setup_crs_database.php**
-   (works from localhost only). It creates the database, every table, the demo data and the demo accounts.
-   Running it again is safe.
+3. Open PowerShell in the project folder and set the MySQL credentials used by the setup command:
+
+   ```powershell
+   $env:CRS_DB_HOST = "127.0.0.1"
+   $env:CRS_DB_USER = "root"
+   $env:CRS_DB_PASSWORD = "" # use your actual local MySQL password; empty only if root has no password
+   & "C:\\xampp\\php\\php.exe" .\\public\\setup_crs_database.php
+   ```
+
+   The setup script runs in CLI only. It does not guess passwords or expose an installer page.
+4. Copy `app/config/database.example.php` to `app/config/database.php` and enter the same local MySQL username/password in the ignored `database.php` file.
 5. Open **http://localhost/Computerized-Reservation-System/public/** and log in.
+
+## Demo accounts
+
+These are for local coursework demonstrations only. Do not use them in a real deployment.
 
 | Role | Login page | Email | Password |
 |------|-----------|-------|----------|
@@ -19,15 +29,25 @@ PHP + MySQL (XAMPP) train booking system. Group 7, BIC21203.
 | Passenger | `login.php` | `passenger@crs.com` | `pass123` |
 | Admin | `admin-login.php` | `admin@crs.com` | `admin123` |
 
-New passengers register at `register.php` (password stored with `password_hash`).
-Remove the demo accounts and set `$showDemoAccount = false` in `public/login.php` before a real deployment.
+New passengers register at `register.php`; passwords are stored with `password_hash`.
+Remove demo accounts and disable demo-account display before any real deployment.
 
-## Manual database import (instead of step 4)
+## Manual database import (instead of the setup command)
 
-Import in this order in phpMyAdmin (database `computerized_reservation_system`):
-`01_m7_create_tables.sql`, `02_m7_insert_data.sql`, `03_m2_seat_tables.sql`, `04_m2_demo_data.sql`,
-`05_m2_seats_for_existing_trains.sql`, `03_m4_extra.sql`, `06_m1_demo_accounts.sql`, `enquiries.sql`.
-Do **not** import `01_core_tables.sql` / `02_sample_data.sql` (older schema that clashes with M7's).
+Create database `computerized_reservation_system` in phpMyAdmin, then import in this order:
+
+1. `01_m7_create_tables.sql`
+2. `02_m7_insert_data.sql`
+3. `03_m2_seat_tables.sql`
+4. `04_m2_demo_data.sql`
+5. `05_m2_seats_for_existing_trains.sql`
+6. `03_m4_extra.sql`
+7. `06_m1_demo_accounts.sql`
+8. `enquiries.sql`
+
+Do **not** import `01_core_tables.sql` / `02_sample_data.sql`; they are older schemas that conflict with M7.
+
+The M4 migration is repeat-safe on MySQL and MariaDB. Back up an existing database before applying schema changes.
 
 ## Pages
 
