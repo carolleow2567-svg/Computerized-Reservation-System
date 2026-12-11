@@ -18,6 +18,7 @@ $adminNav = [
 <div class="shell">
 
     <aside class="side" id="adminSidebar">
+        <div class="sidebar-brand-row">
         <a class="logo" href="admin-dashboard.php">
             <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true">
                 <rect width="40" height="40" rx="8" fill="#0F766E"></rect>
@@ -29,6 +30,8 @@ $adminNav = [
             </svg>
             RailMY Admin
         </a>
+        <button type="button" class="sidebar-close" id="adminSidebarClose" aria-label="Close sidebar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+        </div>
 
         <div class="sec">Operations</div>
 
@@ -45,10 +48,13 @@ $adminNav = [
     <div class="main">
 
         <header class="tb">
-            <div class="mut">
+            <div class="tb-crumb-row">
+                <button type="button" class="sidebar-toggle" id="adminSidebarToggle" aria-label="Toggle sidebar" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+                <div class="mut">
                 Admin / <span class="b crumb"><?= htmlspecialchars($adminCrumb, ENT_QUOTES, 'UTF-8') ?></span>
+                </div>
             </div>
-            <div class="tb-user"><button type="button" class="sidebar-toggle" id="adminSidebarToggle" aria-label="Toggle navigation" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg><span>Menu</span></button>
+            <div class="tb-user">
                 <span class="role-tag">Role: <span id="sidebarCustomRole">Administrator</span></span>
                 <a class="sidebar-logout" href="m6-logout.php">Log out</a><span class="tb-avatar" id="sidebarAvatarBox" aria-hidden="true">AD</span>
             </div>
