@@ -28,8 +28,14 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
  }
 }
 ?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administrator Sign In | RailMY CRS</title><link rel="stylesheet" href="assets/css/m7.css">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administrator Sign In | RailMY CRS</title>
 <style>
+:root{--teal:#0F766E;--teal2:#0B5E58;--ink:#1B2430;--mut:#55616F;--line:#D9DFE6;--bad:#A62A20;--badbg:#FBE3E0;--ok:#0F6B3F;--okbg:#DCF2E5}
+.btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:1px solid var(--teal);border-radius:6px;background:var(--teal);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn-primary:hover{background:var(--teal2)}
+.error-message,.success-message{padding:10px 12px;border-radius:6px;font-weight:500}
+.error-message{background:var(--badbg);color:var(--bad)}
+.success-message{background:var(--okbg);color:var(--ok)}
 body{min-height:100vh;display:grid;place-items:center;padding:24px}.login-wrap{width:min(100%,440px)}.login-brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}.login-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:9px;background:var(--teal);color:#fff;font-size:22px}.login-card{padding:28px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px #161f2c1a}.login-card h1{font-size:24px;margin-bottom:5px}.login-intro{color:var(--mut);margin-bottom:22px}.login-field{margin-bottom:16px}.login-field label{display:block;margin-bottom:6px;font-weight:600}.login-field input{width:100%;min-height:44px;padding:0 12px;border:1px solid #8c98a6;border-radius:6px;font:inherit}.login-field input:focus{outline:3px solid #a8dad5;border-color:var(--teal)}.login-submit{width:100%}.login-demo{margin-top:18px;padding:12px;background:#f5f7fa;border:1px solid var(--line);border-radius:7px;color:var(--mut);font-size:12px}.login-links{display:flex;justify-content:space-between;gap:10px;margin-top:18px;font-size:13px}.login-error{margin-bottom:16px;padding:11px 13px;border-radius:6px;background:var(--badbg);color:var(--bad)}@media(max-width:480px){.login-card{padding:22px 18px}.login-links{flex-direction:column}}
 </style></head><body><main class="login-wrap">
 <div class="login-brand"><div class="login-mark" aria-hidden="true">🚆</div><div><strong>RailMY CRS</strong><div class="mut">Administrator portal</div></div></div>
