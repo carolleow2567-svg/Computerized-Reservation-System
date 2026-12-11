@@ -102,7 +102,8 @@ $statsQuery = $pdo->prepare("
         COALESCE(SUM(
             CASE
                 WHEN s.departure_datetime > NOW()
-                AND b.booking_status <> 'cancelled'
+                AND b.booking_status = 'confirmed'
+                AND s.status <> 'cancelled'
                 THEN 1 ELSE 0
             END
         ), 0) AS upcoming_bookings,
