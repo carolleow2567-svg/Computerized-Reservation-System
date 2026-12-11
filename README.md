@@ -4,7 +4,7 @@ PHP + MySQL (XAMPP) train booking system. Group 7, BIC21203.
 
 ## Run it locally (XAMPP)
 
-1. Copy this folder to `C:\\xampp\\htdocs\\Computerized-Reservation-System`.
+1. Copy this folder to `C:\xampp\\htdocs\\Computerized-Reservation-System`.
 2. Start **Apache** and **MySQL** in the XAMPP Control Panel.
 3. Open PowerShell in the project folder and set the MySQL credentials used by the setup command:
 
@@ -12,7 +12,7 @@ PHP + MySQL (XAMPP) train booking system. Group 7, BIC21203.
    $env:CRS_DB_HOST = "127.0.0.1"
    $env:CRS_DB_USER = "root"
    $env:CRS_DB_PASSWORD = "" # use your actual local MySQL password; empty only if root has no password
-   & "C:\\xampp\\php\\php.exe" .\\public\\setup_crs_database.php
+   & "C:\xampp\\php\\php.exe" .\public\\setup_crs_database.php
    ```
 
    The setup script runs in CLI only. It does not guess passwords or expose an installer page.
