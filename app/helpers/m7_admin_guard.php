@@ -12,7 +12,7 @@ if (
     empty($_SESSION['user_id']) ||
     ($_SESSION['role'] ?? '') !== 'admin'
 ) {
-    header('Location: admin-login.php?error=unauthorized');
+    header('Location: m6-login.php?error=unauthorized');
     exit;
 }
 
