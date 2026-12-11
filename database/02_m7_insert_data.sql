@@ -8,7 +8,11 @@ USE `computerized_reservation_system`;
 
 -- Data: users
 INSERT INTO `users` (`user_id`, `full_name`, `email`, `password`, `phone_number`, `role`, `created_at`) VALUES
-(1, 'Test Passanger', 'testpassanger@example.com', 'TestPassword123!', '0123456789', 'passenger', '2026-11-23 00:44:25');
+(1, 'Test Passanger', 'testpassanger@example.com', '$2y$10$.qHB7BxaqNK4o2SqlOXa8uzDtzhJCZNcOvRADET0VFAWnsXbaH8Zu', '0123456789', 'passenger', '2026-11-23 00:44:25');
+
+-- Default admin for M7 pages (password: admin123). Hashed with bcrypt.
+INSERT IGNORE INTO `users` (`full_name`, `email`, `password`, `phone_number`, `role`) VALUES
+('System Administrator', 'admin@crs.com', '$2y$10$OdTnLqsTBwU7kpFLsjVeVO2fK2aju8PuO1qElv1iN7kF6MQJfm0my', '0123456789', 'admin');
 
 -- Data: stations
 INSERT INTO `stations` (`station_id`, `station_code`, `station_name`, `city`, `status`) VALUES

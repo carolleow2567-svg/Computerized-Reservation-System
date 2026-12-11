@@ -1,6 +1,6 @@
 <?php
 
-session_start();
+require_once __DIR__ . '/../app/helpers/m7_admin_guard.php';
 
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/controllers/ScheduleController.php';
@@ -26,14 +26,20 @@ if (!$schedule) {
     exit;
 }
 
+// Cancelled or completed schedules are final and cannot be edited.
+if (in_array($schedule['status'], ['cancelled', 'completed'], true)) {
+    $_SESSION['error'] = 'Cancelled or completed schedules cannot be edited.';
+    header('Location: schedules.php');
+    exit;
+}
+
+// With pending/confirmed bookings, train, route and times are locked.
+$locked = $controller->hasConfirmedBookings($id);
+
 $trains = $controller->getActiveTrains();
 $stations = $controller->getActiveStations();
 $errors = [];
 
-function e($value): string
-{
-    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
-}
 
 function datetimeLocal($value): string
 {
@@ -65,6 +71,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'base_fare' => $_POST['base_fare'] ?? '',
         'status' => $_POST['status'] ?? ''
     ];
+
+    if ($locked) {
+        $data['train_id'] = $schedule['train_id'];
+        $data['origin_station_id'] = $schedule['origin_station_id'];
+        $data['destination_station_id'] = $schedule['destination_station_id'];
+        $data['departure_datetime'] = datetimeLocal($schedule['departure_datetime']);
+        $data['arrival_datetime'] = datetimeLocal($schedule['arrival_datetime']);
+    }
 
     $trainId = filter_var($data['train_id'], FILTER_VALIDATE_INT);
     $originId = filter_var($data['origin_station_id'], FILTER_VALIDATE_INT);
@@ -105,10 +119,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Fare must be a valid non-negative amount.';
     }
 
-    if (!in_array($data['status'], [
-        'scheduled', 'delayed', 'cancelled', 'completed'
-    ], true)) {
-        $errors[] = 'Invalid schedule status.';
+    // Cancelling goes through schedule-cancel.php (booking checks);
+    // completing is not an admin edit action.
+    if (!in_array($data['status'], ['scheduled', 'delayed'], true)) {
+        $errors[] = 'Invalid schedule status. Use the Cancel action to cancel a schedule.';
     }
 
     if (empty($errors)) {

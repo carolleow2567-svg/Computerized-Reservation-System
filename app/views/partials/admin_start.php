@@ -6,6 +6,8 @@
  *   $adminCrumb  = 'Manage Trains';   // breadcrumb label (optional)
  * Close the layout with admin_end.php.
  */
+require_once __DIR__ . '/../../helpers/m7_admin_guard.php';
+
 $adminActive = $adminActive ?? '';
 $adminCrumb  = $adminCrumb ?? '';
 

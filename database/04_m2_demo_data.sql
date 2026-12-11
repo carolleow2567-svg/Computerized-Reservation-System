@@ -7,10 +7,16 @@
 -- =====================================================
 USE computerized_reservation_system;
 
--- Demo passengers (dummy password, cannot log in; used by M2's DEV_LOGIN switch)
+-- Demo passengers for testing. Log in with m2demo@example.com / Demo@1234 (M1's login page)
 INSERT IGNORE INTO users (full_name, email, password, role) VALUES
-    ('M2 Demo Passenger', 'm2demo@example.com',  'DEV_ONLY_NOT_A_HASH', 'passenger'),
-    ('M2 Other Passenger','m2other@example.com', 'DEV_ONLY_NOT_A_HASH', 'passenger');
+    ('M2 Demo Passenger', 'm2demo@example.com',  '$2y$10$5PiTcj3ySPmMsf5HXILir.SxKjs6e9yN8xMNGxu3vTYYT6B6RBMvm', 'passenger'),
+    ('M2 Other Passenger','m2other@example.com', '$2y$10$5PiTcj3ySPmMsf5HXILir.SxKjs6e9yN8xMNGxu3vTYYT6B6RBMvm', 'passenger');
+
+-- Make sure the demo passengers use a real password hash (test password: Demo@1234),
+-- also when they were created earlier with the old dummy value.
+UPDATE users SET password = '$2y$10$5PiTcj3ySPmMsf5HXILir.SxKjs6e9yN8xMNGxu3vTYYT6B6RBMvm'
+ WHERE email IN ('m2demo@example.com', 'm2other@example.com')
+   AND password = 'DEV_ONLY_NOT_A_HASH';
 
 INSERT IGNORE INTO stations (station_code, station_name, city) VALUES
     ('BTW','Butterworth','Butterworth'), ('TPG','Taiping','Taiping'), ('IPH','Ipoh','Ipoh'),

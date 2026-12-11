@@ -1,5 +1,10 @@
 <?php
-// CRS - Computerized Reservation & E-Ticketing System
+// Entry point: send visitors to the right place.
+session_start();
 
-echo "<h1>Computerized Reservation System</h1>";
-echo "<p>Project environment is working.</p>";
+if (!empty($_SESSION['user_id'])) {
+    header('Location: ' . (($_SESSION['role'] ?? '') === 'admin' ? 'admin-dashboard.php' : 'home.php'));
+} else {
+    header('Location: login.php');
+}
+exit;

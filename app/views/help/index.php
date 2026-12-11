@@ -38,10 +38,12 @@ $faqs = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Help & Contact | CRS</title>
     <link rel="stylesheet" href="assets/css/m5.css">
+    <link rel="stylesheet" href="assets/css/passenger-nav.css">
     <script src="assets/js/m5_faq.js" defer></script>
 </head>
 
 <body>
+<?php $navActive = 'help'; require __DIR__ . '/../partials/passenger_nav.php'; ?>
 
 <div class="help-container">
 

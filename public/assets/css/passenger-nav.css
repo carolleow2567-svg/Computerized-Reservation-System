@@ -1,0 +1,14 @@
+/* Shared passenger navigation bar (navy + orange, same as the M2 search pages) */
+.pn-bar{background:#0b2249;color:#fff;font-family:Figtree,Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4}
+.pn-inner{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:28px}
+.pn-brand{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;font-size:20px}
+.pn-links{display:flex;gap:6px;flex:1}
+.pn-links a{color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:600}
+.pn-links a:hover,.pn-links a.on{background:rgba(255,255,255,.14)}
+.pn-user{display:flex;align-items:center;gap:14px}
+.pn-me{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:600}
+.pn-me.on{text-decoration:underline}
+.pn-av{width:32px;height:32px;border-radius:50%;background:#f5a623;color:#0b2249;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.pn-logout{background:#f5a623;color:#0b2249;text-decoration:none;font-weight:700;padding:8px 14px;border-radius:8px}
+.pn-logout:hover{background:#e8930b}
+@media (max-width:760px){.pn-inner{flex-wrap:wrap;gap:10px;padding:10px 16px}.pn-links{order:3;width:100%;overflow-x:auto}}

@@ -1,7 +1,6 @@
-
 <?php
 
-session_start();
+require_once __DIR__ . '/../app/helpers/m7_admin_guard.php';
 
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/controllers/ScheduleController.php';
@@ -104,9 +103,5 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-function e($value): string
-{
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
-}
 
 require_once __DIR__ . '/../app/views/schedules/create.php';

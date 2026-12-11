@@ -63,6 +63,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     if ($user['role'] === 'admin') {
                         // Reset throttling state, regenerate session ID, and rotate CSRF token
                         $_SESSION['admin_login_attempts'] = ['count' => 0, 'first_at' => 0, 'lock_until' => 0];
+                        unset($_SESSION['admin_login_locked_until']);
                         session_regenerate_id(true);
                         $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
@@ -102,6 +103,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out']);
+if ($error === '' && ($_GET['error'] ?? '') === 'unauthorized') {
+    $error = "Administrator sign-in is required to access that page.";
+}
 ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
@@ -113,6 +117,7 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
         (function () {
             let saved = localStorage.getItem('crs_m6_theme') || 'light';
             if (saved === 'light-dark') saved = 'snowy';
+            if (saved === 'cream') saved = 'lofi';
             document.documentElement.setAttribute('data-theme', saved);
             if (localStorage.getItem('crs_m6_bg_off') === '1') {
                 document.documentElement.classList.add('bg-disabled');
@@ -155,36 +160,68 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             --info-border: #a7f3d0;
         }
 
-        /* Theme 2: Cream (#FDFBD4) */
-        [data-theme="cream"] {
-            --bg: #FDFBD4;
-            --surface: #FFFDF0;
-            --surface-alt: #F6F2C2;
-            --ink: #2C2214;
-            --ink-soft: #5E4E37;
-            --ink-muted: #8C7B62;
-            --border: #E0D8A6;
-            --grid-dot: #D5CC92;
-            --accent: #B45309;
-            --accent-hover: #92400E;
-            --accent-soft: #FEF3C7;
-            --btn-bg: #2C2214;
-            --btn-ink: #FFFDF0;
-            --icon-fill: #2C2214;
-            --cursor-fill: rgba(44, 34, 20, 0.08);
-            --cursor-stroke: rgba(180, 83, 9, 0.32);
-            --ring-border: rgba(44, 34, 20, 0.14);
-            --spotlight: rgba(180, 83, 9, 0.09);
-            --shadow: 0 20px 40px -20px rgba(44, 34, 20, 0.16), 0 1px 3px rgba(44, 34, 20, 0.06);
-            --danger-bg: #fef2f2;
-            --danger-ink: #991b1b;
-            --danger-border: #fecaca;
-            --warn-bg: #fef3c7;
-            --warn-ink: #92400e;
-            --warn-border: #fcd34d;
-            --info-bg: #fef3c7;
-            --info-ink: #92400e;
-            --info-border: #fde68a;
+        /* Theme 2: Chill Lofi (Replaces Cream, Blurred Lofi Studio GIF) */
+        [data-theme="lofi"] {
+            --bg: #1b120e;
+            --surface: rgba(34, 22, 17, 0.80);
+            --surface-alt: rgba(52, 33, 25, 0.86);
+            --ink: #fef3e2;
+            --ink-soft: #e0bfa4;
+            --ink-muted: #b08a6f;
+            --border: rgba(245, 169, 108, 0.24);
+            --grid-dot: transparent;
+            --accent: #fb923c;
+            --accent-hover: #ea580c;
+            --accent-soft: rgba(251, 146, 60, 0.18);
+            --btn-bg: #fb923c;
+            --btn-ink: #1b120e;
+            --icon-fill: #fef3e2;
+            --cursor-fill: rgba(254, 243, 226, 0.10);
+            --cursor-stroke: rgba(251, 146, 60, 0.45);
+            --ring-border: rgba(254, 243, 226, 0.22);
+            --spotlight: rgba(251, 146, 60, 0.14);
+            --shadow: 0 24px 52px -16px rgba(10, 5, 3, 0.78);
+            --danger-bg: rgba(244, 63, 94, 0.18);
+            --danger-ink: #fda4af;
+            --danger-border: rgba(244, 63, 94, 0.35);
+            --warn-bg: rgba(251, 191, 36, 0.18);
+            --warn-ink: #fde68a;
+            --warn-border: rgba(251, 191, 36, 0.35);
+            --info-bg: rgba(251, 146, 60, 0.18);
+            --info-ink: #fed7aa;
+            --info-border: rgba(251, 146, 60, 0.35);
+        }
+
+        /* Theme 5: Cyberpunk (Blurred Synthwave Grid GIF) */
+        [data-theme="cyberpunk"] {
+            --bg: #090414;
+            --surface: rgba(18, 10, 36, 0.80);
+            --surface-alt: rgba(31, 16, 58, 0.86);
+            --ink: #f8f5ff;
+            --ink-soft: #d4b8ff;
+            --ink-muted: #9b7fd1;
+            --border: rgba(255, 42, 133, 0.32);
+            --grid-dot: transparent;
+            --accent: #22d3ee;
+            --accent-hover: #06b6d4;
+            --accent-soft: rgba(34, 211, 238, 0.18);
+            --btn-bg: #ff2a85;
+            --btn-ink: #ffffff;
+            --icon-fill: #22d3ee;
+            --cursor-fill: rgba(34, 211, 238, 0.10);
+            --cursor-stroke: rgba(255, 42, 133, 0.50);
+            --ring-border: rgba(34, 211, 238, 0.28);
+            --spotlight: rgba(255, 42, 133, 0.15);
+            --shadow: 0 24px 52px -16px rgba(9, 4, 20, 0.88);
+            --danger-bg: rgba(255, 42, 133, 0.18);
+            --danger-ink: #ff8ec2;
+            --danger-border: rgba(255, 42, 133, 0.38);
+            --warn-bg: rgba(250, 204, 21, 0.16);
+            --warn-ink: #fde047;
+            --warn-border: rgba(250, 204, 21, 0.35);
+            --info-bg: rgba(34, 211, 238, 0.16);
+            --info-ink: #67e8f9;
+            --info-border: rgba(34, 211, 238, 0.35);
         }
 
         /* Theme 3: Dark Snowy (Blurred Animated GIF Background) */
@@ -315,8 +352,10 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             opacity: 1;
         }
 
-        /* Blurred Hypnotic White & Festive Black Backgrounds */
+        /* Blurred Hypnotic White, Chill Lofi, Cyberpunk & Festive Black Backgrounds */
         .hypnotic-bg,
+        .lofi-bg,
+        .cyberpunk-bg,
         .festive-bg {
             position: fixed;
             inset: 0;
@@ -343,6 +382,38 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             background: rgba(240, 240, 243, 0.48);
         }
 
+        .lofi-bg::before {
+            content: "";
+            position: absolute;
+            inset: -24px;
+            background: url('assets/images/Chill%20lofi%20Background.gif') center center / cover no-repeat, url('../Chill%20lofi%20Background.gif') center center / cover no-repeat;
+            filter: blur(5px);
+            transform: scale(1.05);
+        }
+
+        .lofi-bg::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(24, 14, 10, 0.45) 0%, rgba(28, 16, 12, 0.35) 50%, rgba(18, 10, 8, 0.58) 100%);
+        }
+
+        .cyberpunk-bg::before {
+            content: "";
+            position: absolute;
+            inset: -24px;
+            background: url('assets/images/cyberpunk%20background.gif') center center / cover no-repeat, url('../cyberpunk%20background.gif') center center / cover no-repeat;
+            filter: blur(4px);
+            transform: scale(1.05);
+        }
+
+        .cyberpunk-bg::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(11, 4, 24, 0.44) 0%, rgba(16, 6, 34, 0.30) 50%, rgba(8, 3, 18, 0.56) 100%);
+        }
+
         .festive-bg::before {
             content: "";
             position: absolute;
@@ -359,16 +430,17 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             background: rgba(3, 5, 8, 0.25);
         }
 
-        [data-theme="light"] .hypnotic-bg {
-            opacity: 1;
-        }
-
+        [data-theme="light"] .hypnotic-bg,
+        [data-theme="lofi"] .lofi-bg,
+        [data-theme="cyberpunk"] .cyberpunk-bg,
         [data-theme="midnight"] .festive-bg {
             opacity: 1;
         }
 
         [data-theme="light"] .bg-grid,
+        [data-theme="lofi"] .bg-grid,
         [data-theme="snowy"] .bg-grid,
+        [data-theme="cyberpunk"] .bg-grid,
         [data-theme="midnight"] .bg-grid {
             opacity: 0;
         }
@@ -376,9 +448,15 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
         [data-theme="light"] .card,
         [data-theme="light"] .dock-handle,
         [data-theme="light"] .dock-body,
+        [data-theme="lofi"] .card,
+        [data-theme="lofi"] .dock-handle,
+        [data-theme="lofi"] .dock-body,
         [data-theme="snowy"] .card,
         [data-theme="snowy"] .dock-handle,
         [data-theme="snowy"] .dock-body,
+        [data-theme="cyberpunk"] .card,
+        [data-theme="cyberpunk"] .dock-handle,
+        [data-theme="cyberpunk"] .dock-body,
         [data-theme="midnight"] .card,
         [data-theme="midnight"] .dock-handle,
         [data-theme="midnight"] .dock-body {
@@ -388,7 +466,9 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
 
         /* Background Off Mode */
         html.bg-disabled .hypnotic-bg,
+        html.bg-disabled .lofi-bg,
         html.bg-disabled .snowy-bg,
+        html.bg-disabled .cyberpunk-bg,
         html.bg-disabled .festive-bg,
         html.bg-disabled .bg-grid,
         html.bg-disabled .cursor-spotlight,
@@ -862,7 +942,9 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
 
 <div class="bg-grid"></div>
 <div class="hypnotic-bg" aria-hidden="true"></div>
+<div class="lofi-bg" aria-hidden="true"></div>
 <div class="snowy-bg" aria-hidden="true"></div>
+<div class="cyberpunk-bg" aria-hidden="true"></div>
 <div class="festive-bg" aria-hidden="true"></div>
 <div class="cursor-spotlight" id="cursorSpotlight"></div>
 
@@ -895,13 +977,17 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
                 Hypnotic White
             </button>
-            <button type="button" class="theme-btn" data-set-theme="cream">
+            <button type="button" class="theme-btn" data-set-theme="lofi">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
-                Cream
+                Chill Lofi
             </button>
             <button type="button" class="theme-btn" data-set-theme="snowy">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/></svg>
                 Dark Snowy
+            </button>
+            <button type="button" class="theme-btn" data-set-theme="cyberpunk">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Cyberpunk
             </button>
             <button type="button" class="theme-btn" data-set-theme="midnight">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -1008,6 +1094,7 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
 
     function applyTheme(theme) {
         if (theme === 'light-dark') theme = 'snowy';
+        if (theme === 'cream') theme = 'lofi';
         document.documentElement.setAttribute('data-theme', theme);
         localStorage.setItem('crs_m6_theme', theme);
         themeBtns.forEach(btn => {
