@@ -90,6 +90,13 @@ CREATE OR REPLACE VIEW v_schedule_stops AS
 -- Link each booked seat to a real seat (seats.seat_id) so availability is matched by id, not by text.
 -- Nullable, so existing bookings and M3/M7 code that does not set it keep working.
 -- M3: please save seats.seat_id here when creating a booking (see $_SESSION['booking_draft']['seat_ids']).
-ALTER TABLE booking_seats
-    ADD COLUMN IF NOT EXISTS seat_id INT NULL,
-    ADD INDEX IF NOT EXISTS idx_booking_seats_seat (seat_id);
+-- Written so it works on both MySQL 8 and MariaDB, and can be run again safely.
+SET @seat_id_missing = (SELECT COUNT(*) FROM information_schema.COLUMNS
+                         WHERE TABLE_SCHEMA = DATABASE()
+                           AND TABLE_NAME = 'booking_seats' AND COLUMN_NAME = 'seat_id');
+SET @add_seat_id = IF(@seat_id_missing = 0,
+    'ALTER TABLE booking_seats ADD COLUMN seat_id INT NULL, ADD INDEX idx_booking_seats_seat (seat_id)',
+    'SELECT 1');
+PREPARE add_seat_id_stmt FROM @add_seat_id;
+EXECUTE add_seat_id_stmt;
+DEALLOCATE PREPARE add_seat_id_stmt;
