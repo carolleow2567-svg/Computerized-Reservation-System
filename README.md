@@ -16,6 +16,8 @@ PHP + MySQL (XAMPP) train booking system. Group 7, BIC21203.
    ```
 
    The setup script runs in CLI only. It does not guess passwords or expose an installer page.
+   To generate the optional M6 test dataset (120 demo passengers and 150 demo bookings), set
+   `$env:CRS_SEED_LARGE_DEMO = "1"` before running the command. Omit it for the normal setup.
 4. Copy `app/config/database.example.php` to `app/config/database.php` and enter the same local MySQL username/password in the ignored `database.php` file.
 5. Open **http://localhost/Computerized-Reservation-System/public/** and log in.
 
