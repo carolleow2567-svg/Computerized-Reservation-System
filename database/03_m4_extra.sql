@@ -20,12 +20,15 @@ DEALLOCATE PREPARE migration_stmt;
 -- A unique index permits multiple NULL values but prevents token collisions.
 SET @has_verification_token_index = (
     SELECT COUNT(*)
-    FROM INFORMATION_SCHEMA.STATISTICS
-    WHERE TABLE_SCHEMA = DATABASE()
-      AND TABLE_NAME = 'bookings'
-      AND NON_UNIQUE = 0
-    GROUP BY INDEX_NAME
-    HAVING COUNT(*) = 1 AND MAX(COLUMN_NAME) = 'verification_token'
+    FROM (
+        SELECT INDEX_NAME
+        FROM INFORMATION_SCHEMA.STATISTICS
+        WHERE TABLE_SCHEMA = DATABASE()
+          AND TABLE_NAME = 'bookings'
+          AND NON_UNIQUE = 0
+        GROUP BY INDEX_NAME
+        HAVING COUNT(*) = 1 AND MAX(COLUMN_NAME) = 'verification_token'
+    ) AS token_indexes
 );
 SET @migration_sql = IF(
     @has_verification_token_index = 0,
