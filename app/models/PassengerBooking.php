@@ -155,44 +155,60 @@ class PassengerBooking
     }
 
     // Create a cancellation request after re-checking everything on the server.
+    // Lock the booking row so concurrent requests cannot both pass the active-request check.
     // Returns an error message, or null on success.
     public function requestCancellation(int $bookingId, int $userId, string $reason): ?string
     {
-        $stmt = $this->db->prepare(
-            "SELECT b.booking_status, s.departure_datetime
-             FROM bookings b
-             INNER JOIN schedules s ON b.schedule_id = s.schedule_id
-             WHERE b.booking_id = :bid AND b.user_id = :uid"
-        );
-        $stmt->execute(['bid' => $bookingId, 'uid' => $userId]);
-        $row = $stmt->fetch();
+        $this->db->beginTransaction();
 
-        if (!$row) {
-            return 'Booking not found.';
-        }
-        if ($row['booking_status'] !== 'confirmed') {
-            return 'Only confirmed bookings can be cancelled.';
-        }
-        if (strtotime($row['departure_datetime']) <= time() + 48 * 3600) {
-            return 'Cancellation is closed: the train departs in less than 48 hours.';
-        }
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT b.booking_status, s.departure_datetime
+                 FROM bookings b
+                 INNER JOIN schedules s ON b.schedule_id = s.schedule_id
+                 WHERE b.booking_id = :bid AND b.user_id = :uid
+                 FOR UPDATE"
+            );
+            $stmt->execute(['bid' => $bookingId, 'uid' => $userId]);
+            $row = $stmt->fetch();
 
-        $stmt = $this->db->prepare(
-            "SELECT COUNT(*) FROM cancellation_requests
-             WHERE booking_id = :bid AND request_status IN ('pending', 'approved', 'refunded')"
-        );
-        $stmt->execute(['bid' => $bookingId]);
-        if ((int)$stmt->fetchColumn() > 0) {
-            return 'A cancellation request already exists for this booking.';
+            if (!$row) {
+                $this->db->rollBack();
+                return 'Booking not found.';
+            }
+            if ($row['booking_status'] !== 'confirmed') {
+                $this->db->rollBack();
+                return 'Only confirmed bookings can be cancelled.';
+            }
+            if (strtotime($row['departure_datetime']) <= time() + 48 * 3600) {
+                $this->db->rollBack();
+                return 'Cancellation is closed: the train departs in less than 48 hours.';
+            }
+
+            $stmt = $this->db->prepare(
+                "SELECT COUNT(*) FROM cancellation_requests
+                 WHERE booking_id = :bid AND request_status IN ('pending', 'approved', 'refunded')"
+            );
+            $stmt->execute(['bid' => $bookingId]);
+            if ((int)$stmt->fetchColumn() > 0) {
+                $this->db->rollBack();
+                return 'A cancellation request already exists for this booking.';
+            }
+
+            $stmt = $this->db->prepare(
+                "INSERT INTO cancellation_requests (booking_id, user_id, reason)
+                 VALUES (:bid, :uid, :reason)"
+            );
+            $stmt->execute(['bid' => $bookingId, 'uid' => $userId, 'reason' => $reason]);
+
+            $this->db->commit();
+            return null;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
         }
-
-        $stmt = $this->db->prepare(
-            "INSERT INTO cancellation_requests (booking_id, user_id, reason)
-             VALUES (:bid, :uid, :reason)"
-        );
-        $stmt->execute(['bid' => $bookingId, 'uid' => $userId, 'reason' => $reason]);
-
-        return null;
     }
 
         // Used by the gate verification page. Looks up by random token only.
