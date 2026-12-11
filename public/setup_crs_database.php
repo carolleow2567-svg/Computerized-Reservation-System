@@ -111,6 +111,152 @@ try {
         $runSqlFile($pdo, $databaseDir . $sqlFile);
     }
 
+    // Optional M6 dashboard dataset. Opt in explicitly; normal setup never creates
+    // hundreds of synthetic records. The inserts are keyed and safe to repeat.
+    if (getenv('CRS_SEED_LARGE_DEMO') === '1') {
+        $firstNames = [
+            'Aiman', 'Nurul', 'Farah', 'Hafiz', 'Siti', 'Daniel', 'Wei Ming', 'Priya', 'Arjun', 'Mei Ling',
+            'Zulhilmi', 'Aisyah', 'Kavin', 'Jia Hui', 'Irfan', 'Nadia', 'Rohan', 'Xin Yi', 'Hakim', 'Balqis',
+            'Adam', 'Sofea', 'Marcus', 'Hannah', 'Syafiq', 'Anis', 'Harith', 'Yuki', 'Dinesh', 'Alyssa'
+        ];
+        $lastNames = [
+            'Rahman', 'Hidayah', 'Tan', 'Lee', 'Kumar', 'Ismail', 'Lim', 'Nair', 'Hassan', 'Chong',
+            'Aziz', 'Wong', 'Subramaniam', 'Zainal', 'Ng', 'Sulaiman', 'Goh', 'Rashid', 'Kaur', 'Abdullah'
+        ];
+
+        $findUser = $pdo->prepare('SELECT user_id FROM users WHERE email = :email LIMIT 1');
+        $addUser = $pdo->prepare(
+            "INSERT INTO users (full_name, email, password, phone_number, role, created_at)
+             VALUES (:name, :email, :password, :phone, 'passenger', :created_at)"
+        );
+        $demoHash = password_hash('pass123', PASSWORD_DEFAULT);
+
+        for ($i = 1; $i <= 120; $i++) {
+            $email = sprintf('passenger%03d@crs.com', $i);
+            $findUser->execute(['email' => $email]);
+            if ($findUser->fetchColumn()) {
+                continue;
+            }
+
+            $name = $firstNames[($i * 7) % count($firstNames)] . ' ' .
+                    $lastNames[($i * 11) % count($lastNames)];
+            $phone = sprintf('01%d-%07d', ($i % 9) + 1, 1000000 + ($i * 7919) % 8999999);
+            $hoursAgo = (120 - $i) * 4 + ($i % 5);
+
+            $addUser->execute([
+                'name' => $name,
+                'email' => $email,
+                'password' => $demoHash,
+                'phone' => $phone,
+                'created_at' => date('Y-m-d H:i:s', time() - ($hoursAgo * 3600))
+            ]);
+        }
+
+        $passengerIds = $pdo->query(
+            "SELECT user_id FROM users WHERE role = 'passenger' ORDER BY user_id"
+        )->fetchAll(PDO::FETCH_COLUMN);
+        $schedules = $pdo->query(
+            'SELECT schedule_id, train_id, base_fare FROM schedules ORDER BY schedule_id'
+        )->fetchAll(PDO::FETCH_ASSOC);
+
+        if (!empty($passengerIds) && !empty($schedules)) {
+            $findBooking = $pdo->prepare(
+                'SELECT booking_id FROM bookings WHERE booking_reference = :reference LIMIT 1'
+            );
+            $addBooking = $pdo->prepare(
+                'INSERT INTO bookings
+                    (user_id, schedule_id, booking_reference, booking_date, total_amount, booking_status)
+                 VALUES (:user_id, :schedule_id, :reference, :booking_date, :amount, :status)'
+            );
+            $statuses = [
+                'confirmed', 'confirmed', 'confirmed', 'confirmed', 'confirmed',
+                'confirmed', 'cancelled', 'cancelled', 'pending'
+            ];
+
+            for ($b = 1; $b <= 150; $b++) {
+                $reference = sprintf('CRS-%04d', 2000 + $b);
+                $findBooking->execute(['reference' => $reference]);
+                if ($findBooking->fetchColumn()) {
+                    continue;
+                }
+
+                $passengerId = $passengerIds[($b * 13) % count($passengerIds)];
+                $schedule = $schedules[($b * 5) % count($schedules)];
+                $dayOffset = (int) floor((150 - $b) / 11);
+                $hourOffset = ($b * 3) % 24;
+                $minuteOffset = ($b * 17) % 60;
+                $bookingDate = date(
+                    'Y-m-d H:i:s',
+                    strtotime("-{$dayOffset} days -{$hourOffset} hours -{$minuteOffset} minutes")
+                );
+                $seatMultiplier = (($b % 3) + 1);
+                $classFactor = ($b % 4 === 0) ? 1.40 : (($b % 3 === 0) ? 0.70 : 1.00);
+                $amount = round(((float) $schedule['base_fare']) * $seatMultiplier * $classFactor, 2);
+                if ($amount < 25) {
+                    $amount = 45.00;
+                }
+
+                $addBooking->execute([
+                    'user_id' => $passengerId,
+                    'schedule_id' => $schedule['schedule_id'],
+                    'reference' => $reference,
+                    'booking_date' => $bookingDate,
+                    'amount' => $amount,
+                    'status' => $statuses[$b % count($statuses)]
+                ]);
+            }
+
+            // Allocate seats only from coaches belonging to the booking's train.
+            if ($tableExists($pdo, 'seats') && $tableExists($pdo, 'seat_allocations')) {
+                $confirmedBookings = $pdo->query(
+                    "SELECT b.booking_id, b.user_id, b.schedule_id, s.train_id
+                     FROM bookings b
+                     INNER JOIN schedules s ON s.schedule_id = b.schedule_id
+                     WHERE b.booking_status = 'confirmed'
+                     ORDER BY b.booking_id"
+                )->fetchAll(PDO::FETCH_ASSOC);
+
+                $findSeat = $pdo->prepare(
+                    "SELECT se.seat_id
+                     FROM seats se
+                     INNER JOIN coaches co ON co.coach_id = se.coach_id
+                     WHERE co.train_id = :train_id
+                       AND se.status = 'available'
+                       AND NOT EXISTS (
+                           SELECT 1 FROM seat_allocations sa
+                           WHERE sa.schedule_id = :schedule_id
+                             AND sa.seat_id = se.seat_id
+                             AND sa.allocation_status IN ('held', 'confirmed')
+                       )
+                     ORDER BY se.seat_id
+                     LIMIT 1"
+                );
+                $addAllocation = $pdo->prepare(
+                    "INSERT INTO seat_allocations
+                        (schedule_id, seat_id, user_id, booking_id, from_seq, to_seq, allocation_status)
+                     VALUES (:schedule_id, :seat_id, :user_id, :booking_id, 1, 2, 'confirmed')"
+                );
+
+                foreach ($confirmedBookings as $booking) {
+                    $findSeat->execute([
+                        'train_id' => $booking['train_id'],
+                        'schedule_id' => $booking['schedule_id']
+                    ]);
+                    $seatId = $findSeat->fetchColumn();
+                    if ($seatId) {
+                        $addAllocation->execute([
+                            'schedule_id' => $booking['schedule_id'],
+                            'seat_id' => $seatId,
+                            'user_id' => $booking['user_id'],
+                            'booking_id' => $booking['booking_id']
+                        ]);
+                    }
+                }
+            }
+        }
+        echo "Optional large demo dataset seeded (or already present)." . PHP_EOL;
+    }
+
     $counts = [];
     foreach (['users', 'trains', 'schedules', 'bookings', 'cancellation_requests', 'enquiries'] as $table) {
         $counts[$table] = $tableExists($pdo, $table)
