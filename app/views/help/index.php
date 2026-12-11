@@ -38,34 +38,15 @@ $faqs = [
         'answer' => 'Luggage allowances are subject to railway rules. Please check the applicable luggage policy before travelling.'
     ]
 ];
+$activePage = 'help';
+$pageTitle = 'Help & Contact';
+require __DIR__ . '/../partials/m2_header.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        
-        <title>Help & Contact | RailMY</title>
-            <link rel="stylesheet" href="assets/css/m5.css">
-            <link rel="stylesheet" href="assets/css/m5-help.css">
-    </head>
+<link rel="stylesheet" href="assets/css/m5.css">
+<link rel="stylesheet" href="assets/css/m5-help.css">
 
-<body>
-
-<nav class="navbar">
-    <a href="home.php" class="logo">Rail<span>MY</span></a>
-
-    <div class="nav-links">
-        <a href="home.php">Home</a>
-        <a href="train-search.php">Search Trains</a>
-        <a href="bookings.php">My Bookings</a>
-        <a href="help-contact.php" class="active">Help</a>
-        <a href="passenger-profile.php">My Profile</a>
-    </div>
-</nav>
-
-<main class="page">
+<div class="m5-page-content">
 
     <div class="page-heading">
         <h1>Help & Contact</h1>
@@ -249,7 +230,7 @@ $faqs = [
         </section>
 
     </div>
-</main>
+</div>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
@@ -295,5 +276,4 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>
 
-</body>
-</html>
+<?php require __DIR__ . '/../partials/m2_footer.php'; ?>

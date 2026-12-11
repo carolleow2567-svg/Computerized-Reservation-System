@@ -1,10 +1,4 @@
-
-/* ==========================================
-   CRS - M5 MODERN NAVY BLUE THEME
-   Passenger Profile | Edit Profile | Help
-========================================== */
-
-/* DESIGN SYSTEM */
+/*
 :root {
     --navy: #102d50;
     --navy-dark: #08172e;
@@ -23,7 +17,6 @@
     --shadow: 0 5px 20px rgba(8, 23, 46, 0.07);
 }
 
-/* GLOBAL */
 * {
     box-sizing: border-box;
 }
@@ -55,35 +48,7 @@ a:hover {
     color: var(--gold);
 }
 
-/* NAVIGATION */
-.navbar {
-    min-height: 72px;
-    padding: 14px 6%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    background: var(--navy-dark);
-    color: var(--white);
-    box-shadow: 0 4px 18px rgba(8, 23, 46, 0.15);
-}
 
-.navbar a {
-    color: var(--white);
-    font-weight: 600;
-}
-
-.navbar a:hover {
-    color: var(--gold);
-}
-
-.navbar-brand {
-    color: var(--white);
-    font-size: 20px;
-    font-weight: 800;
-}
-
-/* GENERAL PAGE LAYOUT */
 .container {
     width: min(1120px, 90%);
     margin: 42px auto 70px;
@@ -119,7 +84,6 @@ a:hover {
     background: var(--gold);
 }
 
-/* COMMON CARDS */
 .profile-card,
 .table-section,
 .help-section {
@@ -149,7 +113,6 @@ a:hover {
     font-weight: 700;
 }
 
-/* PROFILE HEADER */
 .profile-header {
     display: flex;
     align-items: center;
@@ -187,7 +150,6 @@ a:hover {
     font-weight: 800;
 }
 
-/* PROFILE INFORMATION */
 .profile-details {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -219,7 +181,6 @@ a:hover {
     overflow-wrap: anywhere;
 }
 
-/* EDIT PROFILE FORMS */
 .form-section {
     width: 100%;
 }
@@ -278,7 +239,6 @@ a:hover {
     font-size: 12px;
 }
 
-/* BUTTONS */
 .form-actions {
     display: flex;
     align-items: center;
@@ -335,7 +295,6 @@ button:disabled {
     cursor: not-allowed;
 }
 
-/* SUCCESS & ERROR MESSAGES */
 .success-message,
 .notice.success {
     padding: 15px 18px;
@@ -357,10 +316,6 @@ button:disabled {
     background: var(--danger-bg);
     color: #a82e3a;
 }
-
-/* ==========================================
-   HELP & CONTACT
-========================================== */
 
 .help-container {
     max-width: 1100px;
@@ -396,7 +351,6 @@ button:disabled {
     color: #dbe5f1;
 }
 
-/* FAQ */
 .faq-search {
     width: 100%;
     margin-bottom: 22px;
@@ -488,7 +442,6 @@ button:disabled {
     text-align: center;
 }
 
-/* CONTACT INFORMATION */
 .contact-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -526,7 +479,6 @@ button:disabled {
     font-size: 12px;
 }
 
-/* CONTACT FORM */
 .contact-form {
     display: flex;
     flex-direction: column;
@@ -590,7 +542,6 @@ button:disabled {
     font-size: 13px;
 }
 
-/* RESPONSIVE */
 @media (max-width: 768px) {
     .container {
         width: 92%;
@@ -689,4 +640,3 @@ button:disabled {
         width: 100%;
     }
 }
-

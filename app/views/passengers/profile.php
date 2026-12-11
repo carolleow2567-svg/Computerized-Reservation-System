@@ -22,34 +22,15 @@ $upcomingBookings = (int) ($bookingStats['upcoming_bookings'] ?? 0);
 $completedBookings = (int) ($bookingStats['completed_bookings'] ?? 0);
 $cancelledBookings = (int) ($bookingStats['cancelled_bookings'] ?? 0);
 $totalSpent = (float) ($bookingStats['total_spent'] ?? 0);
+$activePage = 'profile';
+$pageTitle = 'My Profile';
+require __DIR__ . '/../partials/m2_header.php';
 ?>
 
-<!DOCTYPE html>
-<html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-        <title>My Profile | RailMY</title>
-            <link rel="stylesheet" href="assets/css/m5.css">
-            <link rel="stylesheet" href="assets/css/m5-profile.css">
-    </head>
+<link rel="stylesheet" href="assets/css/m5.css">
+<link rel="stylesheet" href="assets/css/m5-profile.css">
 
-<body>
-
-<nav class="navbar">
-    <a href="home.php" class="logo">Rail<span>MY</span></a>
-
-    <div class="nav-links">
-        <a href="home.php">Home</a>
-        <a href="train-search.php">Search Trains</a>
-        <a href="bookings.php">My Bookings</a>
-        <a href="help-contact.php">Help</a>
-        <a href="passenger-profile.php" class="active">My Profile</a>
-    </div>
-</nav>
-
-<main class="page">
+<div class="m5-page-content">
 
     <div class="page-heading">
         <h1>My Profile</h1>
@@ -238,7 +219,6 @@ $totalSpent = (float) ($bookingStats['total_spent'] ?? 0);
         </section>
 
     </div>
-</main>
+</div>
 
-</body>
-</html>
+<?php require __DIR__ . '/../partials/m2_footer.php'; ?>

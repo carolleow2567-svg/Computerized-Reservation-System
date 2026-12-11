@@ -32,9 +32,9 @@ $stepNames = ['Search', 'Seats', 'Passenger details', 'Payment', 'E-ticket'];
     <a href="<?= e(URL_HOME) ?>">Home</a>
     <a class="on" href="train-search.php">Search Trains</a>
     <a href="<?= e(URL_HISTORY) ?>">My Bookings</a>
-    <a href="<?= e(URL_HELP) ?>">Help</a>
+    <a href="help-contact.php">Help</a>
   </nav>
-  <a class="me" href="<?= e(URL_PROFILE) ?>"><span class="av"><?= e($initials) ?></span><?= e($userName) ?></a>
+  <a class="me" href="passenger-profile.php"><span class="av"><?= e($initials) ?></span><?= e($userName) ?></a>
 </div></header>
 <main class="wrap page">
 <?php if ($step): ?>
