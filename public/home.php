@@ -96,16 +96,6 @@ $fullName = $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'Passenger';
 
     </main>
 
-    <!-- FOOTER -->
-    <footer class="home-footer">
-
-        <p>
-            &copy; <?= date('Y') ?>
-            Computerized Reservation System.
-        </p>
-
-    </footer>
-
 <?php require __DIR__ . '/../app/views/partials/passenger_footer.php'; ?>
 </body>
 </html>
