@@ -17,6 +17,22 @@ class BookingController
         return $this->bookingModel->getAll();
     }
 
+    // Filtered, paginated bookings: returns [rows, totalCount].
+    public function listPage(array $filters, int $page, int $perPage): array
+    {
+        $total = $this->bookingModel->countFiltered($filters);
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, $page), $pages);
+
+        $rows = $this->bookingModel->getPage(
+            $filters,
+            $perPage,
+            ($page - 1) * $perPage
+        );
+
+        return [$rows, $total, $page, $pages];
+    }
+
     // Retrieve one booking with passenger and seat details.
     public function show(int $id): ?array
     {
@@ -78,6 +94,14 @@ class BookingController
             return false;
         }
 
+        // A booking can only be confirmed once it has been paid.
+        if (
+            $status === 'confirmed' &&
+            $booking['payment_status'] !== 'paid'
+        ) {
+            return false;
+        }
+
         return $this->bookingModel->updateStatus(
             $id,
             $status,
@@ -94,6 +118,11 @@ class BookingController
         $booking = $this->bookingModel->getById($id);
 
         if (!$booking) {
+            return false;
+        }
+
+        // Payment cannot change on a cancelled booking.
+        if ($booking['booking_status'] === 'cancelled') {
             return false;
         }
 
