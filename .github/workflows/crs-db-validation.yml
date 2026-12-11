@@ -1,0 +1,67 @@
+name: CRS database setup validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/config/database.example.php"
+      - "database/**"
+      - "public/setup_crs_database.php"
+      - ".github/workflows/crs-db-validation.yml"
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        db_image: ["mysql:8.0", "mariadb:10.4"]
+
+    services:
+      db:
+        image: ${{ matrix.db_image }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    env:
+      CRS_DB_HOST: 127.0.0.1
+      CRS_DB_USER: root
+      CRS_DB_PASSWORD: root
+      CRS_DB_NAME: computerized_reservation_system
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pdo_mysql
+          coverage: none
+
+      - name: Check PHP syntax
+        run: |
+          find app public -type f -name "*.php" -print0 | xargs -0 -n1 php -l
+          php -l app/config/database.example.php
+
+      - name: Run database setup twice
+        run: |
+          php public/setup_crs_database.php
+          php public/setup_crs_database.php
+
+      - name: Verify migration and repeat-run safety
+        run: |
+          test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bookings' AND COLUMN_NAME = 'verification_token'")" = "1"
+          test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'cancellation_requests'")" = "1"
+          test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'enquiries'")" = "1"
+          test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bookings' AND COLUMN_NAME = 'verification_token' AND NON_UNIQUE = 0 GROUP BY INDEX_NAME HAVING COUNT(*) = 1")" = "1"
+          test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM users WHERE email = 'demoPass@crs.com'")" = "1"
+          test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM enquiries")" = "0"
