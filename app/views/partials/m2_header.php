@@ -35,6 +35,7 @@ $stepNames = ['Search', 'Seats', 'Passenger details', 'Payment', 'E-ticket'];
     <a href="<?= e(URL_HELP) ?>">Help</a>
   </nav>
   <a class="me" href="<?= e(URL_PROFILE) ?>"><span class="av"><?= e($initials) ?></span><?= e($userName) ?></a>
+  <a href="logout.php" style="margin-left:14px;background:#F5A623;color:#0B2249;text-decoration:none;font-weight:700;padding:8px 14px;border-radius:8px;">Logout</a>
 </div></header>
 <main class="wrap page">
 <?php if ($step): ?>

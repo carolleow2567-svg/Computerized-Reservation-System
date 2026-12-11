@@ -25,9 +25,11 @@ $escape = static function ($value) {
     <title>Passenger Profile | CRS</title>
 
     <link rel="stylesheet" href="assets/css/m5.css">
+    <link rel="stylesheet" href="assets/css/passenger-nav.css">
 </head>
 
 <body>
+<?php $navActive = 'profile'; require __DIR__ . '/../partials/passenger_nav.php'; ?>
 
 <div class="container">
 

@@ -30,22 +30,11 @@ $fullName = $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'Passenger';
     <title>Passenger Home - CRS</title>
 
     <link rel="stylesheet" href="assets/css/auth.css">
+    <link rel="stylesheet" href="assets/css/passenger-nav.css">
 </head>
 
 <body class="home-page">
-
-    <!-- NAVIGATION BAR -->
-    <nav class="home-navbar">
-
-        <div class="home-brand">
-            CRS<span>.</span>
-        </div>
-
-        <a href="logout.php" class="logout-btn">
-            Logout
-        </a>
-
-    </nav>
+    <?php $navActive = 'home'; require __DIR__ . '/../app/views/partials/passenger_nav.php'; ?>
 
     <!-- MAIN CONTENT -->
     <main class="home-container">
