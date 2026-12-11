@@ -26,7 +26,7 @@ function is_admin(): bool
 function require_admin(): void
 {
     if (!is_admin()) {
-        header("Location: admin-login.php?error=unauthorized");
+        header("Location: m6-login.php?error=unauthorized");
         exit();
     }
 }
