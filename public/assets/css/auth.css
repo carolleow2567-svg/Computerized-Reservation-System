@@ -657,3 +657,76 @@ body {
     color: #174d91;
     font-weight: bold;
 }
+
+/* Passenger authentication screens — match the shared prototype palette */
+:root {
+  --auth-navy: #0B2A5B;
+  --auth-navy-2: #16407F;
+  --auth-gold: #F4A21D;
+  --auth-gold-2: #DD8F0A;
+  --auth-bg: #F4F6FA;
+  --auth-ink: #14213D;
+  --auth-muted: #4A5A73;
+  --auth-line: #D5DFEC;
+}
+
+body {
+  background: var(--auth-bg);
+  color: var(--auth-ink);
+  font-family: Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.login-layout {
+  min-height: 100vh;
+  background: var(--auth-bg);
+}
+
+.login-left {
+  background: var(--auth-navy);
+  color: #fff;
+}
+
+.login-right {
+  background: var(--auth-bg);
+}
+
+.login-card {
+  border: 1px solid var(--auth-line);
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.login-card h2 {
+  color: var(--auth-navy);
+}
+
+.login-card p {
+  color: var(--auth-muted);
+}
+
+.login-card input {
+  min-height: 44px;
+  border: 1px solid #8FA3BF;
+  border-radius: 10px;
+  color: var(--auth-ink);
+  font: inherit;
+}
+
+.login-card input:focus {
+  border-color: var(--auth-navy);
+  box-shadow: 0 0 0 3px rgba(189,214,242,.7);
+}
+
+.login-card button {
+  min-height: 44px;
+  border-radius: 10px;
+  background: var(--auth-gold);
+  color: var(--auth-navy);
+  font: inherit;
+  font-weight: 700;
+}
+
+.login-card button:hover {
+  background: var(--auth-gold-2);
+}
+
