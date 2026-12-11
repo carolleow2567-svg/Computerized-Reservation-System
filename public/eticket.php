@@ -154,5 +154,6 @@ $arr = strtotime($ticket['arrival_datetime']);
 </script>
 <?php endif; ?>
 
+<?php require __DIR__ . '/../app/views/partials/passenger_footer.php'; ?>
 </body>
 </html>
