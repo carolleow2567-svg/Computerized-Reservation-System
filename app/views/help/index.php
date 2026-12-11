@@ -174,6 +174,6 @@ $faqs = [
 
 </div>
 
-<?php require __DIR__ . '/../app/views/partials/passenger_footer.php'; ?>
+<?php require __DIR__ . '/../partials/passenger_footer.php'; ?>
 </body>
 </html>
