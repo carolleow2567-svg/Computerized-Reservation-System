@@ -11,7 +11,7 @@ SET @has_verification_token = (
 SET @migration_sql = IF(
     @has_verification_token = 0,
     'ALTER TABLE bookings ADD COLUMN verification_token CHAR(64) NULL',
-    'SELECT 1'
+    'SET @migration_noop = 1'
 );
 PREPARE migration_stmt FROM @migration_sql;
 EXECUTE migration_stmt;
@@ -23,13 +23,14 @@ SET @has_verification_token_index = (
     FROM INFORMATION_SCHEMA.STATISTICS
     WHERE TABLE_SCHEMA = DATABASE()
       AND TABLE_NAME = 'bookings'
-      AND COLUMN_NAME = 'verification_token'
       AND NON_UNIQUE = 0
+    GROUP BY INDEX_NAME
+    HAVING COUNT(*) = 1 AND MAX(COLUMN_NAME) = 'verification_token'
 );
 SET @migration_sql = IF(
     @has_verification_token_index = 0,
     'ALTER TABLE bookings ADD UNIQUE INDEX uq_bookings_verification_token (verification_token)',
-    'SELECT 1'
+    'SET @migration_noop = 1'
 );
 PREPARE migration_stmt FROM @migration_sql;
 EXECUTE migration_stmt;
