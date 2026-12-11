@@ -29,7 +29,7 @@ These are for local coursework demonstrations only. Do not use them in a real de
 |------|-----------|-------|----------|
 | Passenger | `login.php` | `demoPass@crs.com` | `demoPass123` |
 | Passenger | `login.php` | `passenger@crs.com` | `pass123` |
-| Admin | `admin-login.php` | `admin@crs.com` | `admin123` |
+| Admin | `m6-login.php` | `admin@crs.com` | `admin123` |
 
 New passengers register at `register.php`; passwords are stored with `password_hash`.
 Remove demo accounts and disable demo-account display before any real deployment.
@@ -58,7 +58,7 @@ Passenger: `login` → `home` → `train-search` → `seat-selection` → *(M3: 
 `help-contact`, `register`, `logout`, and the public gate check `verify`.
 
 Admin: `admin-login` → `admin-dashboard`, `admin-profile`, `trains`, `schedules`, `bookings` (create/edit pages
-linked from those lists), `admin-logout`.
+linked from those lists), `m6-logout`.
 
 Shared look: passenger pages use `app/views/partials/passenger_nav.php` + `assets/css/passenger-nav.css`
 (navy `#0b2249`, orange `#f5a623`).
