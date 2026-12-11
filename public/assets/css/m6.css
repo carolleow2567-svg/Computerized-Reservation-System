@@ -1342,15 +1342,7 @@
         }
 
         @media (max-width: 768px) {
-            .sidebar {
-                position: static;
-                width: 100%;
-                border-right: none;
-                border-left: none !important;
-                border-bottom: 1px solid var(--border);
-            }
-            .app-shell { flex-direction: column; }
-            .main, body.sidebar-right .main { margin-left: 0; margin-right: 0; padding: 20px; }
+            /* Shared sidebar and main-column positioning belongs to m7.css. */
             .kpi-grid { grid-template-columns: 1fr; }
         }
     
@@ -2074,14 +2066,13 @@
             .studio-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 768px) {
-            .sidebar { position: static; width: 100%; border-right: none; border-left: none !important; border-bottom: 1px solid var(--border); }
-            .app-shell { flex-direction: column; }
-            .main, body.sidebar-right .main, body.sidebar-collapsed .main { margin-left: 0; margin-right: 0; padding: 18px; }
+            /* Do not override the fixed/collapsed sidebar offsets from m7.css. */
             .form-grid { grid-template-columns: 1fr; }
         }
     
 body.m6-dashboard,body.m6-profile{margin:0;min-height:100vh;background:#EDF0F4;color:#1B2430;font-family:'IBM Plex Sans',system-ui,sans-serif}
-body.m6-dashboard .main,body.m6-profile .main{margin:0!important;padding:0!important;min-width:0}
+/* m7.css owns .shell > .main positioning and its collapsed/mobile offsets. */
+body.m6-dashboard .main,body.m6-profile .main{padding:0!important;min-width:0}
 body.m6-dashboard .pg,body.m6-profile .pg{padding:24px;gap:20px}
 .m6-content{width:100%;min-width:0;display:flex;flex-direction:column;gap:20px}
 .m6-page-header{align-items:center}
