@@ -75,6 +75,17 @@ try{
   if(!$train||$code===''||strlen($code)>10||!preg_match('/^[A-Za-z0-9_-]+$/',$code)||$class==='') seat_reply(['success'=>false,'message'=>'Enter a valid coach code and class.'],400);
   $q=$pdo->prepare("SELECT 1 FROM travel_classes tc JOIN classes cl ON cl.class_name=tc.class_name JOIN train_classes tcl ON tcl.class_id=cl.class_id WHERE tcl.train_id=? AND tc.class_name=? LIMIT 1");
   $q->execute([$train,$class]);if(!$q->fetchColumn())seat_reply(['success'=>false,'message'=>'That class is not configured for this train.'],400);
+  if($action==='edit_coach'){
+   $coachId=seat_id($_POST['coach_id']??null);
+   if(!$coachId)seat_reply(['success'=>false,'message'=>'Choose a valid coach.'],400);
+   $q=$pdo->prepare('SELECT 1 FROM coaches WHERE train_id=? AND coach_code=? AND coach_id<>? LIMIT 1');
+   $q->execute([$train,$code,$coachId]);
+   if($q->fetchColumn())seat_reply(['success'=>false,'message'=>'That coach code already exists for this train.'],409);
+  }else{
+   $q=$pdo->prepare('SELECT 1 FROM coaches WHERE train_id=? AND coach_code=? LIMIT 1');
+   $q->execute([$train,$code]);
+   if($q->fetchColumn())seat_reply(['success'=>false,'message'=>'That coach code already exists for this train.'],409);
+  }
   if($action==='add_coach'){
    $rows=seat_id($_POST['total_rows']??12);if(!$rows||$rows>20)seat_reply(['success'=>false,'message'=>'Rows must be between 1 and 20.'],400);
    $pdo->beginTransaction();$q=$pdo->prepare('INSERT INTO coaches(train_id,coach_code,class_name,total_rows) VALUES(?,?,?,?)');$q->execute([$train,$code,$class,$rows]);$coachId=(int)$pdo->lastInsertId();
