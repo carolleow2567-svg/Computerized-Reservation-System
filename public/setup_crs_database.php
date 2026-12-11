@@ -228,6 +228,11 @@ try {
                              AND sa.seat_id = se.seat_id
                              AND sa.allocation_status IN ('held', 'confirmed')
                        )
+                       AND NOT EXISTS (
+                           SELECT 1 FROM seat_allocations existing
+                           WHERE existing.booking_id = :booking_id
+                             AND existing.allocation_status IN ('held', 'confirmed')
+                       )
                      ORDER BY se.seat_id
                      LIMIT 1"
                 );
@@ -240,7 +245,8 @@ try {
                 foreach ($confirmedBookings as $booking) {
                     $findSeat->execute([
                         'train_id' => $booking['train_id'],
-                        'schedule_id' => $booking['schedule_id']
+                        'schedule_id' => $booking['schedule_id'],
+                        'booking_id' => $booking['booking_id']
                     ]);
                     $seatId = $findSeat->fetchColumn();
                     if ($seatId) {
