@@ -18,7 +18,7 @@ $adminNav = [
 <div class="shell">
 
     <aside class="side">
-        <a class="logo" href="trains.php">
+        <a class="logo" href="admin-dashboard.php">
             <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true">
                 <rect width="40" height="40" rx="8" fill="#0F766E"></rect>
                 <rect x="10" y="8" width="20" height="18" rx="4" fill="#fff"></rect>
