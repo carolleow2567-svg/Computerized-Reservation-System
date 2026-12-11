@@ -11,7 +11,6 @@
  *   CRS_DB_PASSWORD (may be an empty string for a local XAMPP root account)
  * Optional:
  *   CRS_DB_HOST (default: 127.0.0.1)
- *   CRS_DB_NAME (default: computerized_reservation_system)
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -23,8 +22,7 @@ $host = getenv('CRS_DB_HOST');
 $host = ($host === false || $host === '') ? '127.0.0.1' : $host;
 $username = getenv('CRS_DB_USER');
 $password = getenv('CRS_DB_PASSWORD');
-$dbName = getenv('CRS_DB_NAME');
-$dbName = ($dbName === false || $dbName === '') ? 'computerized_reservation_system' : $dbName;
+$dbName = 'computerized_reservation_system';
 
 if ($username === false || trim($username) === '' || $password === false) {
     fwrite(STDERR, "Missing database credentials. Set CRS_DB_USER and CRS_DB_PASSWORD first.\n");
