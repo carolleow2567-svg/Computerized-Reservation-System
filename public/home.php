@@ -106,5 +106,6 @@ $fullName = $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'Passenger';
 
     </footer>
 
+<?php require __DIR__ . '/../app/views/partials/passenger_footer.php'; ?>
 </body>
 </html>
