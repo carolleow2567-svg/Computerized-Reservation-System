@@ -28,7 +28,7 @@ if(coach){
   ['C','D'].forEach(letter=>{
    const s=rows[n].find(x=>x.seat_number.toUpperCase()===n+letter);
    if(!s){const blank=document.createElement('span');blank.className='inventory-seat-empty';row.append(blank);return;}
-   const btn=document.createElement('button');btn.type='button';btn.className='inventory-seat '+s.seat_status+(Number(s.seat_id)===selectedSeat?' selected':'');btn.textContent=letter;btn.title=s.coach_code+' '+s.seat_number+' — '+s.seat_status;btn.setAttribute('aria-label','Seat '+s.seat_number+', '+s.seat_status);btn.onclick=()=>{selectedSeat=Number(s.seat_id);render();};row.append(btn);
+   const btn=document.createElement('button');btn.type='button';btn.className='inventory-seat '+s.seat_status+(Number(s.seat_id)===selectedSeat?' selected':'');btn.textContent=s.seat_number;btn.title=s.coach_code+' '+s.seat_number+' — '+s.seat_status;btn.setAttribute('aria-label','Seat '+s.seat_number+', '+s.seat_status);btn.onclick=()=>{selectedSeat=Number(s.seat_id);render();};row.append(btn);
   });
   el.map.append(row);
  });
