@@ -1,10 +1,9 @@
 <?php
 // public/admin-profile.php - Admin Profile & Identity Customizer (M6)
-session_start();
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/helpers/auth.php';
 
-// Strict Role-Based Access Control: Admin only
+// Strict Role-Based Access Control + Hardened Session
 require_admin();
 
 if (empty($_SESSION['csrf_token'])) {
@@ -22,68 +21,85 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $action = $_POST['action'] ?? '';
 
-        if ($action === 'update_profile') {
-            $fullName = trim($_POST['full_name'] ?? '');
-            $email    = trim($_POST['email'] ?? '');
-            $phone    = trim($_POST['phone_number'] ?? '');
+        try {
+            if ($action === 'update_profile') {
+                $fullName = trim($_POST['full_name'] ?? '');
+                $email    = trim($_POST['email'] ?? '');
+                $phone    = trim($_POST['phone_number'] ?? '');
 
-            if ($fullName === '' || $email === '') {
-                $errorMsg = 'Full name and email address are required.';
-            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $errorMsg = 'Please enter a valid email address.';
-            } else {
-                // Ensure email isn't taken by another user
-                $dupStmt = $pdo->prepare("SELECT user_id FROM users WHERE email = :email AND user_id != :uid LIMIT 1");
-                $dupStmt->execute(['email' => $email, 'uid' => $adminId]);
-                if ($dupStmt->fetch()) {
-                    $errorMsg = 'That email address is already associated with another account.';
+                if ($fullName === '' || $email === '') {
+                    $errorMsg = 'Full name and email address are required.';
+                } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    $errorMsg = 'Please enter a valid email address.';
                 } else {
-                    $updStmt = $pdo->prepare("UPDATE users SET full_name = :full_name, email = :email, phone_number = :phone WHERE user_id = :uid AND role = 'admin'");
-                    $updStmt->execute([
-                        'full_name' => $fullName,
-                        'email'     => $email,
-                        'phone'     => $phone,
-                        'uid'       => $adminId
-                    ]);
+                    $dupStmt = $pdo->prepare("SELECT user_id FROM users WHERE email = :email AND user_id != :uid LIMIT 1");
+                    $dupStmt->execute(['email' => $email, 'uid' => $adminId]);
+                    if ($dupStmt->fetch()) {
+                        $errorMsg = 'That email address is already associated with another account.';
+                    } else {
+                        $updStmt = $pdo->prepare("UPDATE users SET full_name = :full_name, email = :email, phone_number = :phone WHERE user_id = :uid AND role = 'admin'");
+                        $updStmt->execute([
+                            'full_name' => $fullName,
+                            'email'     => $email,
+                            'phone'     => $phone,
+                            'uid'       => $adminId
+                        ]);
 
-                    $_SESSION['full_name'] = $fullName;
-                    $_SESSION['email']     = $email;
-                    $successMsg = 'Administrator account details updated in the database.';
+                        $_SESSION['full_name'] = $fullName;
+                        $_SESSION['email']     = $email;
+                        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+                        $successMsg = 'Administrator account details updated in the database.';
+                    }
+                }
+            } elseif ($action === 'change_password') {
+                $currentPwd = (string)($_POST['current_password'] ?? '');
+                $newPwd     = (string)($_POST['new_password'] ?? '');
+                $confirmPwd = (string)($_POST['confirm_password'] ?? '');
+
+                $hasUpper   = (bool)preg_match('/[A-Z]/', $newPwd);
+                $hasLower   = (bool)preg_match('/[a-z]/', $newPwd);
+                $hasDigit   = (bool)preg_match('/[0-9]/', $newPwd);
+                $hasSpecial = (bool)preg_match('/[^A-Za-z0-9]/', $newPwd);
+
+                if ($currentPwd === '' || $newPwd === '' || $confirmPwd === '') {
+                    $errorMsg = 'All password fields are required.';
+                } elseif (strlen($newPwd) < 12 || !$hasUpper || !$hasLower || !$hasDigit || !$hasSpecial) {
+                    $errorMsg = 'New password must be at least 12 characters and include uppercase, lowercase, a number, and a special character.';
+                } elseif ($newPwd !== $confirmPwd) {
+                    $errorMsg = 'New password and confirmation do not match.';
+                } else {
+                    $pwdStmt = $pdo->prepare("SELECT password FROM users WHERE user_id = :uid AND role = 'admin' LIMIT 1");
+                    $pwdStmt->execute(['uid' => $adminId]);
+                    $row = $pwdStmt->fetch();
+
+                    if (!$row || !password_verify($currentPwd, $row['password'])) {
+                        $errorMsg = 'Current password is incorrect.';
+                    } else {
+                        $newHash = password_hash($newPwd, PASSWORD_DEFAULT);
+                        $updPwd = $pdo->prepare("UPDATE users SET password = :hash WHERE user_id = :uid AND role = 'admin'");
+                        $updPwd->execute(['hash' => $newHash, 'uid' => $adminId]);
+                        session_regenerate_id(true);
+                        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+                        $successMsg = 'Administrator password updated securely.';
+                    }
                 }
             }
-        } elseif ($action === 'change_password') {
-            $currentPwd = $_POST['current_password'] ?? '';
-            $newPwd     = $_POST['new_password'] ?? '';
-            $confirmPwd = $_POST['confirm_password'] ?? '';
-
-            if ($currentPwd === '' || $newPwd === '' || $confirmPwd === '') {
-                $errorMsg = 'All password fields are required.';
-            } elseif (strlen($newPwd) < 6) {
-                $errorMsg = 'New password must be at least 6 characters long.';
-            } elseif ($newPwd !== $confirmPwd) {
-                $errorMsg = 'New password and confirmation do not match.';
-            } else {
-                $pwdStmt = $pdo->prepare("SELECT password FROM users WHERE user_id = :uid AND role = 'admin' LIMIT 1");
-                $pwdStmt->execute(['uid' => $adminId]);
-                $row = $pwdStmt->fetch();
-
-                if (!$row || !password_verify($currentPwd, $row['password'])) {
-                    $errorMsg = 'Current password is incorrect.';
-                } else {
-                    $newHash = password_hash($newPwd, PASSWORD_DEFAULT);
-                    $updPwd = $pdo->prepare("UPDATE users SET password = :hash WHERE user_id = :uid AND role = 'admin'");
-                    $updPwd->execute(['hash' => $newHash, 'uid' => $adminId]);
-                    $successMsg = 'Administrator password updated securely with BCRYPT/password_hash().';
-                }
-            }
+        } catch (PDOException $e) {
+            error_log('CRS M6 Profile Update Error: ' . $e->getMessage());
+            $errorMsg = 'Unable to update your profile right now. Please try again later.';
         }
     }
 }
 
 // Fetch latest Admin record from DB
-$stmt = $pdo->prepare("SELECT user_id, full_name, email, phone_number, role, created_at FROM users WHERE user_id = :uid AND role = 'admin' LIMIT 1");
-$stmt->execute(['uid' => $adminId]);
-$adminUser = $stmt->fetch();
+try {
+    $stmt = $pdo->prepare("SELECT user_id, full_name, email, phone_number, role, created_at FROM users WHERE user_id = :uid AND role = 'admin' LIMIT 1");
+    $stmt->execute(['uid' => $adminId]);
+    $adminUser = $stmt->fetch();
+} catch (PDOException $e) {
+    error_log('CRS M6 Profile Load Error: ' . $e->getMessage());
+    die('Unable to load administrator profile right now.');
+}
 
 if (!$adminUser) {
     session_destroy();
@@ -1223,15 +1239,18 @@ if ($initials === '') {
 
                         <div class="form-grid">
                             <div class="field">
-                                <label for="new_password">New Password (min 6 chars)</label>
-                                <input id="new_password" type="password" name="new_password" placeholder="Enter new password" minlength="6" required>
+                                <label for="new_password">New Password (min 12 chars)</label>
+                                <input id="new_password" type="password" name="new_password" placeholder="At least 12 characters" minlength="12" required>
                                 <div class="strength-track"><div id="pwdStrengthBar" class="strength-bar"></div></div>
                                 <div id="pwdStrengthText" class="mono" style="font-size:11px;color:var(--ink-muted);margin-top:4px;">Strength: —</div>
+                                <div style="font-size:11.5px;color:var(--ink-soft);margin-top:6px;">
+                                    Must be 12+ characters with uppercase, lowercase, number, and special character.
+                                </div>
                             </div>
 
                             <div class="field">
                                 <label for="confirm_password">Confirm New Password</label>
-                                <input id="confirm_password" type="password" name="confirm_password" placeholder="Re-enter new password" minlength="6" required>
+                                <input id="confirm_password" type="password" name="confirm_password" placeholder="Re-enter new password" minlength="12" required>
                             </div>
                         </div>
 
@@ -1472,14 +1491,14 @@ if ($initials === '') {
         newPwdInput.addEventListener('input', () => {
             const val = newPwdInput.value;
             let score = 0;
-            if (val.length >= 6) score++;
-            if (val.length >= 10) score++;
+            if (val.length >= 12) score++;
             if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
-            if (/[0-9]/.test(val) && /[^A-Za-z0-9]/.test(val)) score++;
+            if (/[0-9]/.test(val)) score++;
+            if (/[^A-Za-z0-9]/.test(val)) score++;
 
             const widths = ['0%', '25%', '50%', '75%', '100%'];
             const colors = ['var(--danger)', 'var(--danger)', 'var(--warn)', 'var(--accent)', '#10b981'];
-            const labels = ['—', 'Weak', 'Fair', 'Good', 'Strong'];
+            const labels = ['—', 'Weak (needs 12+ chars & mixed types)', 'Fair', 'Almost there', 'Strong (Meets Policy)'];
 
             pwdBar.style.width = widths[score];
             pwdBar.style.backgroundColor = colors[score];

@@ -1,10 +1,9 @@
 <?php
 // public/admin-dashboard.php - Fully Dynamic Admin Dashboard (M6)
-session_start();
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/helpers/auth.php';
 
-// Strict Role-Based Access Control: Admin only
+// Strict Role-Based Access Control: Admin only (starts hardened session internally)
 require_admin();
 
 try {
@@ -33,6 +32,9 @@ try {
     $activeTrains = (int)$pdo->query("SELECT COUNT(*) FROM trains WHERE status = 'active'")->fetchColumn();
 
     // 8. Seat Occupancy Rate calculation + Per-Train Occupancy Breakdown
+    // Scope: available physical seats across active/upcoming schedules ('scheduled', 'delayed'),
+    // counting distinct (schedule_id, seat_id) slots so numerator and denominator share the same domain.
+    $activeSchedulesCount = 0;
     $totalSeats = 0;
     $occupiedSeats = 0;
     $unavailableSeats = 0;
@@ -41,37 +43,70 @@ try {
 
     $tableCheck = $pdo->query("SHOW TABLES LIKE 'seats'")->fetch();
     if ($tableCheck) {
-        $totalSeats = (int)$pdo->query("SELECT COUNT(*) FROM seats")->fetchColumn();
         $unavailableSeats = (int)$pdo->query("SELECT COUNT(*) FROM seats WHERE status = 'unavailable'")->fetchColumn();
+        $schedulesCheck = $pdo->query("SHOW TABLES LIKE 'schedules'")->fetch();
+        $coachesCheck = $pdo->query("SHOW TABLES LIKE 'coaches'")->fetch();
         $allocCheck = $pdo->query("SHOW TABLES LIKE 'seat_allocations'")->fetch();
-        if ($allocCheck) {
-            $occupiedSeats = (int)$pdo->query("SELECT COUNT(*) FROM seat_allocations WHERE allocation_status = 'confirmed'")->fetchColumn();
-            $coachesCheck = $pdo->query("SHOW TABLES LIKE 'coaches'")->fetch();
-            if ($coachesCheck) {
+
+        if ($schedulesCheck && $coachesCheck) {
+            $activeSchedulesCount = (int)$pdo->query("SELECT COUNT(*) FROM schedules WHERE status IN ('scheduled', 'delayed')")->fetchColumn();
+            $totalSeats = (int)$pdo->query("
+                SELECT COUNT(DISTINCT CONCAT(s.schedule_id, ':', se.seat_id))
+                FROM schedules s
+                JOIN coaches co ON co.train_id = s.train_id
+                JOIN seats se ON se.coach_id = co.coach_id
+                WHERE s.status IN ('scheduled', 'delayed')
+                  AND se.status = 'available'
+            ")->fetchColumn();
+
+            if ($allocCheck && $totalSeats > 0) {
+                $occupiedSeats = (int)$pdo->query("
+                    SELECT COUNT(DISTINCT CONCAT(sa.schedule_id, ':', sa.seat_id))
+                    FROM seat_allocations sa
+                    JOIN schedules s ON s.schedule_id = sa.schedule_id
+                    JOIN coaches co ON co.train_id = s.train_id
+                    JOIN seats se ON se.seat_id = sa.seat_id AND se.coach_id = co.coach_id
+                    WHERE sa.allocation_status = 'confirmed'
+                      AND s.status IN ('scheduled', 'delayed')
+                      AND se.status = 'available'
+                ")->fetchColumn();
+
                 try {
                     $trainOccStmt = $pdo->query("
                         SELECT t.train_number, t.train_name,
-                               COUNT(DISTINCT se.seat_id) AS total_seats,
-                               COUNT(DISTINCT CASE WHEN sa.allocation_status = 'confirmed' THEN sa.seat_id END) AS occ_seats
+                               COUNT(DISTINCT CONCAT(s.schedule_id, ':', se.seat_id)) AS total_seats,
+                               COUNT(DISTINCT CASE
+                                   WHEN sa.allocation_status = 'confirmed'
+                                   THEN CONCAT(sa.schedule_id, ':', se.seat_id)
+                               END) AS occ_seats
                         FROM trains t
+                        JOIN schedules s ON s.train_id = t.train_id AND s.status IN ('scheduled', 'delayed')
                         JOIN coaches co ON co.train_id = t.train_id
-                        JOIN seats se ON se.coach_id = co.coach_id
-                        LEFT JOIN seat_allocations sa ON sa.seat_id = se.seat_id AND sa.allocation_status = 'confirmed'
+                        JOIN seats se ON se.coach_id = co.coach_id AND se.status = 'available'
+                        LEFT JOIN seat_allocations sa
+                               ON sa.schedule_id = s.schedule_id
+                              AND sa.seat_id = se.seat_id
+                              AND sa.allocation_status = 'confirmed'
                         GROUP BY t.train_id, t.train_number, t.train_name
-                        ORDER BY occ_seats DESC, t.train_number ASC
+                        HAVING total_seats > 0
+                        ORDER BY (occ_seats / total_seats) DESC, occ_seats DESC, t.train_number ASC
                         LIMIT 5
                     ");
                     $trainOccupancy = $trainOccStmt->fetchAll();
                 } catch (Throwable $e) {
+                    error_log('CRS M6 Per-Train Occupancy Query Error: ' . $e->getMessage());
                     $trainOccupancy = [];
                 }
             }
         } else {
-            $occupiedSeats = $unavailableSeats;
+            $totalSeats = (int)$pdo->query("SELECT COUNT(*) FROM seats WHERE status = 'available'")->fetchColumn();
+            $occupiedSeats = 0;
         }
-        $seatOccupancy = $totalSeats > 0 ? round(($occupiedSeats / $totalSeats) * 100, 1) : 0.0;
+
+        $occupiedSeats = min($occupiedSeats, $totalSeats);
+        $seatOccupancy = $totalSeats > 0 ? min(100.0, max(0.0, round(($occupiedSeats / $totalSeats) * 100, 1))) : 0.0;
     }
-    $availableSeats = max(0, $totalSeats - $occupiedSeats - $unavailableSeats);
+    $availableSeats = max(0, $totalSeats - $occupiedSeats);
 
     // 9. Top 10 Most Recent Passengers (for Total Passengers hover card)
     $recentPassengers = $pdo->query("
@@ -127,7 +162,9 @@ try {
     $pendingPct   = $totalBookings > 0 ? round(($pendingBookings / $totalBookings) * 100, 1) : 0;
 
 } catch (PDOException $e) {
-    die("Database query error: " . htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8'));
+    error_log('CRS M6 Admin Dashboard Error: ' . $e->getMessage());
+    http_response_code(500);
+    die("Unable to load dashboard metrics right now. Please try again later.");
 }
 ?>
 <!DOCTYPE html>
@@ -968,6 +1005,49 @@ try {
             display: inline-block;
         }
 
+        .reorder-controls {
+            display: none;
+            align-items: center;
+            gap: 4px;
+        }
+
+        body.edit-layout .reorder-controls {
+            display: inline-flex;
+        }
+
+        .reorder-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            padding: 0;
+            border-radius: 5px;
+            border: 1px solid var(--border);
+            background: var(--surface-alt);
+            color: var(--ink);
+            font-size: 11px;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .reorder-btn:hover {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+            color: var(--accent-text);
+        }
+
+        .dash-shell button:focus-visible,
+        .dash-shell a:focus-visible,
+        .dash-shell input:focus-visible,
+        .dash-shell select:focus-visible,
+        .rev-bar-group:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
         .dragging {
             opacity: 0.45 !important;
             transform: scale(0.985);
@@ -996,12 +1076,14 @@ try {
             transition: background-color 0.25s ease, border-color 0.2s ease, transform 0.2s ease;
         }
 
-        .panel:hover {
+        .panel:hover,
+        .kpi-card.pop-open,
+        .kpi-card:focus-within {
             transform: translateY(-1px);
             z-index: 80;
         }
 
-        /* Smart Hover Inspector Popover on KPI Cards */
+        /* Smart Hover / Click / Keyboard Inspector Popover on KPI Cards */
         .kpi-card {
             cursor: default;
         }
@@ -1010,7 +1092,24 @@ try {
             font-family: 'IBM Plex Mono', monospace;
             font-size: 10px;
             color: var(--ink-muted);
-            opacity: 0.75;
+            opacity: 0.85;
+        }
+
+        .kpi-inspect-btn {
+            background: var(--surface-alt);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 2px 7px;
+            cursor: pointer;
+            transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .kpi-inspect-btn:hover,
+        .kpi-card.pop-open .kpi-inspect-btn {
+            border-color: var(--accent);
+            background: var(--accent-soft);
+            color: var(--accent-text);
+            opacity: 1;
         }
 
         .kpi-popover {
@@ -1047,7 +1146,8 @@ try {
             right: 0;
         }
 
-        .kpi-card:hover .kpi-popover {
+        .kpi-card:hover .kpi-popover,
+        .kpi-card.pop-open .kpi-popover {
             opacity: 1;
             visibility: visible;
             pointer-events: auto;
@@ -1699,17 +1799,21 @@ try {
                         <div class="kpi-top">
                             <span class="kpi-label">Total Passengers</span>
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <span class="panel-grip" title="Drag card">⋮⋮</span>
+                                <div class="reorder-controls">
+                                    <button type="button" class="reorder-btn" data-move="-1" aria-label="Move Total Passengers earlier">&larr;</button>
+                                    <button type="button" class="reorder-btn" data-move="1" aria-label="Move Total Passengers later">&rarr;</button>
+                                </div>
+                                <span class="panel-grip" title="Drag card" aria-hidden="true">⋮⋮</span>
                                 <span class="kpi-dot dark"></span>
                             </div>
                         </div>
                         <div class="kpi-val"><?= number_format($totalPassengers) ?></div>
                         <div class="kpi-sub">
                             <span>Registered passenger accounts</span>
-                            <span class="kpi-hint">Hover: Top 10</span>
+                            <button type="button" class="kpi-hint kpi-inspect-btn" aria-expanded="false" aria-controls="pop-passengers">Inspect: Top 10</button>
                         </div>
 
-                        <div class="kpi-popover">
+                        <div id="pop-passengers" class="kpi-popover" role="region" aria-label="Top 10 Recent Passengers">
                             <div class="pop-head">
                                 <span>Top 10 Recent Passengers</span>
                                 <span class="mono" style="color:var(--accent-text);"><?= count($recentPassengers) ?> shown</span>
@@ -1737,17 +1841,21 @@ try {
                         <div class="kpi-top">
                             <span class="kpi-label">Total Bookings</span>
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <span class="panel-grip" title="Drag card">⋮⋮</span>
+                                <div class="reorder-controls">
+                                    <button type="button" class="reorder-btn" data-move="-1" aria-label="Move Total Bookings earlier">&larr;</button>
+                                    <button type="button" class="reorder-btn" data-move="1" aria-label="Move Total Bookings later">&rarr;</button>
+                                </div>
+                                <span class="panel-grip" title="Drag card" aria-hidden="true">⋮⋮</span>
                                 <span class="kpi-dot"></span>
                             </div>
                         </div>
                         <div class="kpi-val"><?= number_format($totalBookings) ?></div>
                         <div class="kpi-sub">
                             <span>All recorded reservations</span>
-                            <span class="kpi-hint">Hover: Recent 10</span>
+                            <button type="button" class="kpi-hint kpi-inspect-btn" aria-expanded="false" aria-controls="pop-bookings">Inspect: Recent 10</button>
                         </div>
 
-                        <div class="kpi-popover">
+                        <div id="pop-bookings" class="kpi-popover" role="region" aria-label="10 Most Recent Bookings">
                             <div class="pop-head">
                                 <span>10 Most Recent Bookings</span>
                                 <span class="mono"><?= number_format($totalBookings) ?> total</span>
@@ -1775,17 +1883,21 @@ try {
                         <div class="kpi-top">
                             <span class="kpi-label">Confirmed Bookings</span>
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <span class="panel-grip" title="Drag card">⋮⋮</span>
+                                <div class="reorder-controls">
+                                    <button type="button" class="reorder-btn" data-move="-1" aria-label="Move Confirmed Bookings earlier">&larr;</button>
+                                    <button type="button" class="reorder-btn" data-move="1" aria-label="Move Confirmed Bookings later">&rarr;</button>
+                                </div>
+                                <span class="panel-grip" title="Drag card" aria-hidden="true">⋮⋮</span>
                                 <span class="kpi-dot green"></span>
                             </div>
                         </div>
                         <div class="kpi-val"><?= number_format($confirmedBookings) ?></div>
                         <div class="kpi-sub">
                             <span><?= $confirmedPct ?>% confirmation rate</span>
-                            <span class="kpi-hint">Hover: Recent 10</span>
+                            <button type="button" class="kpi-hint kpi-inspect-btn" aria-expanded="false" aria-controls="pop-confirmed">Inspect: Recent 10</button>
                         </div>
 
-                        <div class="kpi-popover">
+                        <div id="pop-confirmed" class="kpi-popover" role="region" aria-label="10 Most Recent Confirmed Bookings">
                             <div class="pop-head">
                                 <span>10 Most Recent Confirmed</span>
                                 <span class="mono" style="color:var(--accent-text);"><?= $confirmedPct ?>%</span>
@@ -1813,17 +1925,21 @@ try {
                         <div class="kpi-top">
                             <span class="kpi-label">Cancelled Bookings</span>
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <span class="panel-grip" title="Drag card">⋮⋮</span>
+                                <div class="reorder-controls">
+                                    <button type="button" class="reorder-btn" data-move="-1" aria-label="Move Cancelled Bookings earlier">&larr;</button>
+                                    <button type="button" class="reorder-btn" data-move="1" aria-label="Move Cancelled Bookings later">&rarr;</button>
+                                </div>
+                                <span class="panel-grip" title="Drag card" aria-hidden="true">⋮⋮</span>
                                 <span class="kpi-dot red"></span>
                             </div>
                         </div>
                         <div class="kpi-val"><?= number_format($cancelledBookings) ?></div>
                         <div class="kpi-sub">
                             <span><?= $cancelledPct ?>% cancellation rate</span>
-                            <span class="kpi-hint">Hover: Recent 10</span>
+                            <button type="button" class="kpi-hint kpi-inspect-btn" aria-expanded="false" aria-controls="pop-cancelled">Inspect: Recent 10</button>
                         </div>
 
-                        <div class="kpi-popover">
+                        <div id="pop-cancelled" class="kpi-popover" role="region" aria-label="10 Most Recent Cancelled Bookings">
                             <div class="pop-head">
                                 <span>10 Most Recent Cancelled</span>
                                 <span class="mono" style="color:var(--danger-text);">-RM <?= number_format($cancelledRevenue, 0) ?></span>
@@ -1846,22 +1962,26 @@ try {
                         </div>
                     </div>
 
-                    <!-- 5. Total Revenue (with SVG Revenue Diagram on Hover) -->
+                    <!-- 5. Total Revenue (with SVG Revenue Diagram on Hover/Click) -->
                     <div class="panel kpi-card" data-kpi-id="kpi-revenue">
                         <div class="kpi-top">
                             <span class="kpi-label">Total Revenue</span>
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <span class="panel-grip" title="Drag card">⋮⋮</span>
+                                <div class="reorder-controls">
+                                    <button type="button" class="reorder-btn" data-move="-1" aria-label="Move Total Revenue earlier">&larr;</button>
+                                    <button type="button" class="reorder-btn" data-move="1" aria-label="Move Total Revenue later">&rarr;</button>
+                                </div>
+                                <span class="panel-grip" title="Drag card" aria-hidden="true">⋮⋮</span>
                                 <span class="kpi-dot green"></span>
                             </div>
                         </div>
                         <div class="kpi-val">RM <?= number_format($totalRevenue, 2) ?></div>
                         <div class="kpi-sub">
                             <span>From confirmed bookings</span>
-                            <span class="kpi-hint">Hover: Diagram</span>
+                            <button type="button" class="kpi-hint kpi-inspect-btn" aria-expanded="false" aria-controls="pop-revenue">Inspect: Diagram</button>
                         </div>
 
-                        <div class="kpi-popover">
+                        <div id="pop-revenue" class="kpi-popover" role="region" aria-label="Revenue vs Cancelled Diagram">
                             <div class="pop-head">
                                 <span>Revenue vs Cancelled Diagram</span>
                                 <span class="mono" style="color:var(--accent-text);">Avg RM <?= number_format($avgTicketFare, 0) ?></span>
@@ -1898,25 +2018,29 @@ try {
                         </div>
                     </div>
 
-                    <!-- 6. Seat Occupancy (with SVG Occupancy Diagram on Hover) -->
+                    <!-- 6. Seat Occupancy (with SVG Occupancy Diagram on Hover/Click) -->
                     <div class="panel kpi-card" data-kpi-id="kpi-occupancy">
                         <div class="kpi-top">
                             <span class="kpi-label">Seat Occupancy</span>
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <span class="panel-grip" title="Drag card">⋮⋮</span>
+                                <div class="reorder-controls">
+                                    <button type="button" class="reorder-btn" data-move="-1" aria-label="Move Seat Occupancy earlier">&larr;</button>
+                                    <button type="button" class="reorder-btn" data-move="1" aria-label="Move Seat Occupancy later">&rarr;</button>
+                                </div>
+                                <span class="panel-grip" title="Drag card" aria-hidden="true">⋮⋮</span>
                                 <span class="kpi-dot amber"></span>
                             </div>
                         </div>
                         <div class="kpi-val"><?= $seatOccupancy ?>%</div>
                         <div class="kpi-sub">
-                            <span><?= $occupiedSeats ?> of <?= $totalSeats ?> seats occupied</span>
-                            <span class="kpi-hint">Hover: Diagram</span>
+                            <span><?= number_format($occupiedSeats) ?> / <?= number_format($totalSeats) ?> active schedule slots</span>
+                            <button type="button" class="kpi-hint kpi-inspect-btn" aria-expanded="false" aria-controls="pop-occupancy">Inspect: Diagram</button>
                         </div>
 
-                        <div class="kpi-popover">
+                        <div id="pop-occupancy" class="kpi-popover" role="region" aria-label="Active Schedule Seat Utilization">
                             <div class="pop-head">
-                                <span>Seat Utilization Diagram</span>
-                                <span class="mono"><?= $occupiedSeats ?> / <?= $totalSeats ?></span>
+                                <span>Active Schedule Occupancy (<?= number_format($activeSchedulesCount) ?> runs)</span>
+                                <span class="mono"><?= number_format($occupiedSeats) ?> / <?= number_format($totalSeats) ?></span>
                             </div>
                             <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px;">
                                 <?php
@@ -1924,28 +2048,32 @@ try {
                                 $pC = 2 * M_PI * $pR;
                                 $pOff = $pC * (1 - ($seatOccupancy / 100));
                                 ?>
-                                <svg viewBox="0 0 68 68" style="width:64px;height:64px;transform:rotate(-90deg);flex-shrink:0;">
+                                <svg viewBox="0 0 68 68" style="width:64px;height:64px;transform:rotate(-90deg);flex-shrink:0;" aria-hidden="true">
                                     <circle cx="34" cy="34" r="<?= $pR ?>" fill="none" stroke="var(--surface-alt)" stroke-width="8" />
                                     <circle cx="34" cy="34" r="<?= $pR ?>" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round"
                                             stroke-dasharray="<?= round($pC, 2) ?>" stroke-dashoffset="<?= round($pOff, 2) ?>" />
                                 </svg>
                                 <div style="font-size:11.5px;line-height:1.55;">
-                                    <div><strong style="color:var(--accent-text);"><?= number_format($occupiedSeats) ?></strong> Occupied</div>
-                                    <div><strong><?= number_format($availableSeats) ?></strong> Available</div>
-                                    <div><strong style="color:var(--danger-text);"><?= number_format($unavailableSeats) ?></strong> Maintenance</div>
+                                    <div><strong style="color:var(--accent-text);"><?= number_format($occupiedSeats) ?></strong> Occupied Slots</div>
+                                    <div><strong><?= number_format($availableSeats) ?></strong> Available Slots</div>
+                                    <div><strong style="color:var(--danger-text);"><?= number_format($unavailableSeats) ?></strong> Physical Maint. Seats</div>
                                 </div>
                             </div>
                             <div class="occ-bars" style="margin-top:0;">
-                                <?php foreach (array_slice($trainOccupancy, 0, 4) as $to): ?>
-                                    <?php $pct = $to['total_seats'] > 0 ? round(($to['occ_seats'] / $to['total_seats']) * 100, 1) : 0; ?>
-                                    <div class="occ-bar-item">
-                                        <div class="occ-bar-top">
-                                            <span class="mono"><?= esc($to['train_number']) ?></span>
-                                            <span><?= $pct ?>% (<?= (int)$to['occ_seats'] ?>/<?= (int)$to['total_seats'] ?>)</span>
+                                <?php if (empty($trainOccupancy)): ?>
+                                    <div class="pop-row-sub">No active schedules available.</div>
+                                <?php else: ?>
+                                    <?php foreach (array_slice($trainOccupancy, 0, 4) as $to): ?>
+                                        <?php $pct = $to['total_seats'] > 0 ? min(100.0, max(0.0, round(($to['occ_seats'] / $to['total_seats']) * 100, 1))) : 0.0; ?>
+                                        <div class="occ-bar-item">
+                                            <div class="occ-bar-top">
+                                                <span class="mono"><?= esc($to['train_number']) ?></span>
+                                                <span><?= $pct ?>% (<?= (int)$to['occ_seats'] ?>/<?= (int)$to['total_seats'] ?>)</span>
+                                            </div>
+                                            <div class="occ-bar-track"><div class="occ-bar-fill" style="width:<?= $pct ?>%;"></div></div>
                                         </div>
-                                        <div class="occ-bar-track"><div class="occ-bar-fill" style="width:<?= $pct ?>%;"></div></div>
-                                    </div>
-                                <?php endforeach; ?>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>
@@ -1963,7 +2091,11 @@ try {
                                 <div class="panel-sub" style="margin-bottom:8px;">Daily confirmed revenue vs cancelled value</div>
                             </div>
                             <div style="display:flex;align-items:center;gap:8px;">
-                                <span class="panel-grip" title="Drag panel">⋮⋮</span>
+                                <div class="reorder-controls">
+                                    <button type="button" class="reorder-btn" data-move="-1" aria-label="Move Revenue Graph earlier">&larr;</button>
+                                    <button type="button" class="reorder-btn" data-move="1" aria-label="Move Revenue Graph later">&rarr;</button>
+                                </div>
+                                <span class="panel-grip" title="Drag panel" aria-hidden="true">⋮⋮</span>
                             </div>
                         </div>
 
@@ -1988,6 +2120,9 @@ try {
                                     $dayLabel = date('M d', strtotime($dRow['day']));
                                 ?>
                                     <g class="rev-bar-group"
+                                       tabindex="0"
+                                       role="button"
+                                       aria-label="<?= esc($dayLabel) ?>: Confirmed RM <?= number_format((float)$dRow['confirmed_rev'], 2) ?>, Cancelled RM <?= number_format((float)$dRow['cancelled_rev'], 2) ?>"
                                        data-day="<?= esc($dayLabel) ?>"
                                        data-conf="<?= number_format((float)$dRow['confirmed_rev'], 2) ?>"
                                        data-canc="<?= number_format((float)$dRow['cancelled_rev'], 2) ?>"
@@ -2012,7 +2147,13 @@ try {
                                 <div class="panel-title">Bookings &amp; Cancellations</div>
                                 <div class="panel-sub" style="margin-bottom:10px;"><?= number_format($totalBookings) ?> total reservations</div>
                             </div>
-                            <span class="panel-grip" title="Drag panel">⋮⋮</span>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <div class="reorder-controls">
+                                    <button type="button" class="reorder-btn" data-move="-1" aria-label="Move Bookings and Cancellations earlier">&larr;</button>
+                                    <button type="button" class="reorder-btn" data-move="1" aria-label="Move Bookings and Cancellations later">&rarr;</button>
+                                </div>
+                                <span class="panel-grip" title="Drag panel" aria-hidden="true">⋮⋮</span>
+                            </div>
                         </div>
 
                         <div class="segmented-bar" style="margin-bottom:12px;">
@@ -2042,9 +2183,15 @@ try {
                         <div class="panel-head-row">
                             <div>
                                 <div class="panel-title">Seat Occupancy Diagram</div>
-                                <div class="panel-sub" style="margin-bottom:8px;"><?= $activeTrains ?> active trains · <?= number_format($totalSeats) ?> seats</div>
+                                <div class="panel-sub" style="margin-bottom:8px;"><?= number_format($activeSchedulesCount) ?> active schedules · <?= number_format($totalSeats) ?> slots</div>
                             </div>
-                            <span class="panel-grip" title="Drag panel">⋮⋮</span>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <div class="reorder-controls">
+                                    <button type="button" class="reorder-btn" data-move="-1" aria-label="Move Seat Occupancy Diagram earlier">&larr;</button>
+                                    <button type="button" class="reorder-btn" data-move="1" aria-label="Move Seat Occupancy Diagram later">&rarr;</button>
+                                </div>
+                                <span class="panel-grip" title="Drag panel" aria-hidden="true">⋮⋮</span>
+                            </div>
                         </div>
 
                         <?php
@@ -2053,7 +2200,7 @@ try {
                         $offset = $circumference * (1 - ($seatOccupancy / 100));
                         ?>
                         <div style="display:flex;align-items:center;gap:14px;">
-                            <svg class="gauge-svg" viewBox="0 0 80 80" style="width:76px;height:76px;">
+                            <svg class="gauge-svg" viewBox="0 0 80 80" style="width:76px;height:76px;" aria-hidden="true">
                                 <circle class="gauge-bg" cx="40" cy="40" r="<?= $radius ?>" stroke-width="8" />
                                 <circle class="gauge-fill" cx="40" cy="40" r="<?= $radius ?>" stroke-width="8"
                                         stroke-dasharray="<?= round($circumference, 2) ?>"
@@ -2061,16 +2208,20 @@ try {
                             </svg>
                             <div style="flex:1;min-width:0;">
                                 <div class="occ-bars" style="margin-top:0;">
-                                    <?php foreach (array_slice($trainOccupancy, 0, 3) as $to): ?>
-                                        <?php $pct = $to['total_seats'] > 0 ? round(($to['occ_seats'] / $to['total_seats']) * 100, 1) : 0; ?>
-                                        <div class="occ-bar-item">
-                                            <div class="occ-bar-top">
-                                                <span class="mono"><?= esc($to['train_number']) ?></span>
-                                                <span><?= $pct ?>%</span>
+                                    <?php if (empty($trainOccupancy)): ?>
+                                        <div style="font-size:11.5px;color:var(--ink-muted);">No active schedules.</div>
+                                    <?php else: ?>
+                                        <?php foreach (array_slice($trainOccupancy, 0, 3) as $to): ?>
+                                            <?php $pct = $to['total_seats'] > 0 ? min(100.0, max(0.0, round(($to['occ_seats'] / $to['total_seats']) * 100, 1))) : 0.0; ?>
+                                            <div class="occ-bar-item">
+                                                <div class="occ-bar-top">
+                                                    <span class="mono"><?= esc($to['train_number']) ?></span>
+                                                    <span><?= $pct ?>%</span>
+                                                </div>
+                                                <div class="occ-bar-track"><div class="occ-bar-fill" style="width:<?= $pct ?>%;"></div></div>
                                             </div>
-                                            <div class="occ-bar-track"><div class="occ-bar-fill" style="width:<?= $pct ?>%;"></div></div>
-                                        </div>
-                                    <?php endforeach; ?>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </div>
@@ -2083,7 +2234,13 @@ try {
                 <div class="panel table-panel">
                     <div class="table-toolbar">
                         <div>
-                            <div class="panel-title" style="display:flex;align-items:center;gap:8px;">Recent Booking Activity <span class="panel-grip" title="Drag section">⋮⋮</span></div>
+                            <div class="panel-title" style="display:flex;align-items:center;gap:8px;">Recent Booking Activity
+                                <span class="reorder-controls">
+                                    <button type="button" class="reorder-btn" data-move="-1" aria-label="Move Recent Booking Activity up">&uarr;</button>
+                                    <button type="button" class="reorder-btn" data-move="1" aria-label="Move Recent Booking Activity down">&darr;</button>
+                                </span>
+                                <span class="panel-grip" title="Drag section" aria-hidden="true">⋮⋮</span>
+                            </div>
                             <div class="panel-sub" style="margin-bottom:0;">Filter by status or search passenger, reference, or train</div>
                         </div>
                         <div class="filter-controls">
@@ -2249,6 +2406,30 @@ try {
             });
         }
 
+        function persistOrder() {
+            const currentOrder = Array.from(container.querySelectorAll(`:scope > ${itemSelector}`))
+                .map(el => el.getAttribute(attrName));
+            localStorage.setItem(storageKey, JSON.stringify(currentOrder));
+        }
+
+        // Keyboard / touch-friendly button reordering
+        container.addEventListener('click', (e) => {
+            const btn = e.target.closest('.reorder-btn[data-move]');
+            if (!btn || !editMode) return;
+            const item = btn.closest(itemSelector);
+            if (!item || item.parentElement !== container) return;
+            const dir = parseInt(btn.getAttribute('data-move'), 10);
+            if (dir < 0 && item.previousElementSibling) {
+                container.insertBefore(item, item.previousElementSibling);
+                persistOrder();
+                btn.focus();
+            } else if (dir > 0 && item.nextElementSibling) {
+                container.insertBefore(item.nextElementSibling, item);
+                persistOrder();
+                btn.focus();
+            }
+        });
+
         let draggedEl = null;
 
         container.addEventListener('dragstart', (e) => {
@@ -2266,9 +2447,7 @@ try {
                 draggedEl = null;
             }
             container.querySelectorAll(itemSelector).forEach(el => el.classList.remove('drag-over'));
-            const currentOrder = Array.from(container.querySelectorAll(`:scope > ${itemSelector}`))
-                .map(el => el.getAttribute(attrName));
-            localStorage.setItem(storageKey, JSON.stringify(currentOrder));
+            persistOrder();
         });
 
         container.addEventListener('dragover', (e) => {
@@ -2298,8 +2477,12 @@ try {
         editMode = enabled;
         document.body.classList.toggle('edit-layout', enabled);
         toggleEditLayout.classList.toggle('active', enabled);
+        toggleEditLayout.setAttribute('aria-pressed', enabled ? 'true' : 'false');
         document.querySelectorAll('#sectionsStack > .dash-section, #kpiGrid > .panel, #analyticsGrid > .panel')
             .forEach(el => el.setAttribute('draggable', enabled ? 'true' : 'false'));
+        if (enabled) {
+            closeAllKpiPopovers();
+        }
     }
 
     toggleEditLayout.addEventListener('click', () => {
@@ -2424,29 +2607,75 @@ try {
         });
     });
 
-    // 6. Smart Edge-Clamping for KPI Hover Popovers + Revenue Graph Tooltips
-    document.querySelectorAll('.kpi-card').forEach(card => {
-        card.addEventListener('mouseenter', () => {
-            const pop = card.querySelector('.kpi-popover');
-            if (!pop) return;
-            pop.classList.remove('align-right');
-            const rect = card.getBoundingClientRect();
-            if (rect.left + 400 > window.innerWidth) {
-                pop.classList.add('align-right');
+    // 6. Smart Edge-Clamping & Accessible Click/Keyboard Popovers + Revenue Graph Tooltips
+    function clampPopover(card) {
+        const pop = card.querySelector('.kpi-popover');
+        if (!pop) return;
+        pop.classList.remove('align-right');
+        const rect = card.getBoundingClientRect();
+        if (rect.left + 400 > window.innerWidth) {
+            pop.classList.add('align-right');
+        }
+    }
+
+    function closeAllKpiPopovers(exceptCard = null) {
+        document.querySelectorAll('.kpi-card').forEach(c => {
+            if (c !== exceptCard) {
+                c.classList.remove('pop-open');
+                const btn = c.querySelector('.kpi-inspect-btn');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
             }
         });
+    }
+
+    document.querySelectorAll('.kpi-card').forEach(card => {
+        card.addEventListener('mouseenter', () => clampPopover(card));
+
+        const inspectBtn = card.querySelector('.kpi-inspect-btn');
+        if (inspectBtn) {
+            inspectBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (editMode) return;
+                const willOpen = !card.classList.contains('pop-open');
+                closeAllKpiPopovers(card);
+                card.classList.toggle('pop-open', willOpen);
+                inspectBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                if (willOpen) {
+                    clampPopover(card);
+                }
+            });
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.kpi-card')) {
+            closeAllKpiPopovers();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            const openCard = document.querySelector('.kpi-card.pop-open');
+            if (openCard) {
+                const btn = openCard.querySelector('.kpi-inspect-btn');
+                closeAllKpiPopovers();
+                if (btn) btn.focus();
+            }
+        }
     });
 
     const revHoverTip = document.getElementById('revHoverTip');
+    function updateRevTip(grp) {
+        if (!revHoverTip) return;
+        const d = grp.getAttribute('data-day');
+        const conf = grp.getAttribute('data-conf');
+        const canc = grp.getAttribute('data-canc');
+        const cnt = grp.getAttribute('data-cnt');
+        revHoverTip.textContent = `${d}: +RM ${conf} | -RM ${canc} (${cnt})`;
+    }
     document.querySelectorAll('.rev-bar-group').forEach(grp => {
-        grp.addEventListener('mouseenter', () => {
-            if (!revHoverTip) return;
-            const d = grp.getAttribute('data-day');
-            const conf = grp.getAttribute('data-conf');
-            const canc = grp.getAttribute('data-canc');
-            const cnt = grp.getAttribute('data-cnt');
-            revHoverTip.textContent = `${d}: +RM ${conf} | -RM ${canc} (${cnt})`;
-        });
+        grp.addEventListener('mouseenter', () => updateRevTip(grp));
+        grp.addEventListener('focus', () => updateRevTip(grp));
     });
 
     filterBookings();

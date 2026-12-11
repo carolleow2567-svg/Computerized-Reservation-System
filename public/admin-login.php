@@ -1,14 +1,16 @@
 <?php
 // public/admin-login.php - Admin Authentication Portal (M6)
-session_start();
+require_once __DIR__ . '/../app/helpers/auth.php';
+start_secure_session();
+
 $dbError = "";
 $pdo = null;
 try {
     require_once __DIR__ . '/../app/config/database.php';
 } catch (Throwable $e) {
-    $dbError = "Database is not initialized or app/config/database.php credentials do not match MySQL. Click 'Initialize Database' below.";
+    error_log('CRS M6 Admin Login DB Error: ' . $e->getMessage());
+    $dbError = "Database connection is currently unavailable. Contact your administrator.";
 }
-require_once __DIR__ . '/../app/helpers/auth.php';
 
 if (is_admin()) {
     header("Location: admin-dashboard.php");
@@ -21,30 +23,48 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
+// Rate-limiting state (per session)
+if (!isset($_SESSION['admin_login_attempts'])) {
+    $_SESSION['admin_login_attempts'] = ['count' => 0, 'first_at' => 0, 'lock_until' => 0];
+}
+
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $now = time();
+    $attempts = &$_SESSION['admin_login_attempts'];
+
+    // Reset sliding window after 10 minutes
+    if ($attempts['first_at'] > 0 && ($now - $attempts['first_at']) > 600 && $attempts['lock_until'] <= $now) {
+        $attempts = ['count' => 0, 'first_at' => 0, 'lock_until' => 0];
+    }
+
     if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
         $error = "Session validation failed. Please refresh and try again.";
+    } elseif ($attempts['lock_until'] > $now) {
+        $waitSec = $attempts['lock_until'] - $now;
+        $error = "Too many failed sign-in attempts. Please wait {$waitSec} seconds before trying again.";
     } else {
-        $emailOrUsername = trim($_POST['email'] ?? '');
+        $email = trim($_POST['email'] ?? '');
         $password = (string)($_POST['password'] ?? '');
 
-        if (empty($emailOrUsername) || $password === '') {
-            $error = "Please enter both email/username and password.";
+        if ($email === '' || $password === '') {
+            $error = "Please enter both email address and password.";
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = "Please enter a valid administrator email address.";
         } elseif (!$pdo instanceof PDO) {
-            $error = "Database connection unavailable. Click 'Initialize Database' below first.";
+            $error = "Database connection unavailable.";
         } else {
             try {
-                $stmt = $pdo->prepare("SELECT user_id, full_name, email, password, role FROM users WHERE email = :email OR full_name = :full_name OR (:short_admin = 'admin' AND email = 'admin@crs.com') LIMIT 1");
-                $stmt->execute([
-                    'email' => $emailOrUsername,
-                    'full_name' => $emailOrUsername,
-                    'short_admin' => strtolower($emailOrUsername)
-                ]);
+                // Strict email-only lookup (unique constraint)
+                $stmt = $pdo->prepare("SELECT user_id, full_name, email, password, role FROM users WHERE email = :email LIMIT 1");
+                $stmt->execute(['email' => $email]);
                 $user = $stmt->fetch();
 
                 if ($user && password_verify($password, $user['password'])) {
                     if ($user['role'] === 'admin') {
+                        // Reset throttling state, regenerate session ID, and rotate CSRF token
+                        $_SESSION['admin_login_attempts'] = ['count' => 0, 'first_at' => 0, 'lock_until' => 0];
                         session_regenerate_id(true);
+                        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
                         $_SESSION['user_id'] = $user['user_id'];
                         $_SESSION['full_name'] = $user['full_name'];
@@ -54,13 +74,28 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         header("Location: admin-dashboard.php");
                         exit();
                     } else {
-                        $error = "Access denied. This account is a passenger, not an administrator.";
+                        $error = "Access denied. Administrator clearance required.";
                     }
                 } else {
-                    $error = "Invalid email or password. Try clicking 'Initialize Database' below first.";
+                    if ($attempts['first_at'] === 0) {
+                        $attempts['first_at'] = $now;
+                    }
+                    $attempts['count']++;
+
+                    // Progressive delay on repeated failures (200ms - 800ms) + 60s lockout at 5 attempts
+                    if ($attempts['count'] >= 5) {
+                        $attempts['lock_until'] = $now + 60;
+                        $error = "Too many failed sign-in attempts. Locked for 60 seconds.";
+                    } else {
+                        if ($attempts['count'] >= 2) {
+                            usleep(min(800000, $attempts['count'] * 200000));
+                        }
+                        $error = "Invalid administrator email or password.";
+                    }
                 }
             } catch (PDOException $e) {
-                $error = "Database not ready yet. Click 'Initialize Database' below first.";
+                error_log('CRS M6 Admin Auth Query Error: ' . $e->getMessage());
+                $error = "Unable to verify credentials right now. Please try again later.";
             }
         }
     }
@@ -936,8 +971,8 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             <input type="hidden" name="csrf_token" value="<?= esc($_SESSION['csrf_token']) ?>">
 
             <div class="field">
-                <label for="email">Email or Full Name</label>
-                <input id="email" type="text" name="email" placeholder="admin@crs.com" required autofocus>
+                <label for="email">Administrator Email</label>
+                <input id="email" type="email" name="email" placeholder="admin@crs.local" required autofocus>
             </div>
 
             <div class="field">
@@ -948,13 +983,7 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             <button type="submit" class="btn-submit">Sign In</button>
         </form>
 
-        <div class="demo-creds" style="align-items:center;">
-            <span>Demo: <strong>admin@crs.com</strong> / <strong>admin123</strong></span>
-            <button type="button" id="fillDemoBtn" style="background:none;border:none;color:var(--accent);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;">Fill</button>
-        </div>
-
-        <div class="card-footer">
-            <a href="setup_crs_database.php">Initialize Database</a>
+        <div class="card-footer" style="justify-content:center;">
             <button type="button" id="replayIntroBtn">Replay Icon Morph</button>
         </div>
     </div>
@@ -1044,14 +1073,6 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
 
     replayAvatarBtn.addEventListener('click', playMorph);
     replayIntroBtn.addEventListener('click', playMorph);
-
-    const fillDemoBtn = document.getElementById('fillDemoBtn');
-    if (fillDemoBtn) {
-        fillDemoBtn.addEventListener('click', () => {
-            document.getElementById('email').value = 'admin@crs.com';
-            document.getElementById('password').value = 'admin123';
-        });
-    }
 
     // 3. Small Dynamic Cursor-Following Background User Icon (Login Only)
     const spotlight = document.getElementById('cursorSpotlight');
