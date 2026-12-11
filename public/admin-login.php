@@ -1,14 +1,16 @@
 <?php
 // public/admin-login.php - Admin Authentication Portal (M6)
-session_start();
+require_once __DIR__ . '/../app/helpers/auth.php';
+start_secure_session();
+
 $dbError = "";
 $pdo = null;
 try {
     require_once __DIR__ . '/../app/config/database.php';
 } catch (Throwable $e) {
-    $dbError = "Database is not initialized or app/config/database.php credentials do not match MySQL. Click 'Initialize Database' below.";
+    error_log('CRS M6 Admin Login DB Error: ' . $e->getMessage());
+    $dbError = "Database connection is currently unavailable. Contact your administrator.";
 }
-require_once __DIR__ . '/../app/helpers/auth.php';
 
 if (is_admin()) {
     header("Location: admin-dashboard.php");
@@ -21,62 +23,89 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
+// Rate-limiting state (per session)
+if (!isset($_SESSION['admin_login_attempts'])) {
+    $_SESSION['admin_login_attempts'] = ['count' => 0, 'first_at' => 0, 'lock_until' => 0];
+}
+
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    $now = time();
+    $attempts = &$_SESSION['admin_login_attempts'];
+
+    // Reset sliding window after 10 minutes
+    if ($attempts['first_at'] > 0 && ($now - $attempts['first_at']) > 600 && $attempts['lock_until'] <= $now) {
+        $attempts = ['count' => 0, 'first_at' => 0, 'lock_until' => 0];
+    }
+
     if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
         $error = "Session validation failed. Please refresh and try again.";
+    } elseif ($attempts['lock_until'] > $now) {
+        $waitSec = $attempts['lock_until'] - $now;
+        $error = "Too many failed sign-in attempts. Please wait {$waitSec} seconds before trying again.";
     } else {
-        $emailOrUsername = trim($_POST['email'] ?? '');
+        $email = trim($_POST['email'] ?? '');
         $password = (string)($_POST['password'] ?? '');
 
-        $lockedUntil = (int)($_SESSION['admin_login_locked_until'] ?? 0);
-
-        if ($lockedUntil > time()) {
-            $error = "Too many failed attempts. Please wait " . ($lockedUntil - time()) . " seconds.";
-        } elseif (empty($emailOrUsername) || $password === '') {
-            $error = "Please enter both email/username and password.";
+        if ($email === '' || $password === '') {
+            $error = "Please enter both email address and password.";
+        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $error = "Please enter a valid administrator email address.";
         } elseif (!$pdo instanceof PDO) {
-            $error = "Database connection unavailable. Click 'Initialize Database' below first.";
+            $error = "Database connection unavailable.";
         } else {
             try {
-                $stmt = $pdo->prepare("SELECT user_id, full_name, email, password, role FROM users WHERE role = 'admin' AND (email = :email OR full_name = :full_name OR (:short_admin = 'admin' AND email = 'admin@crs.com')) LIMIT 1");
-                $stmt->execute([
-                    'email' => $emailOrUsername,
-                    'full_name' => $emailOrUsername,
-                    'short_admin' => strtolower($emailOrUsername)
-                ]);
+                // Strict email-only lookup (unique constraint)
+                $stmt = $pdo->prepare("SELECT user_id, full_name, email, password, role FROM users WHERE email = :email LIMIT 1");
+                $stmt->execute(['email' => $email]);
                 $user = $stmt->fetch();
 
                 if ($user && password_verify($password, $user['password'])) {
                     if ($user['role'] === 'admin') {
+                        // Reset throttling state, regenerate session ID, and rotate CSRF token
+                        $_SESSION['admin_login_attempts'] = ['count' => 0, 'first_at' => 0, 'lock_until' => 0];
+                        unset($_SESSION['admin_login_locked_until']);
                         session_regenerate_id(true);
+                        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
                         $_SESSION['user_id'] = $user['user_id'];
                         $_SESSION['full_name'] = $user['full_name'];
                         $_SESSION['email'] = $user['email'];
                         $_SESSION['role'] = $user['role'];
-                        unset($_SESSION['admin_login_attempts'], $_SESSION['admin_login_locked_until']);
 
                         header("Location: admin-dashboard.php");
                         exit();
                     } else {
-                        $error = "Access denied. This account is a passenger, not an administrator.";
+                        $error = "Access denied. Administrator clearance required.";
                     }
                 } else {
-                    $_SESSION['admin_login_attempts'] = (int)($_SESSION['admin_login_attempts'] ?? 0) + 1;
-                    if ($_SESSION['admin_login_attempts'] >= 5) {
-                        $_SESSION['admin_login_attempts'] = 0;
-                        $_SESSION['admin_login_locked_until'] = time() + 60;
+                    if ($attempts['first_at'] === 0) {
+                        $attempts['first_at'] = $now;
                     }
-                    $error = "Invalid email or password. Try clicking 'Initialize Database' below first.";
+                    $attempts['count']++;
+
+                    // Progressive delay on repeated failures (200ms - 800ms) + 60s lockout at 5 attempts
+                    if ($attempts['count'] >= 5) {
+                        $attempts['lock_until'] = $now + 60;
+                        $error = "Too many failed sign-in attempts. Locked for 60 seconds.";
+                    } else {
+                        if ($attempts['count'] >= 2) {
+                            usleep(min(800000, $attempts['count'] * 200000));
+                        }
+                        $error = "Invalid administrator email or password.";
+                    }
                 }
             } catch (PDOException $e) {
-                $error = "Database not ready yet. Click 'Initialize Database' below first.";
+                error_log('CRS M6 Admin Auth Query Error: ' . $e->getMessage());
+                $error = "Unable to verify credentials right now. Please try again later.";
             }
         }
     }
 }
 
 $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out']);
+if ($error === '' && ($_GET['error'] ?? '') === 'unauthorized') {
+    $error = "Administrator sign-in is required to access that page.";
+}
 ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
@@ -88,6 +117,7 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
         (function () {
             let saved = localStorage.getItem('crs_m6_theme') || 'light';
             if (saved === 'light-dark') saved = 'snowy';
+            if (saved === 'cream') saved = 'lofi';
             document.documentElement.setAttribute('data-theme', saved);
             if (localStorage.getItem('crs_m6_bg_off') === '1') {
                 document.documentElement.classList.add('bg-disabled');
@@ -130,36 +160,68 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             --info-border: #a7f3d0;
         }
 
-        /* Theme 2: Cream (#FDFBD4) */
-        [data-theme="cream"] {
-            --bg: #FDFBD4;
-            --surface: #FFFDF0;
-            --surface-alt: #F6F2C2;
-            --ink: #2C2214;
-            --ink-soft: #5E4E37;
-            --ink-muted: #8C7B62;
-            --border: #E0D8A6;
-            --grid-dot: #D5CC92;
-            --accent: #B45309;
-            --accent-hover: #92400E;
-            --accent-soft: #FEF3C7;
-            --btn-bg: #2C2214;
-            --btn-ink: #FFFDF0;
-            --icon-fill: #2C2214;
-            --cursor-fill: rgba(44, 34, 20, 0.08);
-            --cursor-stroke: rgba(180, 83, 9, 0.32);
-            --ring-border: rgba(44, 34, 20, 0.14);
-            --spotlight: rgba(180, 83, 9, 0.09);
-            --shadow: 0 20px 40px -20px rgba(44, 34, 20, 0.16), 0 1px 3px rgba(44, 34, 20, 0.06);
-            --danger-bg: #fef2f2;
-            --danger-ink: #991b1b;
-            --danger-border: #fecaca;
-            --warn-bg: #fef3c7;
-            --warn-ink: #92400e;
-            --warn-border: #fcd34d;
-            --info-bg: #fef3c7;
-            --info-ink: #92400e;
-            --info-border: #fde68a;
+        /* Theme 2: Chill Lofi (Replaces Cream, Blurred Lofi Studio GIF) */
+        [data-theme="lofi"] {
+            --bg: #1b120e;
+            --surface: rgba(34, 22, 17, 0.80);
+            --surface-alt: rgba(52, 33, 25, 0.86);
+            --ink: #fef3e2;
+            --ink-soft: #e0bfa4;
+            --ink-muted: #b08a6f;
+            --border: rgba(245, 169, 108, 0.24);
+            --grid-dot: transparent;
+            --accent: #fb923c;
+            --accent-hover: #ea580c;
+            --accent-soft: rgba(251, 146, 60, 0.18);
+            --btn-bg: #fb923c;
+            --btn-ink: #1b120e;
+            --icon-fill: #fef3e2;
+            --cursor-fill: rgba(254, 243, 226, 0.10);
+            --cursor-stroke: rgba(251, 146, 60, 0.45);
+            --ring-border: rgba(254, 243, 226, 0.22);
+            --spotlight: rgba(251, 146, 60, 0.14);
+            --shadow: 0 24px 52px -16px rgba(10, 5, 3, 0.78);
+            --danger-bg: rgba(244, 63, 94, 0.18);
+            --danger-ink: #fda4af;
+            --danger-border: rgba(244, 63, 94, 0.35);
+            --warn-bg: rgba(251, 191, 36, 0.18);
+            --warn-ink: #fde68a;
+            --warn-border: rgba(251, 191, 36, 0.35);
+            --info-bg: rgba(251, 146, 60, 0.18);
+            --info-ink: #fed7aa;
+            --info-border: rgba(251, 146, 60, 0.35);
+        }
+
+        /* Theme 5: Cyberpunk (Blurred Synthwave Grid GIF) */
+        [data-theme="cyberpunk"] {
+            --bg: #090414;
+            --surface: rgba(18, 10, 36, 0.80);
+            --surface-alt: rgba(31, 16, 58, 0.86);
+            --ink: #f8f5ff;
+            --ink-soft: #d4b8ff;
+            --ink-muted: #9b7fd1;
+            --border: rgba(255, 42, 133, 0.32);
+            --grid-dot: transparent;
+            --accent: #22d3ee;
+            --accent-hover: #06b6d4;
+            --accent-soft: rgba(34, 211, 238, 0.18);
+            --btn-bg: #ff2a85;
+            --btn-ink: #ffffff;
+            --icon-fill: #22d3ee;
+            --cursor-fill: rgba(34, 211, 238, 0.10);
+            --cursor-stroke: rgba(255, 42, 133, 0.50);
+            --ring-border: rgba(34, 211, 238, 0.28);
+            --spotlight: rgba(255, 42, 133, 0.15);
+            --shadow: 0 24px 52px -16px rgba(9, 4, 20, 0.88);
+            --danger-bg: rgba(255, 42, 133, 0.18);
+            --danger-ink: #ff8ec2;
+            --danger-border: rgba(255, 42, 133, 0.38);
+            --warn-bg: rgba(250, 204, 21, 0.16);
+            --warn-ink: #fde047;
+            --warn-border: rgba(250, 204, 21, 0.35);
+            --info-bg: rgba(34, 211, 238, 0.16);
+            --info-ink: #67e8f9;
+            --info-border: rgba(34, 211, 238, 0.35);
         }
 
         /* Theme 3: Dark Snowy (Blurred Animated GIF Background) */
@@ -290,8 +352,10 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             opacity: 1;
         }
 
-        /* Blurred Hypnotic White & Festive Black Backgrounds */
+        /* Blurred Hypnotic White, Chill Lofi, Cyberpunk & Festive Black Backgrounds */
         .hypnotic-bg,
+        .lofi-bg,
+        .cyberpunk-bg,
         .festive-bg {
             position: fixed;
             inset: 0;
@@ -318,6 +382,38 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             background: rgba(240, 240, 243, 0.48);
         }
 
+        .lofi-bg::before {
+            content: "";
+            position: absolute;
+            inset: -24px;
+            background: url('assets/images/Chill%20lofi%20Background.gif') center center / cover no-repeat, url('../Chill%20lofi%20Background.gif') center center / cover no-repeat;
+            filter: blur(5px);
+            transform: scale(1.05);
+        }
+
+        .lofi-bg::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(24, 14, 10, 0.45) 0%, rgba(28, 16, 12, 0.35) 50%, rgba(18, 10, 8, 0.58) 100%);
+        }
+
+        .cyberpunk-bg::before {
+            content: "";
+            position: absolute;
+            inset: -24px;
+            background: url('assets/images/cyberpunk%20background.gif') center center / cover no-repeat, url('../cyberpunk%20background.gif') center center / cover no-repeat;
+            filter: blur(4px);
+            transform: scale(1.05);
+        }
+
+        .cyberpunk-bg::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(11, 4, 24, 0.44) 0%, rgba(16, 6, 34, 0.30) 50%, rgba(8, 3, 18, 0.56) 100%);
+        }
+
         .festive-bg::before {
             content: "";
             position: absolute;
@@ -334,16 +430,17 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             background: rgba(3, 5, 8, 0.25);
         }
 
-        [data-theme="light"] .hypnotic-bg {
-            opacity: 1;
-        }
-
+        [data-theme="light"] .hypnotic-bg,
+        [data-theme="lofi"] .lofi-bg,
+        [data-theme="cyberpunk"] .cyberpunk-bg,
         [data-theme="midnight"] .festive-bg {
             opacity: 1;
         }
 
         [data-theme="light"] .bg-grid,
+        [data-theme="lofi"] .bg-grid,
         [data-theme="snowy"] .bg-grid,
+        [data-theme="cyberpunk"] .bg-grid,
         [data-theme="midnight"] .bg-grid {
             opacity: 0;
         }
@@ -351,9 +448,15 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
         [data-theme="light"] .card,
         [data-theme="light"] .dock-handle,
         [data-theme="light"] .dock-body,
+        [data-theme="lofi"] .card,
+        [data-theme="lofi"] .dock-handle,
+        [data-theme="lofi"] .dock-body,
         [data-theme="snowy"] .card,
         [data-theme="snowy"] .dock-handle,
         [data-theme="snowy"] .dock-body,
+        [data-theme="cyberpunk"] .card,
+        [data-theme="cyberpunk"] .dock-handle,
+        [data-theme="cyberpunk"] .dock-body,
         [data-theme="midnight"] .card,
         [data-theme="midnight"] .dock-handle,
         [data-theme="midnight"] .dock-body {
@@ -363,7 +466,9 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
 
         /* Background Off Mode */
         html.bg-disabled .hypnotic-bg,
+        html.bg-disabled .lofi-bg,
         html.bg-disabled .snowy-bg,
+        html.bg-disabled .cyberpunk-bg,
         html.bg-disabled .festive-bg,
         html.bg-disabled .bg-grid,
         html.bg-disabled .cursor-spotlight,
@@ -837,7 +942,9 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
 
 <div class="bg-grid"></div>
 <div class="hypnotic-bg" aria-hidden="true"></div>
+<div class="lofi-bg" aria-hidden="true"></div>
 <div class="snowy-bg" aria-hidden="true"></div>
+<div class="cyberpunk-bg" aria-hidden="true"></div>
 <div class="festive-bg" aria-hidden="true"></div>
 <div class="cursor-spotlight" id="cursorSpotlight"></div>
 
@@ -870,13 +977,17 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
                 Hypnotic White
             </button>
-            <button type="button" class="theme-btn" data-set-theme="cream">
+            <button type="button" class="theme-btn" data-set-theme="lofi">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
-                Cream
+                Chill Lofi
             </button>
             <button type="button" class="theme-btn" data-set-theme="snowy">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/></svg>
                 Dark Snowy
+            </button>
+            <button type="button" class="theme-btn" data-set-theme="cyberpunk">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Cyberpunk
             </button>
             <button type="button" class="theme-btn" data-set-theme="midnight">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -946,8 +1057,8 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             <input type="hidden" name="csrf_token" value="<?= esc($_SESSION['csrf_token']) ?>">
 
             <div class="field">
-                <label for="email">Email or Full Name</label>
-                <input id="email" type="text" name="email" placeholder="admin@crs.com" required autofocus>
+                <label for="email">Administrator Email</label>
+                <input id="email" type="email" name="email" placeholder="admin@crs.local" required autofocus>
             </div>
 
             <div class="field">
@@ -958,13 +1069,7 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
             <button type="submit" class="btn-submit">Sign In</button>
         </form>
 
-        <div class="demo-creds" style="align-items:center;">
-            <span>Demo: <strong>admin@crs.com</strong> / <strong>admin123</strong></span>
-            <button type="button" id="fillDemoBtn" style="background:none;border:none;color:var(--accent);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;">Fill</button>
-        </div>
-
-        <div class="card-footer">
-            <a href="setup_crs_database.php">Initialize Database</a>
+        <div class="card-footer" style="justify-content:center;">
             <button type="button" id="replayIntroBtn">Replay Icon Morph</button>
         </div>
     </div>
@@ -989,6 +1094,7 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
 
     function applyTheme(theme) {
         if (theme === 'light-dark') theme = 'snowy';
+        if (theme === 'cream') theme = 'lofi';
         document.documentElement.setAttribute('data-theme', theme);
         localStorage.setItem('crs_m6_theme', theme);
         themeBtns.forEach(btn => {
@@ -1054,14 +1160,6 @@ $skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out'
 
     replayAvatarBtn.addEventListener('click', playMorph);
     replayIntroBtn.addEventListener('click', playMorph);
-
-    const fillDemoBtn = document.getElementById('fillDemoBtn');
-    if (fillDemoBtn) {
-        fillDemoBtn.addEventListener('click', () => {
-            document.getElementById('email').value = 'admin@crs.com';
-            document.getElementById('password').value = 'admin123';
-        });
-    }
 
     // 3. Small Dynamic Cursor-Following Background User Icon (Login Only)
     const spotlight = document.getElementById('cursorSpotlight');

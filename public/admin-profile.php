@@ -1,10 +1,9 @@
 <?php
 // public/admin-profile.php - Admin Profile & Identity Customizer (M6)
-session_start();
 require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/helpers/auth.php';
 
-// Strict Role-Based Access Control: Admin only
+// Strict Role-Based Access Control + Hardened Session
 require_admin();
 
 if (empty($_SESSION['csrf_token'])) {
@@ -22,69 +21,85 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $action = $_POST['action'] ?? '';
 
-        if ($action === 'update_profile') {
-            $fullName = trim($_POST['full_name'] ?? '');
-            $email    = trim($_POST['email'] ?? '');
-            $phone    = trim($_POST['phone_number'] ?? '');
+        try {
+            if ($action === 'update_profile') {
+                $fullName = trim($_POST['full_name'] ?? '');
+                $email    = trim($_POST['email'] ?? '');
+                $phone    = trim($_POST['phone_number'] ?? '');
 
-            if ($fullName === '' || $email === '') {
-                $errorMsg = 'Full name and email address are required.';
-            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $errorMsg = 'Please enter a valid email address.';
-            } else {
-                // Ensure email isn't taken by another user
-                $dupStmt = $pdo->prepare("SELECT user_id FROM users WHERE email = :email AND user_id != :uid LIMIT 1");
-                $dupStmt->execute(['email' => $email, 'uid' => $adminId]);
-                if ($dupStmt->fetch()) {
-                    $errorMsg = 'That email address is already associated with another account.';
+                if ($fullName === '' || $email === '') {
+                    $errorMsg = 'Full name and email address are required.';
+                } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    $errorMsg = 'Please enter a valid email address.';
                 } else {
-                    $updStmt = $pdo->prepare("UPDATE users SET full_name = :full_name, email = :email, phone_number = :phone WHERE user_id = :uid AND role = 'admin'");
-                    $updStmt->execute([
-                        'full_name' => $fullName,
-                        'email'     => $email,
-                        'phone'     => $phone,
-                        'uid'       => $adminId
-                    ]);
+                    $dupStmt = $pdo->prepare("SELECT user_id FROM users WHERE email = :email AND user_id != :uid LIMIT 1");
+                    $dupStmt->execute(['email' => $email, 'uid' => $adminId]);
+                    if ($dupStmt->fetch()) {
+                        $errorMsg = 'That email address is already associated with another account.';
+                    } else {
+                        $updStmt = $pdo->prepare("UPDATE users SET full_name = :full_name, email = :email, phone_number = :phone WHERE user_id = :uid AND role = 'admin'");
+                        $updStmt->execute([
+                            'full_name' => $fullName,
+                            'email'     => $email,
+                            'phone'     => $phone,
+                            'uid'       => $adminId
+                        ]);
 
-                    $_SESSION['full_name'] = $fullName;
-                    $_SESSION['email']     = $email;
-                    $successMsg = 'Administrator account details updated in the database.';
+                        $_SESSION['full_name'] = $fullName;
+                        $_SESSION['email']     = $email;
+                        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+                        $successMsg = 'Administrator account details updated in the database.';
+                    }
+                }
+            } elseif ($action === 'change_password') {
+                $currentPwd = (string)($_POST['current_password'] ?? '');
+                $newPwd     = (string)($_POST['new_password'] ?? '');
+                $confirmPwd = (string)($_POST['confirm_password'] ?? '');
+
+                $hasUpper   = (bool)preg_match('/[A-Z]/', $newPwd);
+                $hasLower   = (bool)preg_match('/[a-z]/', $newPwd);
+                $hasDigit   = (bool)preg_match('/[0-9]/', $newPwd);
+                $hasSpecial = (bool)preg_match('/[^A-Za-z0-9]/', $newPwd);
+
+                if ($currentPwd === '' || $newPwd === '' || $confirmPwd === '') {
+                    $errorMsg = 'All password fields are required.';
+                } elseif (strlen($newPwd) < 12 || !$hasUpper || !$hasLower || !$hasDigit || !$hasSpecial) {
+                    $errorMsg = 'New password must be at least 12 characters and include uppercase, lowercase, a number, and a special character.';
+                } elseif ($newPwd !== $confirmPwd) {
+                    $errorMsg = 'New password and confirmation do not match.';
+                } else {
+                    $pwdStmt = $pdo->prepare("SELECT password FROM users WHERE user_id = :uid AND role = 'admin' LIMIT 1");
+                    $pwdStmt->execute(['uid' => $adminId]);
+                    $row = $pwdStmt->fetch();
+
+                    if (!$row || !password_verify($currentPwd, $row['password'])) {
+                        $errorMsg = 'Current password is incorrect.';
+                    } else {
+                        $newHash = password_hash($newPwd, PASSWORD_DEFAULT);
+                        $updPwd = $pdo->prepare("UPDATE users SET password = :hash WHERE user_id = :uid AND role = 'admin'");
+                        $updPwd->execute(['hash' => $newHash, 'uid' => $adminId]);
+                        session_regenerate_id(true);
+                        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+                        $successMsg = 'Administrator password updated securely.';
+                    }
                 }
             }
-        } elseif ($action === 'change_password') {
-            $currentPwd = $_POST['current_password'] ?? '';
-            $newPwd     = $_POST['new_password'] ?? '';
-            $confirmPwd = $_POST['confirm_password'] ?? '';
-
-            if ($currentPwd === '' || $newPwd === '' || $confirmPwd === '') {
-                $errorMsg = 'All password fields are required.';
-            } elseif (strlen($newPwd) < 8) {
-                $errorMsg = 'New password must be at least 8 characters long.';
-            } elseif ($newPwd !== $confirmPwd) {
-                $errorMsg = 'New password and confirmation do not match.';
-            } else {
-                $pwdStmt = $pdo->prepare("SELECT password FROM users WHERE user_id = :uid AND role = 'admin' LIMIT 1");
-                $pwdStmt->execute(['uid' => $adminId]);
-                $row = $pwdStmt->fetch();
-
-                if (!$row || !password_verify($currentPwd, $row['password'])) {
-                    $errorMsg = 'Current password is incorrect.';
-                } else {
-                    $newHash = password_hash($newPwd, PASSWORD_DEFAULT);
-                    $updPwd = $pdo->prepare("UPDATE users SET password = :hash WHERE user_id = :uid AND role = 'admin'");
-                    $updPwd->execute(['hash' => $newHash, 'uid' => $adminId]);
-                    session_regenerate_id(true);
-                    $successMsg = 'Administrator password updated securely with BCRYPT/password_hash().';
-                }
-            }
+        } catch (PDOException $e) {
+            error_log('CRS M6 Profile Update Error: ' . $e->getMessage());
+            $errorMsg = 'Unable to update your profile right now. Please try again later.';
         }
     }
 }
 
 // Fetch latest Admin record from DB
-$stmt = $pdo->prepare("SELECT user_id, full_name, email, phone_number, role, created_at FROM users WHERE user_id = :uid AND role = 'admin' LIMIT 1");
-$stmt->execute(['uid' => $adminId]);
-$adminUser = $stmt->fetch();
+try {
+    $stmt = $pdo->prepare("SELECT user_id, full_name, email, phone_number, role, created_at FROM users WHERE user_id = :uid AND role = 'admin' LIMIT 1");
+    $stmt->execute(['uid' => $adminId]);
+    $adminUser = $stmt->fetch();
+} catch (PDOException $e) {
+    error_log('CRS M6 Profile Load Error: ' . $e->getMessage());
+    die('Unable to load administrator profile right now.');
+}
 
 if (!$adminUser) {
     session_destroy();
@@ -113,6 +128,7 @@ if ($initials === '') {
         (function () {
             let saved = localStorage.getItem('crs_m6_theme') || 'light';
             if (saved === 'light-dark') saved = 'snowy';
+            if (saved === 'cream') saved = 'lofi';
             document.documentElement.setAttribute('data-theme', saved);
             if (localStorage.getItem('crs_m6_bg_off') === '1') {
                 document.documentElement.classList.add('bg-disabled');
@@ -148,28 +164,52 @@ if ($initials === '') {
             --sidebar-w: 248px;
         }
 
-        /* Theme 2: Cream */
-        [data-theme="cream"] {
-            --bg: #FDFBD4;
-            --surface: #FFFDF0;
-            --surface-alt: #F6F2C2;
-            --ink: #2C2214;
-            --ink-soft: #5E4E37;
-            --ink-muted: #8C7B62;
-            --border: #E0D8A6;
-            --grid-dot: #D5CC92;
-            --accent: #B45309;
-            --accent-hover: #92400E;
-            --accent-soft: #FEF3C7;
-            --accent-text: #92400E;
-            --danger: #B91C1C;
-            --danger-soft: #FEE2E2;
-            --danger-text: #991B1B;
-            --warn: #D97706;
-            --warn-soft: #FEF3C7;
-            --warn-text: #92400E;
-            --brand-bg: #2C2214;
-            --brand-ink: #FFFDF0;
+        /* Theme 2: Chill Lofi */
+        [data-theme="lofi"] {
+            --bg: #1b120e;
+            --surface: rgba(34, 22, 17, 0.80);
+            --surface-alt: rgba(52, 33, 25, 0.86);
+            --ink: #fef3e2;
+            --ink-soft: #e0bfa4;
+            --ink-muted: #b08a6f;
+            --border: rgba(245, 169, 108, 0.24);
+            --grid-dot: transparent;
+            --accent: #fb923c;
+            --accent-hover: #ea580c;
+            --accent-soft: rgba(251, 146, 60, 0.18);
+            --accent-text: #fdba74;
+            --danger: #f43f5e;
+            --danger-soft: rgba(244, 63, 94, 0.18);
+            --danger-text: #fda4af;
+            --warn: #fbbf24;
+            --warn-soft: rgba(251, 191, 36, 0.18);
+            --warn-text: #fde68a;
+            --brand-bg: #fb923c;
+            --brand-ink: #1b120e;
+        }
+
+        /* Theme 5: Cyberpunk */
+        [data-theme="cyberpunk"] {
+            --bg: #090414;
+            --surface: rgba(18, 10, 36, 0.80);
+            --surface-alt: rgba(31, 16, 58, 0.86);
+            --ink: #f8f5ff;
+            --ink-soft: #d4b8ff;
+            --ink-muted: #9b7fd1;
+            --border: rgba(255, 42, 133, 0.30);
+            --grid-dot: transparent;
+            --accent: #22d3ee;
+            --accent-hover: #06b6d4;
+            --accent-soft: rgba(34, 211, 238, 0.16);
+            --accent-text: #67e8f9;
+            --danger: #ff2a85;
+            --danger-soft: rgba(255, 42, 133, 0.18);
+            --danger-text: #ff8ec2;
+            --warn: #facc15;
+            --warn-soft: rgba(250, 204, 21, 0.16);
+            --warn-text: #fde047;
+            --brand-bg: #ff2a85;
+            --brand-ink: #ffffff;
         }
 
         /* Theme 3: Dark Snowy */
@@ -241,7 +281,7 @@ if ($initials === '') {
         }
 
         /* Background Layers */
-        .bg-grid, .hypnotic-bg, .snowy-bg, .festive-bg {
+        .bg-grid, .hypnotic-bg, .lofi-bg, .snowy-bg, .cyberpunk-bg, .festive-bg {
             position: fixed;
             inset: 0;
             z-index: 0;
@@ -255,7 +295,7 @@ if ($initials === '') {
             background-size: 24px 24px;
         }
 
-        .hypnotic-bg, .snowy-bg, .festive-bg { opacity: 0; }
+        .hypnotic-bg, .lofi-bg, .snowy-bg, .cyberpunk-bg, .festive-bg { opacity: 0; }
 
         .hypnotic-bg::before {
             content: "";
@@ -266,6 +306,19 @@ if ($initials === '') {
             transform: scale(1.05);
         }
         .hypnotic-bg::after { content: ""; position: absolute; inset: 0; background: rgba(240, 240, 243, 0.50); }
+
+        .lofi-bg::before {
+            content: "";
+            position: absolute;
+            inset: -24px;
+            background: url('assets/images/Chill%20lofi%20Background.gif') center center / cover no-repeat, url('../Chill%20lofi%20Background.gif') center center / cover no-repeat;
+            filter: blur(5px);
+            transform: scale(1.05);
+        }
+        .lofi-bg::after {
+            content: ""; position: absolute; inset: 0;
+            background: linear-gradient(180deg, rgba(24, 14, 10, 0.48) 0%, rgba(28, 16, 12, 0.36) 50%, rgba(18, 10, 8, 0.60) 100%);
+        }
 
         .snowy-bg::before {
             content: "";
@@ -280,6 +333,19 @@ if ($initials === '') {
             background: linear-gradient(180deg, rgba(8, 13, 22, 0.50) 0%, rgba(8, 13, 22, 0.40) 50%, rgba(8, 13, 22, 0.62) 100%);
         }
 
+        .cyberpunk-bg::before {
+            content: "";
+            position: absolute;
+            inset: -24px;
+            background: url('assets/images/cyberpunk%20background.gif') center center / cover no-repeat, url('../cyberpunk%20background.gif') center center / cover no-repeat;
+            filter: blur(4px);
+            transform: scale(1.05);
+        }
+        .cyberpunk-bg::after {
+            content: ""; position: absolute; inset: 0;
+            background: linear-gradient(180deg, rgba(11, 4, 24, 0.46) 0%, rgba(16, 6, 34, 0.32) 50%, rgba(8, 3, 18, 0.58) 100%);
+        }
+
         .festive-bg::before {
             content: "";
             position: absolute;
@@ -291,21 +357,33 @@ if ($initials === '') {
         .festive-bg::after { content: ""; position: absolute; inset: 0; background: rgba(3, 5, 8, 0.30); }
 
         [data-theme="light"] .hypnotic-bg,
+        [data-theme="lofi"] .lofi-bg,
         [data-theme="snowy"] .snowy-bg,
+        [data-theme="cyberpunk"] .cyberpunk-bg,
         [data-theme="midnight"] .festive-bg { opacity: 1; }
 
         [data-theme="light"] .bg-grid,
+        [data-theme="lofi"] .bg-grid,
         [data-theme="snowy"] .bg-grid,
+        [data-theme="cyberpunk"] .bg-grid,
         [data-theme="midnight"] .bg-grid { opacity: 0; }
 
         [data-theme="light"] .panel,
         [data-theme="light"] .sidebar,
         [data-theme="light"] .dock-handle,
         [data-theme="light"] .dock-body,
+        [data-theme="lofi"] .panel,
+        [data-theme="lofi"] .sidebar,
+        [data-theme="lofi"] .dock-handle,
+        [data-theme="lofi"] .dock-body,
         [data-theme="snowy"] .panel,
         [data-theme="snowy"] .sidebar,
         [data-theme="snowy"] .dock-handle,
         [data-theme="snowy"] .dock-body,
+        [data-theme="cyberpunk"] .panel,
+        [data-theme="cyberpunk"] .sidebar,
+        [data-theme="cyberpunk"] .dock-handle,
+        [data-theme="cyberpunk"] .dock-body,
         [data-theme="midnight"] .panel,
         [data-theme="midnight"] .sidebar,
         [data-theme="midnight"] .dock-handle,
@@ -315,7 +393,9 @@ if ($initials === '') {
         }
 
         html.bg-disabled .hypnotic-bg,
+        html.bg-disabled .lofi-bg,
         html.bg-disabled .snowy-bg,
+        html.bg-disabled .cyberpunk-bg,
         html.bg-disabled .festive-bg,
         html.bg-disabled .bg-grid { display: none !important; }
 
@@ -853,7 +933,9 @@ if ($initials === '') {
 
 <div class="bg-grid"></div>
 <div class="hypnotic-bg" aria-hidden="true"></div>
+<div class="lofi-bg" aria-hidden="true"></div>
 <div class="snowy-bg" aria-hidden="true"></div>
+<div class="cyberpunk-bg" aria-hidden="true"></div>
 <div class="festive-bg" aria-hidden="true"></div>
 
 <!-- Stationary Side-Dock Handle + Seamless Drawer -->
@@ -874,13 +956,17 @@ if ($initials === '') {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
                 Hypnotic White
             </button>
-            <button type="button" class="dock-btn" data-set-theme="cream">
+            <button type="button" class="dock-btn" data-set-theme="lofi">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
-                Cream
+                Chill Lofi
             </button>
             <button type="button" class="dock-btn" data-set-theme="snowy">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/></svg>
                 Dark Snowy
+            </button>
+            <button type="button" class="dock-btn" data-set-theme="cyberpunk">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Cyberpunk
             </button>
             <button type="button" class="dock-btn" data-set-theme="midnight">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -941,6 +1027,13 @@ if ($initials === '') {
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                         <span class="nav-label">Admin Profile</span>
                     </span>
+                </a>
+                <a href="admin-enquiries.php" class="nav-link" title="Passenger Enquiries & Quick Replies (M5)">
+                    <span class="nav-link-left">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        <span class="nav-label">Enquiries</span>
+                    </span>
+                    <span class="tag">M5</span>
                 </a>
 
                 <div class="nav-group-label">Administration</div>
@@ -1224,15 +1317,18 @@ if ($initials === '') {
 
                         <div class="form-grid">
                             <div class="field">
-                                <label for="new_password">New Password (min 6 chars)</label>
-                                <input id="new_password" type="password" name="new_password" placeholder="Enter new password" minlength="6" required>
+                                <label for="new_password">New Password (min 12 chars)</label>
+                                <input id="new_password" type="password" name="new_password" placeholder="At least 12 characters" minlength="12" required>
                                 <div class="strength-track"><div id="pwdStrengthBar" class="strength-bar"></div></div>
                                 <div id="pwdStrengthText" class="mono" style="font-size:11px;color:var(--ink-muted);margin-top:4px;">Strength: —</div>
+                                <div style="font-size:11.5px;color:var(--ink-soft);margin-top:6px;">
+                                    Must be 12+ characters with uppercase, lowercase, number, and special character.
+                                </div>
                             </div>
 
                             <div class="field">
                                 <label for="confirm_password">Confirm New Password</label>
-                                <input id="confirm_password" type="password" name="confirm_password" placeholder="Re-enter new password" minlength="6" required>
+                                <input id="confirm_password" type="password" name="confirm_password" placeholder="Re-enter new password" minlength="12" required>
                             </div>
                         </div>
 
@@ -1252,8 +1348,9 @@ if ($initials === '') {
                             <label>Default Theme</label>
                             <div class="picker-grid">
                                 <button type="button" class="chip-btn" data-set-theme="light">Hypnotic White</button>
-                                <button type="button" class="chip-btn" data-set-theme="cream">Cream</button>
+                                <button type="button" class="chip-btn" data-set-theme="lofi">Chill Lofi</button>
                                 <button type="button" class="chip-btn" data-set-theme="snowy">Dark Snowy</button>
+                                <button type="button" class="chip-btn" data-set-theme="cyberpunk">Cyberpunk</button>
                                 <button type="button" class="chip-btn" data-set-theme="midnight">Festive Black</button>
                             </div>
                         </div>
@@ -1309,6 +1406,7 @@ if ($initials === '') {
 
     function applyTheme(theme) {
         if (theme === 'light-dark') theme = 'snowy';
+        if (theme === 'cream') theme = 'lofi';
         document.documentElement.setAttribute('data-theme', theme);
         localStorage.setItem('crs_m6_theme', theme);
         themeBtns.forEach(btn => btn.classList.toggle('active', btn.getAttribute('data-set-theme') === theme));
@@ -1473,14 +1571,14 @@ if ($initials === '') {
         newPwdInput.addEventListener('input', () => {
             const val = newPwdInput.value;
             let score = 0;
-            if (val.length >= 6) score++;
-            if (val.length >= 10) score++;
+            if (val.length >= 12) score++;
             if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
-            if (/[0-9]/.test(val) && /[^A-Za-z0-9]/.test(val)) score++;
+            if (/[0-9]/.test(val)) score++;
+            if (/[^A-Za-z0-9]/.test(val)) score++;
 
             const widths = ['0%', '25%', '50%', '75%', '100%'];
             const colors = ['var(--danger)', 'var(--danger)', 'var(--warn)', 'var(--accent)', '#10b981'];
-            const labels = ['—', 'Weak', 'Fair', 'Good', 'Strong'];
+            const labels = ['—', 'Weak (needs 12+ chars & mixed types)', 'Fair', 'Almost there', 'Strong (Meets Policy)'];
 
             pwdBar.style.width = widths[score];
             pwdBar.style.backgroundColor = colors[score];

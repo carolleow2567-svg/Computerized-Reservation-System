@@ -1,6 +1,7 @@
 <?php
 // public/admin-logout.php - Secure Admin Session Termination (M6)
-session_start();
+require_once __DIR__ . '/../app/helpers/auth.php';
+start_secure_session();
 
 // Wipe all session variables
 $_SESSION = [];
