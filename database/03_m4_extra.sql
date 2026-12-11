@@ -23,7 +23,8 @@ SET @has_verification_token_index = (
     FROM INFORMATION_SCHEMA.STATISTICS
     WHERE TABLE_SCHEMA = DATABASE()
       AND TABLE_NAME = 'bookings'
-      AND INDEX_NAME = 'uq_bookings_verification_token'
+      AND COLUMN_NAME = 'verification_token'
+      AND NON_UNIQUE = 0
 );
 SET @migration_sql = IF(
     @has_verification_token_index = 0,
