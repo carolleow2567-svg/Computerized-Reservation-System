@@ -109,7 +109,8 @@ $statsQuery = $pdo->prepare("
 
         COALESCE(SUM(
             CASE
-                WHEN s.status = 'completed'
+                WHEN b.booking_status = 'confirmed'
+                AND s.status = 'completed'
                 THEN 1 ELSE 0
             END
         ), 0) AS completed_bookings,
