@@ -12,12 +12,12 @@ $adminNav = [
  'trains'=>['trains.php','Manage Trains','<rect x="5" y="3" width="14" height="14" rx="3"></rect><path d="M5 11h14M8 21l2-4M16 21l-2-4"></path>'],
  'schedules'=>['schedules.php','Manage Schedules','<rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M3 9h18M8 2v4M16 2v4"></path>'],
  'bookings'=>['bookings.php','Manage Bookings','<rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path>'],
- 'seats'=>['seat-selection.php','Seat Inventory','<path d="M7 13h10l1 5H6l1-5Z"></path><path d="M7 13V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v7"></path>'],
+ 'seats'=>['seat-inventory.php','Seat Inventory','<path d="M7 13h10l1 5H6l1-5Z"></path><path d="M7 13V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v7"></path>'],
 ];
 ?>
 <div class="shell">
 
-    <aside class="side">
+    <aside class="side" id="adminSidebar">
         <a class="logo" href="admin-dashboard.php">
             <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true">
                 <rect width="40" height="40" rx="8" fill="#0F766E"></rect>
@@ -48,9 +48,9 @@ $adminNav = [
             <div class="mut">
                 Admin / <span class="b crumb"><?= htmlspecialchars($adminCrumb, ENT_QUOTES, 'UTF-8') ?></span>
             </div>
-            <div class="tb-user">
+            <div class="tb-user"><button type="button" class="sidebar-toggle" id="adminSidebarToggle" aria-label="Toggle navigation" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg><span>Menu</span></button>
                 <span class="role-tag">Role: <span id="sidebarCustomRole">Administrator</span></span>
-                <span class="tb-avatar" id="sidebarAvatarBox" aria-hidden="true">AD</span>
+                <a class="sidebar-logout" href="m6-logout.php">Log out</a><span class="tb-avatar" id="sidebarAvatarBox" aria-hidden="true">AD</span>
             </div>
         </header>
 
