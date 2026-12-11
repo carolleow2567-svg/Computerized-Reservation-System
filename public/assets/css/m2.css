@@ -94,3 +94,129 @@ a.chip-link.on{background:var(--navy);border-color:var(--navy);color:#fff}
   .h1{font-size:24px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+@media (max-width: 640px) {
+  .wrap {
+    padding: 0 14px;
+  }
+
+  .nav {
+    gap: 8px 12px;
+  }
+
+  .brand {
+    font-size: 18px;
+  }
+
+  .links {
+    order: 3;
+    flex: 1 1 100%;
+    gap: 2px;
+  }
+
+  .links a {
+    padding: 0 10px;
+    font-size: 14px;
+    min-height: 40px;
+  }
+
+  .side,
+  .sidec {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .top .nav {
+    justify-content: space-between;
+  }
+
+  .top .brand {
+    font-size: 18px !important;
+  }
+
+  .top .me {
+    margin-left: auto;
+    font-size: 13px;
+    gap: 6px;
+  }
+
+  .top .av {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+  }
+
+  .top a[href*="logout.php"] {
+    margin-left: 8px !important;
+    padding: 6px 10px !important;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .top .links {
+    order: 3;
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 2px;
+  }
+
+  .top .links a {
+    flex: 0 0 auto;
+    padding: 0 10px;
+    font-size: 14px;
+    min-height: 40px;
+  }
+
+  .sf > div:has(.btn) {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .aisle {
+    width: 22px;
+  }
+
+  .sr {
+    gap: 4px;
+  }
+
+  .face {
+    width: 38px;
+    height: 38px;
+    font-size: 12px;
+  }
+
+  .tr .opt {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .tr .opt .btn {
+    width: 100%;
+  }
+
+  .tm b {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 420px) {
+  .top .me > span:last-child {
+    display: none;
+  }
+}
+
+.sf {
+  align-items: start;
+}
+
+.sf > div:has(.btn) {
+  padding-top: 24px;
+}
