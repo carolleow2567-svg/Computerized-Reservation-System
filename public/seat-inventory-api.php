@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     if (!$journey) seat_reply(['success'=>false,'message'=>'The selected stations are not a valid forward segment.'],400);
     $sql="SELECT se.seat_id,se.seat_number,co.coach_id,co.coach_code,co.class_name,co.total_rows,
       CASE WHEN se.status='unavailable' THEN 'unavailable'
-      WHEN EXISTS(SELECT 1 FROM seat_allocations a WHERE a.schedule_id=? AND a.seat_id=se.seat_id AND a.from_seq<? AND a.to_seq>? AND (a.allocation_status='confirmed' OR (a.allocation_status='held' AND a.hold_expires_at>NOW()))) THEN 'occupied'
+      WHEN EXISTS(SELECT 1 FROM seat_allocations a WHERE a.schedule_id=? AND a.seat_id=se.seat_id AND a.from_seq<? AND a.to_seq>? AND a.allocation_status='confirmed') THEN 'occupied'
       WHEN EXISTS(SELECT 1 FROM booking_seats bs JOIN bookings b ON b.booking_id=bs.booking_id WHERE b.schedule_id=? AND b.booking_status IN ('pending','confirmed') AND bs.seat_number=se.seat_number AND bs.class_name=co.class_name AND (bs.coach_number=co.coach_code OR NOT EXISTS(SELECT 1 FROM coaches c2 WHERE c2.train_id=co.train_id AND c2.coach_code=bs.coach_number))) THEN 'occupied'
       WHEN EXISTS(SELECT 1 FROM seat_allocations a WHERE a.schedule_id=? AND a.seat_id=se.seat_id AND a.from_seq<? AND a.to_seq>? AND a.allocation_status='held' AND a.hold_expires_at>NOW()) THEN 'reserved'
       ELSE 'available' END seat_status
@@ -64,6 +64,8 @@ try{
   if($status==='unavailable'){
    $q=$pdo->prepare("SELECT COUNT(*) FROM seat_allocations a JOIN schedules s ON s.schedule_id=a.schedule_id WHERE a.seat_id=? AND s.departure_datetime>=NOW() AND (a.allocation_status='confirmed' OR (a.allocation_status='held' AND a.hold_expires_at>NOW()))");
    $q->execute([$id]); if((int)$q->fetchColumn()>0) seat_reply(['success'=>false,'message'=>'This seat has an active booking or hold.'],409);
+   $q=$pdo->prepare("SELECT COUNT(*) FROM booking_seats bs JOIN bookings b ON b.booking_id=bs.booking_id JOIN schedules sc ON sc.schedule_id=b.schedule_id JOIN seats se ON se.seat_id=? JOIN coaches co ON co.coach_id=se.coach_id WHERE b.booking_status IN ('pending','confirmed') AND sc.departure_datetime>=NOW() AND bs.seat_number=se.seat_number AND bs.class_name=co.class_name AND (bs.coach_number=co.coach_code OR NOT EXISTS(SELECT 1 FROM coaches c2 WHERE c2.train_id=co.train_id AND c2.coach_code=bs.coach_number))");
+   $q->execute([$id]); if((int)$q->fetchColumn()>0) seat_reply(['success'=>false,'message'=>'This seat belongs to an active booking.'],409);
   }
   $q=$pdo->prepare('UPDATE seats SET status=? WHERE seat_id=?');$q->execute([$status,$id]);
   seat_reply(['success'=>true,'message'=>'Seat status updated.']);
@@ -83,6 +85,8 @@ try{
   $coachId=seat_id($_POST['coach_id']??null);if(!$coachId)seat_reply(['success'=>false,'message'=>'Choose a valid coach.'],400);
   $q=$pdo->prepare("SELECT COUNT(*) FROM seat_allocations a JOIN schedules s ON s.schedule_id=a.schedule_id JOIN seats se ON se.seat_id=a.seat_id WHERE se.coach_id=? AND s.departure_datetime>=NOW() AND (a.allocation_status='confirmed' OR (a.allocation_status='held' AND a.hold_expires_at>NOW()))");
   $q->execute([$coachId]);if((int)$q->fetchColumn()>0)seat_reply(['success'=>false,'message'=>'This coach has active seat allocations and cannot be edited yet.'],409);
+  $q=$pdo->prepare("SELECT COUNT(*) FROM booking_seats bs JOIN bookings b ON b.booking_id=bs.booking_id JOIN schedules sc ON sc.schedule_id=b.schedule_id JOIN seats se ON se.seat_number=bs.seat_number JOIN coaches co ON co.coach_id=se.coach_id AND co.class_name=bs.class_name WHERE co.coach_id=? AND b.booking_status IN ('pending','confirmed') AND sc.departure_datetime>=NOW() AND (bs.coach_number=co.coach_code OR NOT EXISTS(SELECT 1 FROM coaches c2 WHERE c2.train_id=co.train_id AND c2.coach_code=bs.coach_number))");
+  $q->execute([$coachId]);if((int)$q->fetchColumn()>0)seat_reply(['success'=>false,'message'=>'This coach has active bookings and cannot be edited yet.'],409);
   $q=$pdo->prepare('UPDATE coaches SET coach_code=?,class_name=? WHERE coach_id=? AND train_id=?');$q->execute([$code,$class,$coachId,$train]);
   seat_reply(['success'=>true,'message'=>'Coach updated.']);
  }
