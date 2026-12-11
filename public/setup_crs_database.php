@@ -1,4 +1,10 @@
 <?php
+// Setup must only run from the local machine: it connects as root and
+// creates default admin/passenger accounts with known passwords.
+if (PHP_SAPI !== 'cli' && !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)) {
+    http_response_code(403);
+    exit('Setup can only be run from localhost.');
+}
 // public/setup_crs_database.php - Self-contained, idempotent CRS setup & 150+ dataset seeder (M6)
 $host = "localhost";
 $user = "root";

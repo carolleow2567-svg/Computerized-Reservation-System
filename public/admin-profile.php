@@ -58,8 +58,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($currentPwd === '' || $newPwd === '' || $confirmPwd === '') {
                 $errorMsg = 'All password fields are required.';
-            } elseif (strlen($newPwd) < 6) {
-                $errorMsg = 'New password must be at least 6 characters long.';
+            } elseif (strlen($newPwd) < 8) {
+                $errorMsg = 'New password must be at least 8 characters long.';
             } elseif ($newPwd !== $confirmPwd) {
                 $errorMsg = 'New password and confirmation do not match.';
             } else {
@@ -73,6 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $newHash = password_hash($newPwd, PASSWORD_DEFAULT);
                     $updPwd = $pdo->prepare("UPDATE users SET password = :hash WHERE user_id = :uid AND role = 'admin'");
                     $updPwd->execute(['hash' => $newHash, 'uid' => $adminId]);
+                    session_regenerate_id(true);
                     $successMsg = 'Administrator password updated securely with BCRYPT/password_hash().';
                 }
             }

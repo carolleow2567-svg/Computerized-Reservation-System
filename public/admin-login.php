@@ -28,13 +28,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $emailOrUsername = trim($_POST['email'] ?? '');
         $password = (string)($_POST['password'] ?? '');
 
-        if (empty($emailOrUsername) || $password === '') {
+        $lockedUntil = (int)($_SESSION['admin_login_locked_until'] ?? 0);
+
+        if ($lockedUntil > time()) {
+            $error = "Too many failed attempts. Please wait " . ($lockedUntil - time()) . " seconds.";
+        } elseif (empty($emailOrUsername) || $password === '') {
             $error = "Please enter both email/username and password.";
         } elseif (!$pdo instanceof PDO) {
             $error = "Database connection unavailable. Click 'Initialize Database' below first.";
         } else {
             try {
-                $stmt = $pdo->prepare("SELECT user_id, full_name, email, password, role FROM users WHERE email = :email OR full_name = :full_name OR (:short_admin = 'admin' AND email = 'admin@crs.com') LIMIT 1");
+                $stmt = $pdo->prepare("SELECT user_id, full_name, email, password, role FROM users WHERE role = 'admin' AND (email = :email OR full_name = :full_name OR (:short_admin = 'admin' AND email = 'admin@crs.com')) LIMIT 1");
                 $stmt->execute([
                     'email' => $emailOrUsername,
                     'full_name' => $emailOrUsername,
@@ -50,6 +54,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         $_SESSION['full_name'] = $user['full_name'];
                         $_SESSION['email'] = $user['email'];
                         $_SESSION['role'] = $user['role'];
+                        unset($_SESSION['admin_login_attempts'], $_SESSION['admin_login_locked_until']);
 
                         header("Location: admin-dashboard.php");
                         exit();
@@ -57,6 +62,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         $error = "Access denied. This account is a passenger, not an administrator.";
                     }
                 } else {
+                    $_SESSION['admin_login_attempts'] = (int)($_SESSION['admin_login_attempts'] ?? 0) + 1;
+                    if ($_SESSION['admin_login_attempts'] >= 5) {
+                        $_SESSION['admin_login_attempts'] = 0;
+                        $_SESSION['admin_login_locked_until'] = time() + 60;
+                    }
                     $error = "Invalid email or password. Try clicking 'Initialize Database' below first.";
                 }
             } catch (PDOException $e) {
