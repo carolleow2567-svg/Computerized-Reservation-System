@@ -1,6 +1,6 @@
 -- =====================================================
--- M2 / M8: seat & route tables (extends 01_m7_create_tables.sql)
--- Run AFTER 01_m7_create_tables.sql. Does not change any existing table.
+-- M2 / M8: seat & route tables (extends 01_core_tables.sql)
+-- Run AFTER 01_core_tables.sql. Does not change any existing table.
 -- =====================================================
 USE computerized_reservation_system;
 
@@ -86,3 +86,17 @@ CREATE OR REPLACE VIEW v_schedule_stops AS
     SELECT s.schedule_id, s.destination_station_id, 2, s.arrival_datetime, NULL, s.base_fare
       FROM schedules s
      WHERE NOT EXISTS (SELECT 1 FROM schedule_stops x WHERE x.schedule_id = s.schedule_id);
+
+-- Link each booked seat to a real seat (seats.seat_id) so availability is matched by id, not by text.
+-- Nullable, so existing bookings and M3/M7 code that does not set it keep working.
+-- M3: please save seats.seat_id here when creating a booking (see $_SESSION['booking_draft']['seat_ids']).
+-- Written so it works on both MySQL 8 and MariaDB, and can be run again safely.
+SET @seat_id_missing = (SELECT COUNT(*) FROM information_schema.COLUMNS
+                         WHERE TABLE_SCHEMA = DATABASE()
+                           AND TABLE_NAME = 'booking_seats' AND COLUMN_NAME = 'seat_id');
+SET @add_seat_id = IF(@seat_id_missing = 0,
+    'ALTER TABLE booking_seats ADD COLUMN seat_id INT NULL, ADD INDEX idx_booking_seats_seat (seat_id)',
+    'SELECT 1');
+PREPARE add_seat_id_stmt FROM @add_seat_id;
+EXECUTE add_seat_id_stmt;
+DEALLOCATE PREPARE add_seat_id_stmt;
