@@ -44,9 +44,28 @@ class Passenger
         string $fullName,
         string $email,
         string $phone,
-        string $homeStation
+        ?string $homeStation = null
     ): bool {
-        $sql = "
+        if ($homeStation === null) {
+            $statement = $this->pdo->prepare("
+                UPDATE users
+                SET
+                    full_name = :full_name,
+                    email = :email,
+                    phone_number = :phone
+                WHERE user_id = :id
+                  AND role = 'passenger'
+            ");
+
+            return $statement->execute([
+                'full_name' => $fullName,
+                'email' => $email,
+                'phone' => $phone,
+                'id' => $id,
+            ]);
+        }
+
+        $statement = $this->pdo->prepare("
             UPDATE users
             SET
                 full_name = :full_name,
@@ -55,9 +74,7 @@ class Passenger
                 home_station = :home_station
             WHERE user_id = :id
               AND role = 'passenger'
-        ";
-
-        $statement = $this->pdo->prepare($sql);
+        ");
 
         return $statement->execute([
             'full_name' => $fullName,
