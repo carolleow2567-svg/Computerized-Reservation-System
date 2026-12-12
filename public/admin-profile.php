@@ -434,15 +434,16 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
 
                         <div class="form-grid">
                             <div class="field">
-                                <label for="new_password">New Password (min 6 chars)</label>
-                                <input id="new_password" type="password" name="new_password" placeholder="Enter new password" minlength="6" required>
+                                <label for="new_password">New Password (min 12 characters)</label>
+                                <input id="new_password" type="password" name="new_password" placeholder="Use uppercase, lowercase, a number and a symbol" minlength="12" required>
+                                <small class="field-hint">Include uppercase, lowercase, a number and a special character.</small>
                                 <div class="strength-track"><div id="pwdStrengthBar" class="strength-bar"></div></div>
                                 <div id="pwdStrengthText" class="mono" style="font-size:11px;color:var(--ink-muted);margin-top:4px;">Strength: —</div>
                             </div>
 
                             <div class="field">
                                 <label for="confirm_password">Confirm New Password</label>
-                                <input id="confirm_password" type="password" name="confirm_password" placeholder="Re-enter new password" minlength="6" required>
+                                <input id="confirm_password" type="password" name="confirm_password" placeholder="Re-enter new password" minlength="12" required>
                             </div>
                         </div>
 
@@ -588,14 +589,22 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
         newPwdInput.addEventListener('input', () => {
             const val = newPwdInput.value;
             let score = 0;
-            if (val.length >= 6) score++;
-            if (val.length >= 10) score++;
+            if (val.length >= 8) score++;
+            if (val.length >= 12) score++;
             if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
-            if (/[0-9]/.test(val) && /[^A-Za-z0-9]/.test(val)) score++;
+            if (/[0-9]/.test(val)) score++;
+            if (/[^A-Za-z0-9]/.test(val)) score++;
 
-            const widths = ['0%', '25%', '50%', '75%', '100%'];
-            const colors = ['var(--danger)', 'var(--danger)', 'var(--warn)', 'var(--accent)', '#10b981'];
-            const labels = ['—', 'Weak', 'Fair', 'Good', 'Strong'];
+            const widths = ['0%', '20%', '40%', '60%', '80%', '100%'];
+            const colors = [
+                'var(--danger)',
+                'var(--danger)',
+                'var(--warn)',
+                'var(--accent)',
+                '#16a34a',
+                '#10b981'
+            ];
+            const labels = ['—', 'Weak', 'Weak', 'Fair', 'Good', 'Strong'];
 
             pwdBar.style.width = widths[score];
             pwdBar.style.backgroundColor = colors[score];
