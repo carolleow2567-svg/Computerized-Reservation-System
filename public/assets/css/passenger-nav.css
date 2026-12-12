@@ -119,6 +119,10 @@ body:has(.pn-bar) {
   font-weight: 800;
 }
 
+.pn-logout-form {
+  margin: 0;
+}
+
 .pn-logout {
   display: inline-flex;
   align-items: center;
@@ -128,6 +132,9 @@ body:has(.pn-bar) {
   border-radius: 10px;
   background: var(--railmy-gold);
   color: var(--railmy-navy);
+  border: 0;
+  cursor: pointer;
+  font: inherit;
   font-weight: 700;
   text-decoration: none;
 }
