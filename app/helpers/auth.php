@@ -1,40 +1,77 @@
 <?php
-// app/helpers/auth.php - Member 6 RBAC Authentication & Session Guard
-if (session_status() === PHP_SESSION_NONE) {
+
+/**
+ * Start a PHP session with secure cookie settings before output is sent.
+ */
+function start_secure_session(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return;
+    }
+
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+
+    $isHttps = (
+        (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (
+            isset($_SERVER['SERVER_PORT'])
+            && (int) $_SERVER['SERVER_PORT'] === 443
+        )
+    );
+
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'domain' => '',
+        'secure' => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+
     session_start();
 }
 
 /**
- * Check if current user is logged in
+ * Check whether a user is authenticated.
  */
 function is_logged_in(): bool
 {
-    return isset($_SESSION['user_id']) && !empty($_SESSION['user_id']);
+    return !empty($_SESSION['user_id']);
 }
 
 /**
- * Check if current user is an admin
+ * Check whether the authenticated user has the administrator role.
  */
 function is_admin(): bool
 {
-    return is_logged_in() && isset($_SESSION['role']) && $_SESSION['role'] === 'admin';
+    return is_logged_in()
+        && ($_SESSION['role'] ?? '') === 'admin';
 }
 
 /**
- * Enforce Admin Role (Redirects unauthenticated or passenger users)
+ * Require an authenticated administrator.
  */
 function require_admin(): void
 {
+    start_secure_session();
+
     if (!is_admin()) {
-        header("Location: admin-login.php?error=unauthorized");
-        exit();
+        header('Location: admin-login.php?error=unauthorized');
+        exit;
     }
 }
 
 /**
- * Helper to escape HTML safely
+ * Escape output for safe HTML rendering.
  */
-function esc($value): string
-{
-    return htmlspecialchars((string)($value ?? ''), ENT_QUOTES, 'UTF-8');
+if (!function_exists('esc')) {
+    function esc($value): string
+    {
+        return htmlspecialchars(
+            (string) ($value ?? ''),
+            ENT_QUOTES | ENT_SUBSTITUTE,
+            'UTF-8'
+        );
+    }
 }
