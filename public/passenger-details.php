@@ -156,7 +156,7 @@ if ($fatal === '' && $_SERVER['REQUEST_METHOD'] === 'POST') {
             // Keep validated passenger data in the active session draft for the next step.
             $_SESSION['booking_passenger_details'] = $cleanPassengers;
             $_SESSION['passenger_details_saved_at'] = time();
-            header('Location: passenger-details.php?saved=1');
+            header('Location: payment.php');
             exit;
         }
     }
@@ -186,6 +186,10 @@ if ($fatal === '' && !$formPassengers) {
         }
     }
 }
+
+$detailsSaved = $fatal === ''
+    && is_array($_SESSION['booking_passenger_details'] ?? null)
+    && count($_SESSION['booking_passenger_details']) === $passengerCount;
 
 $pageTitle = 'Passenger Details';
 $pageStyles = ['assets/css/passenger-details.css'];
@@ -267,7 +271,7 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
                         'n' => (int) $passengerCount,
                         'class' => (string) $draft['class']
                     ])) ?>">Back to Seat Selection</a>
-                    <button class="btn gold" type="submit">Save Passenger Details</button>
+                    <button class="btn gold" type="submit">Save &amp; Continue to Payment</button>
                 </div>
             </form>
         </section>
@@ -294,7 +298,11 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
 
             <p class="pd-hold-note">Your selected seats remain held only until the displayed hold period expires.</p>
 
-            <button class="btn gold wide" type="button" disabled>Continue to Payment</button>
+            <?php if ($detailsSaved): ?>
+                <a class="btn gold wide" href="payment.php">Continue to Payment</a>
+            <?php else: ?>
+                <button class="btn gold wide" type="button" disabled>Save passenger details to continue</button>
+            <?php endif; ?>
             <p class="pd-pending-note">Payment is not available in this build yet. Your passenger details are stored temporarily in this session and no booking has been confirmed.</p>
         </aside>
     </div>
