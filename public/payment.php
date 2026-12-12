@@ -270,5 +270,6 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
 </div>
 <?php endif; ?>
 
-<?php require __DIR__ . '/../app/views/partials/m2_footer.php'; ?>
 <script src="assets/js/payment.js" defer></script>
+<?php require __DIR__ . '/../app/views/partials/m2_footer.php'; ?>
+
