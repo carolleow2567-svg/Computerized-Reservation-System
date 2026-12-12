@@ -176,7 +176,7 @@ body:has(.pn-bar) .pn-page {
   padding: 24px 20px 40px;
 }
 
-body:has(.pn-bar) .pn-page.page {
+body:has(.pn-bar) .pn-page-flow {
   display: flex;
   flex-direction: column;
   gap: 20px;
