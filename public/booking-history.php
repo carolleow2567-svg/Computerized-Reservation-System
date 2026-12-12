@@ -53,7 +53,7 @@ function tabUrl(string $tab, array $filters): string
 
 
 
-<div class="container">
+<main class="pn-page">
 
     <?php if (!empty($_SESSION['success'])): ?>
         <div class="success-message"><?= e($_SESSION['success']) ?></div>
@@ -66,7 +66,7 @@ function tabUrl(string $tab, array $filters): string
     <?php endif; ?>
 
     <div class="page-header">
-        <h1>My bookings</h1>
+        <h1 class="pn-page-heading">My bookings</h1>
         <a href="train-search.php" class="btn btn-orange">Book a new trip</a>
     </div>
 
@@ -162,7 +162,7 @@ function tabUrl(string $tab, array $filters): string
         Refunds are processed by the administrator after approval.
     </p>
 
-</div>
+</main>
 
 <?php require __DIR__ . '/../app/views/partials/passenger_footer.php'; ?>
 </body>
