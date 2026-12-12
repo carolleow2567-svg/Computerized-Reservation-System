@@ -64,6 +64,8 @@ a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
 .login-field input:focus{outline:3px solid #a8dad5;border-color:var(--teal)}
 .login-submit{width:100%}
 .login-demo{margin:0 0 18px;padding:12px;background:#f5f7fa;border:1px solid var(--line);border-radius:7px;color:var(--mut);font-size:12px}
+.login-demo-fill{display:inline-flex;align-items:center;justify-content:center;min-height:34px;margin-top:9px;padding:0 12px;border:1px solid var(--teal);border-radius:6px;background:var(--teal);color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.login-demo-fill:hover{background:var(--teal2)}
 .login-links{display:flex;justify-content:space-between;gap:10px;margin-top:18px;font-size:13px}
 .login-error{margin-bottom:16px;padding:11px 13px;border-radius:6px;background:var(--badbg);color:var(--bad)}
 @media(max-width:480px){
@@ -93,7 +95,10 @@ a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
 <?php if($error!==''):?>
     <div class="login-error" role="alert"><?=esc($error)?></div>
 <?php endif;?>
-<div class="login-demo">Local demo: <strong>admin@crs.com</strong> / <strong>admin123</strong></div>
+<div class="login-demo">
+    <div>Local demo: <strong id="adminDemoEmail">admin@crs.com</strong> / <strong id="adminDemoPassword">admin123</strong></div>
+    <button type="button" class="login-demo-fill" id="adminDemoFill">Fill demo details</button>
+</div>
 <form method="post" action="admin-login.php">
     <input type="hidden" name="csrf_token" value="<?=esc($_SESSION['csrf_token'])?>">
     <div class="login-field">
@@ -112,5 +117,13 @@ a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
 </div>
 </section>
 </main>
+<script>
+document.getElementById('adminDemoFill').addEventListener('click', function () {
+    document.getElementById('email').value =
+        document.getElementById('adminDemoEmail').textContent.trim();
+    document.getElementById('password').value =
+        document.getElementById('adminDemoPassword').textContent.trim();
+});
+</script>
 </body>
 </html>
