@@ -1,43 +1,113 @@
 <?php
-session_start();
-$dbError='';$pdo=null;
-try{
-    require_once __DIR__.'/../app/config/database.php';}
-    catch(Throwable $e){
-        $dbError='Database connection is unavailable. Check app/config/database.php or initialize the CRS database.';}
 
-    require_once __DIR__.'/../app/helpers/auth.php';
+require_once __DIR__ . '/../app/helpers/auth.php';
 
-    if(is_admin()){
-        header('Location: admin-dashboard.php');
-        exit;}
+start_secure_session();
 
-    $error=$dbError;
-if(empty($_SESSION['csrf_token']))$_SESSION['csrf_token']=bin2hex(random_bytes(32));
-if($_SERVER['REQUEST_METHOD']==='POST'){
- $token=(string)($_POST['csrf_token']??'');
- if($token===''||!hash_equals($_SESSION['csrf_token'],$token))$error='Session validation failed. Refresh and try again.';
- else{
-  $identity=trim((string)($_POST['email']??''));$password=(string)($_POST['password']??'');$locked=(int)($_SESSION['admin_login_locked_until']??0);
-  if($locked>time())$error='Too many failed attempts. Please wait '.($locked-time()).' seconds.';
-  elseif($identity===''||$password==='')$error='Enter both email/name and password.';
-  elseif(!$pdo instanceof PDO)$error='Database connection unavailable. Check the CRS database configuration.';
-  else{
-   try{
-    $q=$pdo->prepare("SELECT user_id,full_name,email,password,role FROM users WHERE role='admin' AND (email=:email OR full_name=:name OR (:short_admin='admin' AND email='admin@crs.com')) LIMIT 1");
-    $q->execute(['email'=>$identity,'name'=>$identity,'short_admin'=>strtolower($identity)]);$user=$q->fetch();
-    if($user&&password_verify($password,$user['password'])){
-     session_regenerate_id(true);$_SESSION['user_id']=(int)$user['user_id'];$_SESSION['full_name']=$user['full_name'];$_SESSION['email']=$user['email'];$_SESSION['role']=$user['role'];
-     unset($_SESSION['admin_login_attempts'],$_SESSION['admin_login_locked_until']);header('Location: admin-dashboard.php');exit;
-    }
-    $_SESSION['admin_login_attempts']=(int)($_SESSION['admin_login_attempts']??0)+1;
-    if($_SESSION['admin_login_attempts']>=5){$_SESSION['admin_login_attempts']=0;$_SESSION['admin_login_locked_until']=time()+60;}
-    $error='Invalid administrator email or password.';
-   }catch(PDOException $e){error_log('M6 admin login: '.$e->getMessage());$error='CRS database is not ready. Check database setup and try again.';}
-  }
- }
+$pdo = null;
+$dbError = '';
+
+try {
+    $pdo = require __DIR__ . '/../app/config/database.php';
+} catch (Throwable $exception) {
+    error_log('CRS admin login database error: ' . $exception->getMessage());
+    $dbError = 'Database connection is currently unavailable. Please try again later.';
 }
-?>
+
+if (is_admin()) {
+    header('Location: admin-dashboard.php');
+    exit;
+}
+
+$error = $dbError;
+
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+if (!isset($_SESSION['admin_login_attempts'])) {
+    $_SESSION['admin_login_attempts'] = [
+        'count' => 0,
+        'window_started' => time(),
+        'locked_until' => 0,
+    ];
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $token = (string) ($_POST['csrf_token'] ?? '');
+    $now = time();
+    $attempts = &$_SESSION['admin_login_attempts'];
+
+    if ($token === '' || !hash_equals($_SESSION['csrf_token'], $token)) {
+        $error = 'Session validation failed. Please refresh and try again.';
+    } elseif ($attempts['locked_until'] > $now) {
+        $remaining = $attempts['locked_until'] - $now;
+        $error = 'Too many failed sign-in attempts. Try again in '
+            . $remaining
+            . ' seconds.';
+    } elseif (!$pdo instanceof PDO) {
+        $error = 'Database connection is unavailable. Please try again later.';
+    } else {
+        $email = trim((string) ($_POST['email'] ?? ''));
+        $password = (string) ($_POST['password'] ?? '');
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
+            $error = 'Invalid administrator email or password.';
+        } else {
+            try {
+                $statement = $pdo->prepare("
+                    SELECT user_id, full_name, email, password, role
+                    FROM users
+                    WHERE email = :email
+                      AND role = 'admin'
+                    LIMIT 1
+                ");
+                $statement->execute(['email' => $email]);
+
+                $admin = $statement->fetch(PDO::FETCH_ASSOC);
+
+                if ($admin && password_verify($password, $admin['password'])) {
+                    session_regenerate_id(true);
+
+                    $_SESSION['user_id'] = (int) $admin['user_id'];
+                    $_SESSION['full_name'] = $admin['full_name'];
+                    $_SESSION['email'] = $admin['email'];
+                    $_SESSION['role'] = 'admin';
+                    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+                    $_SESSION['admin_login_attempts'] = [
+                        'count' => 0,
+                        'window_started' => $now,
+                        'locked_until' => 0,
+                    ];
+
+                    header('Location: admin-dashboard.php');
+                    exit;
+                }
+
+                if ($attempts['window_started'] + 600 < $now) {
+                    $attempts = [
+                        'count' => 0,
+                        'window_started' => $now,
+                        'locked_until' => 0,
+                    ];
+                }
+
+                $attempts['count']++;
+
+                if ($attempts['count'] >= 5) {
+                    $attempts['locked_until'] = $now + 60;
+                    $error = 'Too many failed sign-in attempts. Try again in 60 seconds.';
+                } else {
+                    $error = 'Invalid administrator email or password.';
+                }
+            } catch (PDOException $exception) {
+                error_log('CRS admin authentication query: ' . $exception->getMessage());
+                $error = 'Unable to verify your credentials right now. Please try again.';
+            }
+        }
+    }
+}
+
 <!doctype html>
 <html lang="en">
     <head>
