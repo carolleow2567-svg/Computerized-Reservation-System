@@ -50,6 +50,9 @@ try {
     $summary = $checkout->summary($userId, $draft, $passengers, $checkoutBookingId);
 } catch (RuntimeException $e) {
     $error = $e->getMessage();
+} catch (Throwable $e) {
+    error_log('Passenger checkout summary error: ' . $e->getMessage());
+    $error = 'We could not load your checkout details. Please try again.';
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
@@ -57,6 +60,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
 
     $paymentMethod = (string) ($_POST['payment_method'] ?? 'card');
     $demoOutcome = (string) ($_POST['demo_outcome'] ?? 'success');
+    if (!in_array($paymentMethod, ['card', 'online_banking', 'ewallet'], true)) { $paymentMethod = 'card'; }
+    if (!in_array($demoOutcome, ['success', 'fail'], true)) { $demoOutcome = 'success'; }
     $termsAccepted = isset($_POST['terms']) && $_POST['terms'] === '1';
 
     if (!$termsAccepted) {
