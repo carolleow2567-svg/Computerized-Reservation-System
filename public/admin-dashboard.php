@@ -90,7 +90,6 @@ try {
             b.booking_status,
             b.booking_date,
             u.full_name AS account_holder,
-            u.email AS account_email,
             (
                 SELECT GROUP_CONCAT(
                     bp.passenger_name
@@ -252,7 +251,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                     <?php foreach ($hoverAllBookings as $hb): ?>
                                         <div class="pop-row">
                                             <div class="pop-row-main">
-                                                <div class="pop-row-title"><span class="mono"><?= esc($hb['booking_reference']) ?></span> · <?= esc($hb['passenger_name'] ?? 'Guest') ?></div>
+                                                <div class="pop-row-title"><span class="mono"><?= esc($hb['booking_reference']) ?></span> · <?= esc(!empty($hb['passenger_names']) ? $hb['passenger_names'] : (($hb['account_holder'] ?? 'Guest') . ' (account holder)')) ?></div>
                                                 <div class="pop-row-sub"><?= esc($hb['train_number']) ?> · <?= ucfirst(esc($hb['booking_status'])) ?></div>
                                             </div>
                                             <div class="pop-row-right">RM <?= number_format($hb['total_amount'], 0) ?></div>
@@ -290,7 +289,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                     <?php foreach ($hoverConfirmedBookings as $hc): ?>
                                         <div class="pop-row">
                                             <div class="pop-row-main">
-                                                <div class="pop-row-title"><span class="mono"><?= esc($hc['booking_reference']) ?></span> · <?= esc($hc['passenger_name'] ?? 'Guest') ?></div>
+                                                <div class="pop-row-title"><span class="mono"><?= esc($hc['booking_reference']) ?></span> · <?= esc(!empty($hc['passenger_names']) ? $hc['passenger_names'] : (($hc['account_holder'] ?? 'Guest') . ' (account holder)')) ?></div>
                                                 <div class="pop-row-sub"><?= esc($hc['origin']) ?> &rarr; <?= esc($hc['destination']) ?></div>
                                             </div>
                                             <div class="pop-row-right" style="color:var(--accent-text);">RM <?= number_format($hc['total_amount'], 2) ?></div>
@@ -328,7 +327,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                     <?php foreach ($hoverCancelledBookings as $hx): ?>
                                         <div class="pop-row">
                                             <div class="pop-row-main">
-                                                <div class="pop-row-title"><span class="mono"><?= esc($hx['booking_reference']) ?></span> · <?= esc($hx['passenger_name'] ?? 'Guest') ?></div>
+                                                <div class="pop-row-title"><span class="mono"><?= esc($hx['booking_reference']) ?></span> · <?= esc(!empty($hx['passenger_names']) ? $hx['passenger_names'] : (($hx['account_holder'] ?? 'Guest') . ' (account holder)')) ?></div>
                                                 <div class="pop-row-sub"><?= esc($hx['train_number']) ?> · <?= date('M d, H:i', strtotime($hx['booking_date'])) ?></div>
                                             </div>
                                             <div class="pop-row-right" style="color:var(--danger-text);">-RM <?= number_format($hx['total_amount'], 2) ?></div>
