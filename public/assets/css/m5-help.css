@@ -1,0 +1,45 @@
+/* M5 Help & Contact — Phase 5 passenger portal design */
+.m5-help-page{width:min(1180px,100%);flex:1 0 auto;box-sizing:border-box;margin:0 auto;padding:28px 20px 44px;color:#14213D}
+.m5-help-heading{margin:0 0 22px;padding:0;background:transparent;border:0;box-shadow:none;text-align:left}
+.m5-help-heading h1{margin:0 0 6px;color:#0B2A5B;font:800 clamp(25px,3vw,32px)/1.2 Figtree,system-ui,sans-serif}
+.m5-help-heading p{margin:0;color:#4A5A73;font:400 15px/1.55 Figtree,system-ui,sans-serif;max-width:760px}
+.m5-help-layout{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(340px,.88fr);gap:20px;align-items:start}
+.m5-help-side{display:grid;gap:20px;min-width:0}
+.m5-help-card{min-width:0;padding:22px;border:1px solid #D5DFEC;border-radius:14px;background:#fff;box-shadow:0 4px 16px rgba(11,42,91,.05)}
+.m5-help-card-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #E6EDF5}
+.m5-help-card-heading h2{margin:0 0 4px;color:#0B2A5B;font:700 19px/1.3 Figtree,system-ui,sans-serif}
+.m5-help-card-heading p{margin:0;color:#4A5A73;font:400 13px/1.5 Figtree,system-ui,sans-serif}
+.m5-help-count{flex:0 0 auto;color:#4A5A73;font:600 12px/1.4 Figtree,system-ui,sans-serif}
+.m5-help-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.m5-help-search{width:100%;min-height:44px;margin:0 0 12px;padding:10px 13px;border:1px solid #B8C8DC;border-radius:10px;background:#fff;color:#14213D;font:400 14px Figtree,system-ui,sans-serif}
+.m5-help-search:focus,.m5-help-field input:focus,.m5-help-field select:focus,.m5-help-field textarea:focus{outline:3px solid #E6F0FB;border-color:#0B2A5B}
+.m5-help-faq-item{border-bottom:1px solid #E6EDF5}
+.m5-help-faq-item:last-child{border-bottom:0}
+.m5-help-question{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 2px;border:0;background:transparent;color:#0B2A5B;text-align:left;font:700 14px/1.45 Figtree,system-ui,sans-serif;cursor:pointer}
+.m5-help-question:hover{color:#1F5FA8}
+.m5-help-icon{flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:#E6F0FB;color:#0B2A5B;font-size:19px;font-weight:600}
+.m5-help-faq-item.open .m5-help-icon{background:#0B2A5B;color:#fff}
+.m5-help-answer{display:none;padding:0 42px 15px 2px;color:#4A5A73;font:400 13px/1.65 Figtree,system-ui,sans-serif}
+.m5-help-faq-item.open .m5-help-answer{display:block}
+.m5-help-no-results{margin:12px 0 0;padding:14px;border-radius:10px;background:#F4F6FA;color:#4A5A73;font-size:13px}
+.m5-help-contact-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #E6EDF5}
+.m5-help-contact-item:last-of-type{border-bottom:0}
+.m5-help-contact-icon{flex:0 0 34px;width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#E6F0FB;color:#0B2A5B;font-size:16px}
+.m5-help-contact-item strong,.m5-help-contact-item a,.m5-help-contact-item span{display:block}
+.m5-help-contact-item strong{margin:0 0 3px;color:#14213D;font-size:13px}
+.m5-help-contact-item a,.m5-help-contact-item div>span{color:#4A5A73;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.m5-help-contact-item a{color:#1F5FA8;text-decoration:underline}
+.m5-help-note{margin:12px 0 0;color:#718096;font-size:11px;line-height:1.5}
+.m5-help-form{display:grid;gap:13px}
+.m5-help-field{display:grid;gap:6px}
+.m5-help-field label{color:#14213D;font-size:13px;font-weight:700}
+.m5-help-field input,.m5-help-field select,.m5-help-field textarea{width:100%;min-height:43px;padding:10px 12px;border:1px solid #B8C8DC;border-radius:9px;background:#fff;color:#14213D;font:400 14px Figtree,system-ui,sans-serif}
+.m5-help-field textarea{min-height:112px;resize:vertical}
+.m5-help-submit{justify-self:start;min-height:44px;padding:0 22px;border:1px solid #F4A21D;border-radius:10px;background:#F4A21D;color:#0B2A5B;font:700 14px Figtree,system-ui,sans-serif;cursor:pointer}
+.m5-help-submit:hover{background:#DD8F0A;border-color:#DD8F0A}
+.m5-help-form-message{min-height:0;margin:0;color:#4A5A73;font-size:13px}
+.m5-help-form-message:empty{display:none}
+.m5-help-form-message.success{color:#0E7A4B}
+.m5-help-form-message.error{color:#B3261E}
+@media(max-width:850px){.m5-help-layout{grid-template-columns:1fr}.m5-help-side{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.m5-help-page{padding:22px 16px 34px}.m5-help-side{grid-template-columns:1fr}.m5-help-card{padding:18px}.m5-help-card-heading{flex-direction:column}.m5-help-submit{width:100%}}
