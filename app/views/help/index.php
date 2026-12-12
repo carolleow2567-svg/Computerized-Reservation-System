@@ -11,31 +11,31 @@ $faqs = [
     ],
     [
         'question' => 'How do I cancel a booking and get a refund?',
-        'answer' => 'Open My Bookings, choose an upcoming booking and select Cancel. Bookings cancelled at least 48 hours before departure receive an 80% refund within 7 working days.'
+        'answer' => 'Open My Bookings and check whether the booking is eligible for cancellation. The available refund amount and status are shown with the booking details before you confirm.'
     ],
     [
         'question' => 'Are there discounts for children and seniors?',
-        'answer' => 'Children aged 12 and below pay 50% of the fare and passengers aged 60 and above pay 20% less. Proof of age is required when boarding. Promo codes such as RAILMY10 and STUDENT can be applied at payment.'
+        'answer' => 'Any concessions or promotional discounts will be shown during checkout when they are available. Review the applicable terms before confirming your booking.'
     ],
     [
         'question' => 'Which payment methods are accepted?',
-        'answer' => "Credit and debit cards, online banking (Maybank2u, CIMB Clicks, Public Bank, RHB Now, Bank Islam) and e-wallets such as Touch 'n Go eWallet and GrabPay."
+        'answer' => "The checkout page displays the available payment methods. The current prototype demonstrates card, online banking and e-wallet payment options."
     ],
     [
         'question' => 'I did not receive my e-ticket. What should I do?',
-        'answer' => 'Check your spam folder first, then open My Bookings and select View e-ticket. You can download or print the ticket there at any time.'
+        'answer' => 'Check your spam folder, then open My Bookings and select the e-ticket for your reservation. If it is still unavailable, submit an enquiry using this page.'
     ],
     [
         'question' => 'Can I change my seat after booking?',
-        'answer' => 'Seat changes are not available after payment. Please cancel eligible bookings and rebook, or contact support for help.'
+        'answer' => 'Seat changes depend on the booking status and available seats. If no change option is shown in My Bookings, submit an enquiry for assistance.'
     ],
     [
         'question' => 'How early should I arrive at the station?',
-        'answer' => 'Please arrive at least 30 minutes before departure. Gates close 10 minutes before the train leaves.'
+        'answer' => 'Check your e-ticket for the departure time and boarding information. Arrive early enough to locate your platform and prepare for boarding.'
     ],
     [
         'question' => 'How much luggage can I bring?',
-        'answer' => 'Each passenger may bring one large bag up to 25 kg and one carry-on bag. Oversized items such as bicycles need prior approval.'
+        'answer' => 'Luggage allowances depend on the applicable railway travel policy. Check the latest operator guidance before travelling.'
     ]
 ];
 
