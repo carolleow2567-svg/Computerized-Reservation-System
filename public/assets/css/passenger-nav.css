@@ -286,3 +286,79 @@ body:has(.pn-bar) .welcome-card {
         url("../images/train.jpg") center / cover no-repeat;
     color: #fff;
 }
+
+
+/* Final shared passenger shell alignment: consistent header and footer. */
+body:has(.pn-bar) .pn-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  width: 100%;
+}
+
+body:has(.pn-bar) .pn-inner {
+  min-height: 68px;
+  max-width: 1180px;
+  padding: 10px 20px;
+  align-items: center;
+}
+
+body:has(.pn-bar) .pn-footer {
+  width: 100%;
+  margin-top: auto;
+}
+
+body:has(.pn-bar) .pn-footer-inner {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+body:has(.pn-bar) .help-header {
+  display: block;
+  width: 100%;
+  margin: 0 0 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--railmy-ink);
+  text-align: left;
+}
+
+body:has(.pn-bar) .help-header h1 {
+  margin: 0 0 8px;
+  color: var(--railmy-navy);
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 800;
+  text-align: left;
+}
+
+body:has(.pn-bar) .help-header p {
+  max-width: 680px;
+  margin: 0;
+  color: var(--railmy-muted);
+  font-size: 15px;
+  text-align: left;
+}
+
+@media (max-width: 760px) {
+  body:has(.pn-bar) .pn-inner {
+    min-height: 0;
+  }
+
+  body:has(.pn-bar) .pn-footer-inner {
+    min-height: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px;
+  }
+
+  body:has(.pn-bar) .help-header h1 {
+    font-size: 26px;
+  }
+}
