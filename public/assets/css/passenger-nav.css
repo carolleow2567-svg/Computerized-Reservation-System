@@ -274,3 +274,15 @@ body:has(.pn-bar) .welcome-card {
 body:has(.pn-bar) .welcome-card h1 { color: #fff; }
 body:has(.pn-bar) .welcome-card p { color: #C9D8EE; }
 body:has(.pn-bar) .welcome-card strong { color: var(--railmy-gold); }
+
+/* Passenger dashboard welcome panel: same M8 image and admin overlay. */
+body:has(.pn-bar) .welcome-card {
+    background:
+        linear-gradient(
+            180deg,
+            rgba(22, 31, 44, 0.70),
+            rgba(22, 31, 44, 0.84)
+        ),
+        url("../images/train.jpg") center / cover no-repeat;
+    color: #fff;
+}

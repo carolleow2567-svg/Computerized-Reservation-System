@@ -732,3 +732,13 @@ body {
   background: var(--auth-gold-2);
 }
 
+/* Passenger login welcome panel: match the M6/M7 admin image overlay. */
+.login-left {
+    background:
+        linear-gradient(
+            180deg,
+            rgba(22, 31, 44, 0.70),
+            rgba(22, 31, 44, 0.84)
+        ),
+        url("../images/train.jpg") center / cover no-repeat;
+}
