@@ -22,17 +22,19 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   if($locked>time())$error='Too many failed attempts. Please wait '.($locked-time()).' seconds.';
   elseif($identity===''||$password==='')$error='Enter both email/name and password.';
   elseif(!$pdo instanceof PDO)$error='Database connection unavailable. Check the CRS database configuration.';
-  else try{
-   $q=$pdo->prepare("SELECT user_id,full_name,email,password,role FROM users WHERE role='admin' AND (email=:email OR full_name=:name OR (:short_admin='admin' AND email='admin@crs.com')) LIMIT 1");
-   $q->execute(['email'=>$identity,'name'=>$identity,'short_admin'=>strtolower($identity)]);$user=$q->fetch();
-   if($user&&password_verify($password,$user['password'])){
-    session_regenerate_id(true);$_SESSION['user_id']=(int)$user['user_id'];$_SESSION['full_name']=$user['full_name'];$_SESSION['email']=$user['email'];$_SESSION['role']=$user['role'];
-    unset($_SESSION['admin_login_attempts'],$_SESSION['admin_login_locked_until']);header('Location: admin-dashboard.php');exit;
-   }
-   $_SESSION['admin_login_attempts']=(int)($_SESSION['admin_login_attempts']??0)+1;
-   if($_SESSION['admin_login_attempts']>=5){$_SESSION['admin_login_attempts']=0;$_SESSION['admin_login_locked_until']=time()+60;}
-   $error='Invalid administrator email or password.';
-  }catch(PDOException $e){error_log('M6 admin login: '.$e->getMessage());$error='CRS database is not ready. Check database setup and try again.';}
+  else{
+   try{
+    $q=$pdo->prepare("SELECT user_id,full_name,email,password,role FROM users WHERE role='admin' AND (email=:email OR full_name=:name OR (:short_admin='admin' AND email='admin@crs.com')) LIMIT 1");
+    $q->execute(['email'=>$identity,'name'=>$identity,'short_admin'=>strtolower($identity)]);$user=$q->fetch();
+    if($user&&password_verify($password,$user['password'])){
+     session_regenerate_id(true);$_SESSION['user_id']=(int)$user['user_id'];$_SESSION['full_name']=$user['full_name'];$_SESSION['email']=$user['email'];$_SESSION['role']=$user['role'];
+     unset($_SESSION['admin_login_attempts'],$_SESSION['admin_login_locked_until']);header('Location: admin-dashboard.php');exit;
+    }
+    $_SESSION['admin_login_attempts']=(int)($_SESSION['admin_login_attempts']??0)+1;
+    if($_SESSION['admin_login_attempts']>=5){$_SESSION['admin_login_attempts']=0;$_SESSION['admin_login_locked_until']=time()+60;}
+    $error='Invalid administrator email or password.';
+   }catch(PDOException $e){error_log('M6 admin login: '.$e->getMessage());$error='CRS database is not ready. Check database setup and try again.';}
+  }
  }
 }
 ?>
@@ -69,10 +71,10 @@ a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
 .login-demo-fill:hover{background:var(--teal2)}
 .login-links{display:flex;justify-content:space-between;gap:10px;margin-top:18px;font-size:13px}
 .login-error{margin-bottom:16px;padding:11px 13px;border-radius:6px;background:var(--badbg);color:var(--bad)}
-@media(max-width:480px){
-    body{padding:16px}
-    .login-card{padding:22px 18px}
-    .login-links{flex-direction:column}
+@media (max-width: 480px) {
+    body{padding:16px;}
+    .login-card{padding:22px 18px;}
+    .login-links{flex-direction:column;}
 }
 /* Match the M7 admin pages typography. */
 body{font-family:'IBM Plex Sans',system-ui,-apple-system,"Segoe UI",sans-serif;}
