@@ -124,6 +124,44 @@ class PassengerCheckout
                 if ($existing['booking_status'] !== 'pending' || !in_array($existing['payment_status'], ['unpaid', 'failed'], true)) {
                     throw new RuntimeException('This booking can no longer be paid. Please contact support if you need help.');
                 }
+
+                $passengerRows = $this->db->prepare(
+                    'SELECT passenger_id FROM booking_passengers
+                     WHERE booking_id = :booking_id ORDER BY passenger_id'
+                );
+                $passengerRows->execute(['booking_id' => $bookingId]);
+                $storedPassengerIds = array_map('intval', $passengerRows->fetchAll(PDO::FETCH_COLUMN));
+                if (count($storedPassengerIds) !== count($passengers)) {
+                    throw new RuntimeException('Passenger records do not match this booking. Please contact support.');
+                }
+
+                $passengerUpdate = $this->db->prepare(
+                    'UPDATE booking_passengers
+                     SET passenger_name = :name, passenger_email = :email,
+                         passenger_phone = :phone, passenger_ic = :ic
+                     WHERE passenger_id = :passenger_id AND booking_id = :booking_id'
+                );
+                foreach ($passengers as $index => $passenger) {
+                    $passengerUpdate->execute([
+                        'name' => trim((string) $passenger['name']),
+                        'email' => trim((string) $passenger['email']),
+                        'phone' => trim((string) $passenger['phone']),
+                        'ic' => trim((string) $passenger['ic']),
+                        'passenger_id' => $storedPassengerIds[$index],
+                        'booking_id' => $bookingId,
+                    ]);
+                }
+
+                $amountUpdate = $this->db->prepare(
+                    "UPDATE bookings SET total_amount = :total
+                     WHERE booking_id = :booking_id AND user_id = :user_id
+                       AND booking_status = 'pending'"
+                );
+                $amountUpdate->execute([
+                    'total' => $summary['total'],
+                    'booking_id' => $bookingId,
+                    'user_id' => $userId,
+                ]);
             }
 
             $allocations = $this->findHeldAllocations($userId, $draft, $summary['seat_ids'], $bookingId, true);
