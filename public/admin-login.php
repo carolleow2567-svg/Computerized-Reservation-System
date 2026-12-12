@@ -94,9 +94,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     : 0;
 
                 if (
-                    !$windowStarted
-                    || $windowStarted + 600 <= $now
-                    || ($lockedUntil && $lockedUntil <= $now)
+                    $lockedUntil <= $now
+                    && (
+                        !$windowStarted
+                        || $windowStarted + 600 <= $now
+                        || ($lockedUntil && $lockedUntil <= $now)
+                    )
                 ) {
                     $resetAttempt = $pdo->prepare("
                         UPDATE admin_login_attempts
