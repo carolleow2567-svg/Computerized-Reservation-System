@@ -47,7 +47,7 @@ class PassengerCheckout
             throw new RuntimeException('Your seat hold has expired or is no longer valid. Please select your seats again.');
         }
 
-        $seatRows = $this->findSeatRows((int) $draft['schedule_id'], $seatIds);
+        $seatRows = $this->findSeatRows((int) $draft['schedule_id'], $seatIds, (string) $draft['class']);
         if (count($seatRows) !== $count) {
             throw new RuntimeException('One or more selected seats are no longer available for this train.');
         }
@@ -354,7 +354,7 @@ class PassengerCheckout
         return $rows;
     }
 
-    private function findSeatRows(int $scheduleId, array $seatIds): array
+    private function findSeatRows(int $scheduleId, array $seatIds, string $className): array
     {
         $marks = implode(',', array_fill(0, count($seatIds), '?'));
         $stmt = $this->db->prepare(
@@ -363,10 +363,11 @@ class PassengerCheckout
              INNER JOIN coaches c ON c.coach_id = s.coach_id
              INNER JOIN schedules sc ON sc.train_id = c.train_id
              WHERE sc.schedule_id = ?
+               AND c.class_name = ?
                AND s.seat_id IN ($marks)
              ORDER BY FIELD(s.seat_id, " . implode(',', array_map('intval', $seatIds)) . ')'
         );
-        $stmt->execute([$scheduleId, ...$seatIds]);
+        $stmt->execute([$scheduleId, $className, ...$seatIds]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
