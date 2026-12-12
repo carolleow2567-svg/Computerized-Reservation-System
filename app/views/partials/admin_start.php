@@ -9,10 +9,10 @@ $adminCrumb = $adminCrumb ?? '';
 $adminNav = [
  'dashboard'=>['admin-dashboard.php','Dashboard','<rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect>'],
  'profile'=>['admin-profile.php','Admin Profile','<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle>'],
- 'trains'=>['trains.php','Manage Trains','<rect x="5" y="3" width="14" height="14" rx="3"></rect><path d="M5 11h14M8 21l2-4M16 21l-2-4"></path>'],
- 'schedules'=>['schedules.php','Manage Schedules','<rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M3 9h18M8 2v4M16 2v4"></path>'],
- 'bookings'=>['bookings.php','Manage Bookings','<rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path>'],
- 'seats'=>['seat-inventory.php','Seat Inventory','<path d="M7 13h10l1 5H6l1-5Z"></path><path d="M7 13V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v7"></path>'],
+ 'trains'=>['admin-trains.php','Manage Trains','<rect x="5" y="3" width="14" height="14" rx="3"></rect><path d="M5 11h14M8 21l2-4M16 21l-2-4"></path>'],
+ 'schedules'=>['admin-schedules.php','Manage Schedules','<rect x="3" y="4" width="18" height="17" rx="2"></rect><path d="M3 9h18M8 2v4M16 2v4"></path>'],
+ 'bookings'=>['admin-bookings.php','Manage Bookings','<rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M8 8h8M8 12h8M8 16h5"></path>'],
+ 'seats'=>['admin-seat-inventory.php','Seat Inventory','<path d="M7 13h10l1 5H6l1-5Z"></path><path d="M7 13V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v7"></path>'],
 ];
 ?>
 <div class="shell">

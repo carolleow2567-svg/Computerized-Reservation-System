@@ -15,21 +15,21 @@ if (empty($_SESSION['csrf_token'])) {
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 if (!$id || $id <= 0) {
-    header('Location: schedules.php');
+    header('Location: admin-schedules.php');
     exit;
 }
 
 $schedule = $controller->show($id);
 
 if (!$schedule) {
-    header('Location: schedules.php');
+    header('Location: admin-schedules.php');
     exit;
 }
 
 // Cancelled or completed schedules are final and cannot be edited.
 if (in_array($schedule['status'], ['cancelled', 'completed'], true)) {
     $_SESSION['error'] = 'Cancelled or completed schedules cannot be edited.';
-    header('Location: schedules.php');
+    header('Location: admin-schedules.php');
     exit;
 }
 
@@ -119,7 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Fare must be a valid non-negative amount.';
     }
 
-    // Cancelling goes through schedule-cancel.php (booking checks);
+    // Cancelling goes through admin-schedule-cancel.php (booking checks);
     // completing is not an admin edit action.
     if (!in_array($data['status'], ['scheduled', 'delayed'], true)) {
         $errors[] = 'Invalid schedule status. Use the Cancel action to cancel a schedule.';
@@ -134,7 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $controller->update($id, $data);
 
             $_SESSION['success'] = 'Schedule updated successfully.';
-            header('Location: schedules.php');
+            header('Location: admin-schedules.php');
             exit;
 
         } catch (PDOException $e) {

@@ -11,14 +11,14 @@ $controller = new TrainController($pdo);
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 if (!$id || $id <= 0) {
-    header('Location: trains.php');
+    header('Location: admin-trains.php');
     exit;
 }
 
 $train = $controller->show($id);
 
 if (!$train) {
-    header('Location: trains.php');
+    header('Location: admin-trains.php');
     exit;
 }
 
@@ -75,7 +75,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $controller->update($id, $data);
 
                 $_SESSION['success'] = 'Train updated successfully.';
-                header('Location: trains.php');
+                header('Location: admin-trains.php');
                 exit;
 
             } catch (PDOException $e) {

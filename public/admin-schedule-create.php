@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $controller->create($data);
 
             $_SESSION['success'] = 'Schedule added successfully.';
-            header('Location: schedules.php');
+            header('Location: admin-schedules.php');
             exit;
 
         } catch (PDOException $e) {

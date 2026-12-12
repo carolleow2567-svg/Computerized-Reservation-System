@@ -19,7 +19,7 @@ require __DIR__ . '/../partials/admin_start.php';
             <h1>Add Train Schedule</h1>
             <p>Create a new train journey schedule.</p>
         </div>
-        <a href="schedules.php" class="btn-edit">Back to Schedules</a>
+        <a href="admin-schedules.php" class="btn-edit">Back to Schedules</a>
     </header>
 
     <section class="table-section">

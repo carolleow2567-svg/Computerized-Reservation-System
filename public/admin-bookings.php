@@ -98,7 +98,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
     </header>
 
     <section class="table-section" aria-label="Search and filters">
-        <form method="get" action="bookings.php" class="toolbar">
+        <form method="get" action="admin-bookings.php" class="toolbar">
             <div class="grow">
                 <label for="fSearch">Search</label>
                 <input id="fSearch" name="search" type="search" autocomplete="off"
@@ -127,8 +127,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                 <label for="fDate">Departure date</label>
                 <input id="fDate" name="departure_date" type="date" value="<?= e($dateFilter) ?>">
             </div>
-            <button type="submit" class="btn-primary">Filter</button>
-            <a href="bookings.php" class="btn-secondary" id="fClear">Clear</a>
+            <a href="admin-bookings.php" class="btn-secondary" id="fClear">Clear</a>
         </form>
         <div class="filter-count"><span id="fShown"><?= (int)$totalBookings ?></span> booking(s) found</div>
     </section>
@@ -245,20 +244,20 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                             <td>
                                 <div class="row-actions">
                                 <a
-                                    href="booking-edit.php?id=<?= (int)$booking['booking_id'] ?>"
+                                    href="admin-booking-edit.php?id=<?= (int)$booking['booking_id'] ?>"
                                     class="btn-view">
                                     View
                                 </a>
 
                                 <a
-                                    href="booking-edit.php?id=<?= (int)$booking['booking_id'] ?>"
+                                    href="admin-booking-edit.php?id=<?= (int)$booking['booking_id'] ?>"
                                     class="btn-edit">
                                     Edit
                                 </a>
 
                                 <?php if ($booking['booking_status'] !== 'cancelled'): ?>
                                     <a
-                                        href="booking-edit.php?id=<?= (int)$booking['booking_id'] ?>&action=cancel"
+                                        href="admin-booking-edit.php?id=<?= (int)$booking['booking_id'] ?>&action=cancel"
                                         class="btn-edit danger">
                                         Cancel
                                     </a>
@@ -281,7 +280,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
         <?php if ($totalPages > 1): ?>
             <nav class="pagination" aria-label="Booking pages" style="display:flex;gap:.5rem;justify-content:center;padding:1rem;">
                 <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-                    <a href="bookings.php?<?= e($pageQuery . ($pageQuery !== '' ? '&' : '') . 'page=' . $i) ?>"
+                    <a href="admin-bookings.php?<?= e($pageQuery . ($pageQuery !== '' ? '&' : '') . 'page=' . $i) ?>"
                        class="<?= $i === $currentPage ? 'btn-primary' : 'btn-secondary' ?>"
                        <?= $i === $currentPage ? 'aria-current="page"' : '' ?>><?= $i ?></a>
                 <?php endfor; ?>
