@@ -206,7 +206,7 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
 <?php else: ?>
     <?php if (isset($_GET['saved']) && $_GET['saved'] === '1'): ?>
         <div class="alert info" role="status">
-            Passenger details have been saved temporarily for this booking. The payment and booking-confirmation step is not connected yet.
+            Passenger details have been saved for this booking. Continue to Payment to complete the checkout.
         </div>
     <?php endif; ?>
 
