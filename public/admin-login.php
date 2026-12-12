@@ -201,30 +201,77 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-    <div class="error-message" style="margin-bottom:16px">Administrator access is required.</div>
-<?php endif;?>
-<?php if(isset($_GET['logged_out'])):?>
-    <div class="success-message" style="margin-bottom:16px">You have been signed out.</div>
-<?php endif;?>
-<?php if($error!==''):?>
-    <div class="login-error" role="alert"><?=esc($error)?></div>
-<?php endif;?>
-<div class="login-demo">
-    <div>Local demo: <strong id="adminDemoEmail">admin@crs.com</strong> / <strong id="adminDemoPassword">admin123</strong></div>
-    <button type="button" class="login-demo-fill" id="adminDemoFill">Fill demo details</button>
-</div>
-<form method="post" action="admin-login.php">
-    <input type="hidden" name="csrf_token" value="<?=esc($_SESSION['csrf_token'])?>">
-    <div class="login-field">
-        <label for="email">Email or Full Name</label>
-    <input id="email" type="text" name="email" placeholder="admin@crs.com" autocomplete="username" required autofocus>
+<?php if (isset($_GET['error'])): ?>
+    <div class="error-message" style="margin-bottom: 16px">
+        Administrator access is required.
     </div>
+<?php endif; ?>
+
+<?php if (isset($_GET['logged_out'])): ?>
+    <div class="success-message" style="margin-bottom: 16px">
+        You have been signed out.
+    </div>
+<?php endif; ?>
+
+<?php if ($error !== ''): ?>
+    <div class="login-error" role="alert">
+        <?= esc($error) ?>
+    </div>
+<?php endif; ?>
+
+<div class="login-demo">
+    <div>
+        Local demo:
+        <strong id="adminDemoEmail">admin@crs.com</strong>
+        /
+        <strong id="adminDemoPassword">admin123</strong>
+    </div>
+    <button
+        type="button"
+        class="login-demo-fill"
+        id="adminDemoFill"
+    >
+        Fill demo details
+    </button>
+</div>
+
+<form method="POST" action="admin-login.php">
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="<?= esc($_SESSION['csrf_token']) ?>"
+    >
+
+    <div class="login-field">
+        <label for="email">Administrator email</label>
+        <input
+            id="email"
+            type="email"
+            name="email"
+            placeholder="admin@crs.com"
+            autocomplete="username"
+            required
+            autofocus
+        >
+    </div>
+
     <div class="login-field">
         <label for="password">Password</label>
-        <input id="password" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+        <input
+            id="password"
+            type="password"
+            name="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+        >
     </div>
-    <button type="submit" class="btn-primary login-submit">Sign In</button>
+
+    <button type="submit" class="btn-primary login-submit">
+        Sign in
+    </button>
 </form>
+
 <div class="login-links">
     <a href="setup_crs_database.php">Database setup</a>
     <a href="login.php">Passenger sign in</a>
