@@ -43,6 +43,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
         <meta name="viewport" content="width=device-width,initial-scale=1">
         <title>Administrator Sign In | RailMY CRS</title>
 <style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
 :root{--teal:#0F766E;--teal2:#0B5E58;--ink:#1B2430;--mut:#55616F;--line:#D9DFE6;--bad:#A62A20;--badbg:#FBE3E0;--ok:#0F6B3F;--okbg:#DCF2E5}
 *{box-sizing:border-box}
 .btn-primary{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:0 18px;border:1px solid var(--teal);border-radius:6px;background:var(--teal);color:#fff;font:inherit;font-weight:600;cursor:pointer}
@@ -73,6 +74,8 @@ a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
     .login-card{padding:22px 18px}
     .login-links{flex-direction:column}
 }
+/* Match the M7 admin pages typography. */
+body{font-family:'IBM Plex Sans',system-ui,-apple-system,"Segoe UI",sans-serif;}
 </style>
 </head>
 <body>
