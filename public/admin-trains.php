@@ -68,7 +68,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
             <p><?= count($trains) ?> train record(s) &middot; <span id="trainShown"><?= count($trains) ?></span> matching filters</p>
         </div>
 
-        <a href="train-create.php" class="btn-primary">
+        <a href="admin-train-create.php" class="btn-primary">
             + Add New Train
         </a>
     </header>
@@ -86,6 +86,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                 <input id="trainSearch" type="search" placeholder="Train number, name or station" autocomplete="off">
             </div>
             <div>
+                <label for="trainClass">Class</label>
                 <select id="trainClass">
                     <option value="">All</option>
 
@@ -206,7 +207,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                     </button>
 
                                     <a
-                                        href="train-edit.php?id=<?= e($train['train_id']) ?>"
+                                        href="admin-train-edit.php?id=<?= e($train['train_id']) ?>"
                                         class="btn-edit"
                                         aria-label="Edit <?= e($train['train_number']) ?>">
                                         Edit
@@ -214,7 +215,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
 
                                     <?php if ($train['status'] === 'active'): ?>
                                         <form method="POST"
-                                              action="train-deactivate.php"
+                                              action="admin-train-deactivate.php"
                                               style="display:inline;"
                                               onsubmit="return confirm('Are you sure you want to deactivate this train?');">
 
@@ -291,7 +292,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
 
         <div class="booking-dialog-actions">
             <button type="button" class="btn-close" onclick="this.closest('dialog').close()">Close</button>
-            <a href="train-edit.php?id=<?= e($train['train_id']) ?>" class="btn-primary">Edit Train</a>
+            <a href="admin-train-edit.php?id=<?= e($train['train_id']) ?>" class="btn-primary">Edit Train</a>
         </div>
 
     </dialog>

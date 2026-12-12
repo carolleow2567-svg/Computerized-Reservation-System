@@ -106,7 +106,9 @@ try {
         '05_m2_seats_for_existing_trains.sql',
         '03_m4_extra.sql',
         '06_m1_demo_accounts.sql',
-        'enquiries.sql'
+        'enquiries.sql',
+        '07_m5_passenger_profile.sql',
+        '08_m6_admin_login_attempts.sql'
     ] as $sqlFile) {
         $runSqlFile($pdo, $databaseDir . $sqlFile);
     }
@@ -264,7 +266,7 @@ try {
     }
 
     $counts = [];
-    foreach (['users', 'trains', 'schedules', 'bookings', 'cancellation_requests', 'enquiries'] as $table) {
+    foreach (['users', 'trains', 'schedules', 'bookings', 'cancellation_requests', 'enquiries', 'passenger_preferences', 'admin_login_attempts'] as $table) {
         $counts[$table] = $tableExists($pdo, $table)
             ? (int) $pdo->query("SELECT COUNT(*) FROM `{$table}`")->fetchColumn()
             : 0;

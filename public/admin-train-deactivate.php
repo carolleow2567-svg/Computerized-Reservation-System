@@ -8,7 +8,7 @@ require_once __DIR__ . '/../app/controllers/TrainController.php';
 $controller = new TrainController($pdo);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: trains.php');
+    header('Location: admin-trains.php');
     exit;
 }
 
@@ -19,7 +19,7 @@ if (
     !hash_equals($_SESSION['csrf_token'], $token)
 ) {
     $_SESSION['error'] = 'Invalid request. Please try again.';
-    header('Location: trains.php');
+    header('Location: admin-trains.php');
     exit;
 }
 
@@ -27,7 +27,7 @@ $id = filter_input(INPUT_POST, 'train_id', FILTER_VALIDATE_INT);
 
 if (!$id || $id <= 0) {
     $_SESSION['error'] = 'Invalid train ID.';
-    header('Location: trains.php');
+    header('Location: admin-trains.php');
     exit;
 }
 
@@ -49,5 +49,5 @@ if (!$train) {
     }
 }
 
-header('Location: trains.php');
+header('Location: admin-trains.php');
 exit;
