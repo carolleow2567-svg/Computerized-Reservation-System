@@ -303,7 +303,7 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
             <?php else: ?>
                 <button class="btn gold wide" type="button" disabled>Save passenger details to continue</button>
             <?php endif; ?>
-            <p class="pd-pending-note">Payment is not available in this build yet. Your passenger details are stored temporarily in this session and no booking has been confirmed.</p>
+            <p class="pd-pending-note">Your passenger details are stored temporarily in this session. The booking will only be created and confirmed after a successful demo payment.</p>
         </aside>
     </div>
 <?php endif; ?>
