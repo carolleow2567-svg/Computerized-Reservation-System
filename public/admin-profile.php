@@ -126,10 +126,6 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                 <h1>Admin Profile Studio</h1>
                 <p>Customize your administrator identity, security credentials, and workspace defaults.</p>
             </div>
-            <div class="topbar-actions">
-                <a href="admin-dashboard.php" class="quick-pill">&larr; Back to Dashboard</a>
-
-            </div>
         </header>
 
         <?php if ($successMsg !== ''): ?>
