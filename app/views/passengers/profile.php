@@ -12,9 +12,18 @@ $nameParts = preg_split('/\s+/', $fullName, -1, PREG_SPLIT_NO_EMPTY);
 $initials = '';
 
 if (!empty($nameParts)) {
-    $firstInitial = mb_substr($nameParts[0], 0, 1, 'UTF-8');
-    $lastInitial = mb_substr($nameParts[count($nameParts) - 1], 0, 1, 'UTF-8');
-    $initials = mb_strtoupper($firstInitial . $lastInitial, 'UTF-8');
+    $firstInitial = function_exists('mb_substr')
+        ? mb_substr($nameParts[0], 0, 1, 'UTF-8')
+        : substr($nameParts[0], 0, 1);
+
+    $lastName = $nameParts[count($nameParts) - 1];
+    $lastInitial = function_exists('mb_substr')
+        ? mb_substr($lastName, 0, 1, 'UTF-8')
+        : substr($lastName, 0, 1);
+
+    $initials = function_exists('mb_strtoupper')
+        ? mb_strtoupper($firstInitial . $lastInitial, 'UTF-8')
+        : strtoupper($firstInitial . $lastInitial);
 }
 
 $memberSince = !empty($passenger['created_at'])
@@ -22,7 +31,6 @@ $memberSince = !empty($passenger['created_at'])
     : 'Not available';
 
 $homeStationId = $passenger['home_station_id'] ?? '';
-$homeStationName = $passenger['home_station'] ?? '';
 $icNumber = trim((string) ($passenger['ic_number'] ?? ''));
 
 if ($icNumber === '') {
@@ -454,16 +462,24 @@ require __DIR__ . '/../partials/passenger_nav.php';
         preferences = { ...defaultPreferences };
     }
 
+    const savePreferences = () => {
+        try {
+            localStorage.setItem(
+                preferenceKey,
+                JSON.stringify(preferences)
+            );
+        } catch (error) {
+            // Keep the controls usable when browser storage is unavailable.
+        }
+    };
+
     document.querySelectorAll('[data-preference]').forEach((toggle) => {
         const preference = toggle.dataset.preference;
         toggle.checked = Boolean(preferences[preference]);
 
         toggle.addEventListener('change', () => {
             preferences[preference] = toggle.checked;
-            localStorage.setItem(
-                preferenceKey,
-                JSON.stringify(preferences)
-            );
+            savePreferences();
         });
     });
 
@@ -472,10 +488,7 @@ require __DIR__ . '/../partials/passenger_nav.php';
 
     languageSelect.addEventListener('change', () => {
         preferences.language = languageSelect.value;
-        localStorage.setItem(
-            preferenceKey,
-            JSON.stringify(preferences)
-        );
+        savePreferences();
     });
 
     const logoutDialog = document.getElementById('logoutDialog');
