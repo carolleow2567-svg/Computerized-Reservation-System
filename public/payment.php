@@ -55,7 +55,7 @@ try {
     $error = 'We could not load your checkout details. Please try again.';
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $summary !== null) {
     csrf_check();
 
     $paymentMethod = (string) ($_POST['payment_method'] ?? 'card');
@@ -65,6 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
     $termsAccepted = isset($_POST['terms']) && $_POST['terms'] === '1';
 
     if (!$termsAccepted) {
+        $paymentFailed = false;
         $error = 'Please accept the booking and cancellation terms before continuing.';
     } else {
         try {
