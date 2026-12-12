@@ -1,356 +1,362 @@
-/* Help & Contact page styles. Shared navigation and page frame are in passenger-nav.css. */
+/* Help & Contact page — styled to match the RailMY passenger prototype. */
 .m5-help-page,
-.m5-help-page * { box-sizing: border-box; }
+.m5-help-page * {
+    box-sizing: border-box;
+}
 
 .m5-help-page {
-  width: 100%;
-  max-width: 1180px;
-  min-width: 0;
-  flex: 1 1 auto;
-  margin: 0 auto;
-  padding: 28px 20px 44px;
-  color: #14213D;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-width: 1180px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 24px 20px 40px;
+    color: #14213D;
+    font: 400 15px/1.5 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 .m5-help-heading {
-  margin: 0 0 22px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  text-align: left;
+    min-width: 0;
 }
 
 .m5-help-heading h1 {
-  margin: 0 0 6px;
-  color: #0B2A5B;
-  font: 800 clamp(25px, 3vw, 32px)/1.2 Figtree, system-ui, sans-serif;
+    margin: 0;
+    color: #0B2A5B;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.2;
 }
 
 .m5-help-heading p {
-  max-width: 760px;
-  margin: 0;
-  color: #4A5A73;
-  font: 400 15px/1.55 Figtree, system-ui, sans-serif;
+    margin: 6px 0 0;
+    color: #4A5A73;
+    font-size: 15px;
+    line-height: 1.5;
 }
 
 .m5-help-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(340px, .88fr);
-  gap: 20px;
-  align-items: start;
-  min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 20px;
+    min-width: 0;
 }
 
-.m5-help-side {
-  display: grid;
-  gap: 20px;
-  min-width: 0;
+.m5-help-left {
+    display: flex;
+    flex: 999 1 500px;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.m5-help-right {
+    display: flex;
+    flex: 1 1 340px;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-width: 460px;
+    min-width: 0;
 }
 
 .m5-help-card {
-  min-width: 0;
-  padding: 22px;
-  border: 1px solid #D5DFEC;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 4px 16px rgba(11, 42, 91, .05);
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid #D5DFEC;
+    border-radius: 14px;
+    background: #fff;
 }
 
-.m5-help-card-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid #E6EDF5;
+.m5-help-section-title {
+    margin: 0 0 16px;
+    color: #0B2A5B;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1.35;
 }
 
-.m5-help-card-heading h2 {
-  margin: 0 0 4px;
-  color: #0B2A5B;
-  font: 700 19px/1.3 Figtree, system-ui, sans-serif;
+.m5-help-search-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
 }
 
-.m5-help-card-heading p {
-  margin: 0;
-  color: #4A5A73;
-  font: 400 13px/1.5 Figtree, system-ui, sans-serif;
+.m5-help-label {
+    display: block;
+    margin: 0;
+    color: #14213D;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.m5-help-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid #8FA3BF;
+    border-radius: 10px;
+    background: #fff;
+    color: #14213D;
+    font: inherit;
+    line-height: 1.4;
+}
+
+.m5-help-input:focus {
+    outline: 3px solid #BDD6F2;
+    border-color: #0B2A5B;
+}
+
+.m5-help-input::placeholder {
+    color: #718096;
+    opacity: 1;
+}
+
+.m5-help-input[type="search"] {
+    appearance: none;
 }
 
 .m5-help-count {
-  flex: 0 0 auto;
-  color: #4A5A73;
-  font: 600 12px/1.4 Figtree, system-ui, sans-serif;
+    margin: -6px 0 0;
+    color: #4A5A73;
+    font-size: 13px;
+    line-height: 1.4;
 }
 
-.m5-help-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+.m5-help-faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
 }
 
-.m5-help-search {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  height: 44px;
-  min-height: 44px;
-  margin: 0 0 12px;
-  padding: 0 13px;
-  border: 1px solid #B8C8DC;
-  border-radius: 10px;
-  background: #fff;
-  color: #14213D;
-  font: 400 14px/1.4 Figtree, system-ui, sans-serif;
+.m5-help-faq-item {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid #D5DFEC;
+    border-radius: 12px;
+    background: #fff;
 }
 
-.m5-help-search:focus,
-.m5-help-field input:focus,
-.m5-help-field select:focus,
-.m5-help-field textarea:focus {
-  outline: 3px solid #E6F0FB;
-  outline-offset: 0;
-  border-color: #0B2A5B;
+.m5-help-faq-item[hidden] {
+    display: none !important;
 }
-
-.m5-help-faq-item,
-.m5-help-question,
-.m5-help-answer { min-width: 0; }
-
-.m5-help-faq-item { border-bottom: 1px solid #E6EDF5; }
-.m5-help-faq-item:last-child { border-bottom: 0; }
 
 .m5-help-question {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  width: 100%;
-  padding: 15px 2px;
-  border: 0;
-  background: transparent;
-  color: #0B2A5B;
-  text-align: left;
-  font: 700 14px/1.45 Figtree, system-ui, sans-serif;
-  cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 12px 16px;
+    border: 0;
+    background: #fff;
+    color: #0B2A5B;
+    font: inherit;
+    font-weight: 700;
+    line-height: 1.45;
+    text-align: left;
+    cursor: pointer;
 }
 
-.m5-help-question:hover { color: #1F5FA8; }
+.m5-help-question:hover {
+    background: #E6F0FB;
+}
+
+.m5-help-question:focus-visible,
+.m5-help-submit:focus-visible {
+    outline: 3px solid #BDD6F2;
+    outline-offset: 2px;
+}
 
 .m5-help-question > span:first-child {
-  min-width: 0;
-  overflow-wrap: anywhere;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .m5-help-icon {
-  display: grid;
-  flex: 0 0 28px;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
-  overflow: hidden;
-  border-radius: 50%;
-  background: #E6F0FB;
-  color: #0B2A5B;
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1;
+    display: grid;
+    flex: 0 0 28px;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #E6F0FB;
+    color: #0B2A5B;
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1;
 }
 
 .m5-help-faq-item.open .m5-help-icon {
-  background: #0B2A5B;
-  color: #fff;
+    background: #0B2A5B;
+    color: #fff;
 }
 
 .m5-help-answer {
-  display: none;
-  padding: 0 42px 15px 2px;
-  color: #4A5A73;
-  font: 400 13px/1.65 Figtree, system-ui, sans-serif;
+    padding: 0 16px 16px;
+    color: #4A5A73;
+    font-size: 15px;
+    line-height: 1.5;
 }
 
-.m5-help-faq-item.open .m5-help-answer { display: block; }
+.m5-help-answer[hidden] {
+    display: none;
+}
 
 .m5-help-no-results {
-  margin: 12px 0 0;
-  padding: 14px;
-  border-radius: 10px;
-  background: #F4F6FA;
-  color: #4A5A73;
-  font-size: 13px;
+    text-align: center;
 }
 
-.m5-help-contact-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-width: 0;
-  padding: 12px 0;
-  border-bottom: 1px solid #E6EDF5;
+.m5-help-no-results strong {
+    display: block;
+    color: #14213D;
+    font-size: 14px;
+    font-weight: 700;
 }
 
-.m5-help-contact-item:last-of-type { border-bottom: 0; }
-
-.m5-help-contact-icon {
-  display: grid;
-  flex: 0 0 36px;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  max-width: 36px;
-  padding: 0;
-  overflow: hidden;
-  border-radius: 9px;
-  background: #E6F0FB;
-  color: #0B2A5B;
-  font-size: 16px;
-  line-height: 1;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.m5-help-contact-item > div {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.m5-help-contact-item strong,
-.m5-help-contact-item a,
-.m5-help-contact-item span { display: block; }
-
-.m5-help-contact-item strong {
-  margin: 0 0 3px;
-  color: #14213D;
-  font-size: 13px;
-}
-
-.m5-help-contact-item a,
-.m5-help-contact-item div > span {
-  max-width: 100%;
-  color: #4A5A73;
-  font-size: 13px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.m5-help-contact-item a {
-  color: #1F5FA8;
-  text-decoration: underline;
-}
-
-.m5-help-note {
-  margin: 12px 0 0;
-  color: #718096;
-  font-size: 11px;
-  line-height: 1.5;
+.m5-help-no-results p {
+    margin: 6px 0 0;
+    color: #4A5A73;
+    font-size: 13px;
 }
 
 .m5-help-form {
-  display: grid;
-  gap: 13px;
-  min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
 }
 
 .m5-help-field {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-
-.m5-help-field label {
-  color: #14213D;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.m5-help-field input,
-.m5-help-field select,
-.m5-help-field textarea {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  min-height: 44px;
-  margin: 0;
-  padding: 0 12px;
-  border: 1px solid #B8C8DC;
-  border-radius: 9px;
-  background: #fff;
-  color: #14213D;
-  font: 400 14px/1.4 Figtree, system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
 }
 
 .m5-help-field select {
-  padding-right: 34px;
-  cursor: pointer;
+    padding-right: 34px;
+    cursor: pointer;
 }
 
-.m5-help-field textarea {
-  min-height: 112px;
-  padding: 11px 12px;
-  font: 400 14px/1.5 Figtree, system-ui, sans-serif;
-  resize: vertical;
+.m5-help-textarea {
+    min-height: 130px;
+    padding: 10px 12px;
+    line-height: 1.5;
+    resize: vertical;
 }
 
 .m5-help-submit {
-  justify-self: start;
-  min-height: 44px;
-  padding: 0 22px;
-  border: 1px solid #F4A21D;
-  border-radius: 10px;
-  background: #F4A21D;
-  color: #0B2A5B;
-  font: 700 14px Figtree, system-ui, sans-serif;
-  cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-start;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid #F4A21D;
+    border-radius: 10px;
+    background: #F4A21D;
+    color: #0B2A5B;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
 }
 
 .m5-help-submit:hover {
-  border-color: #DD8F0A;
-  background: #DD8F0A;
+    border-color: #DD8F0A;
+    background: #DD8F0A;
 }
 
-.m5-help-form-message {
-  min-height: 0;
-  margin: 0;
-  color: #4A5A73;
-  font-size: 13px;
+.m5-help-alert {
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.5;
 }
 
-.m5-help-form-message:empty { display: none; }
-.m5-help-form-message.success { color: #0E7A4B; }
-.m5-help-form-message.error { color: #B3261E; }
-
-@media (max-width: 850px) {
-  .m5-help-layout { grid-template-columns: 1fr; }
-  .m5-help-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.m5-help-alert.success {
+    background: #E3F5EC;
+    color: #0E7A4B;
 }
 
-@media (max-width: 620px) {
-  .m5-help-page { padding: 22px 16px 34px; }
-  .m5-help-side { grid-template-columns: 1fr; }
-  .m5-help-card { padding: 18px; }
-  .m5-help-card-heading { flex-direction: column; }
-  .m5-help-submit { width: 100%; }
-  .m5-help-contact-icon {
-    flex-basis: 34px;
-    width: 34px;
-    min-width: 34px;
-    max-width: 34px;
-    height: 34px;
-  }
+.m5-help-alert.error {
+    background: #FDEAE8;
+    color: #B3261E;
+}
+
+.m5-help-details {
+    display: grid;
+    grid-template-columns: minmax(68px, auto) minmax(0, 1fr);
+    gap: 10px 14px;
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.m5-help-details dt {
+    color: #4A5A73;
+}
+
+.m5-help-details dd {
+    min-width: 0;
+    margin: 0;
+    color: #14213D;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.m5-help-details a {
+    color: #1F5FA8;
+    overflow-wrap: anywhere;
+}
+
+.m5-help-note {
+    margin: 14px 0 0;
+    color: #718096;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+    .m5-help-page {
+        padding: 20px 18px 32px;
+    }
+
+    .m5-help-right {
+        flex-basis: 100%;
+        max-width: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .m5-help-page {
+        padding-right: 16px;
+        padding-left: 16px;
+    }
+
+    .m5-help-card {
+        padding: 18px;
+    }
+
+    .m5-help-submit {
+        width: 100%;
+    }
+
+    .m5-help-details {
+        grid-template-columns: minmax(62px, auto) minmax(0, 1fr);
+        gap: 8px 10px;
+    }
 }
