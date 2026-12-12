@@ -191,6 +191,8 @@ if ($initials === '') {
     $initials = 'AD';
 }
 
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
