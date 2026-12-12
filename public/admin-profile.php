@@ -1,8 +1,10 @@
 <?php
 // public/admin-profile.php - Admin Profile & Identity Customizer (M6)
-session_start();
-require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/helpers/auth.php';
+
+start_secure_session();
+
+$pdo = require __DIR__ . '/../app/config/database.php';
 
 // Strict Role-Based Access Control: Admin only
 require_admin();
