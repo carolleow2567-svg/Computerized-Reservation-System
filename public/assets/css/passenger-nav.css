@@ -168,13 +168,18 @@ body:has(.pn-bar) *::after {
 
 /* One shared content frame for every authenticated passenger page. */
 body:has(.pn-bar) .pn-page {
-  display: block;
   width: 100%;
   max-width: 1180px;
   min-width: 0;
   flex: 1 1 auto;
   margin: 0 auto;
   padding: 24px 20px 40px;
+}
+
+body:has(.pn-bar) .pn-page.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 body:has(.pn-bar) .pn-page-heading {
