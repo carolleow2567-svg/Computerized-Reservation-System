@@ -144,38 +144,6 @@ body.home-page {
 }
 
 /* NAVIGATION BAR */
-
-.home-navbar {
-    background: #102e5c;
-    color: white;
-    padding: 18px 40px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.home-brand {
-    font-size: 22px;
-    font-weight: bold;
-}
-
-.home-brand span {
-    color: #ffa51f;
-}
-
-.logout-btn {
-    background: #f6a21a;
-    color: #102e5c;
-    text-decoration: none;
-    padding: 10px 18px;
-    border-radius: 5px;
-    font-weight: bold;
-}
-
-.logout-btn:hover {
-    background: #e8930b;
-}
-
 /* MAIN CONTENT */
 
 .home-container {
@@ -246,23 +214,10 @@ body.home-page {
 }
 
 /* FOOTER */
-
-.home-footer {
-    text-align: center;
-    color: #66758a;
-    padding: 30px 15px;
-    margin-top: 40px;
-    border-top: 1px solid #d3deed;
-}
-
 /* RESPONSIVE */
 
 @media (max-width: 700px) {
-    .home-navbar {
-        padding: 16px 20px;
-    }
-
-    .home-container {
+.home-container {
         margin: 25px auto;
     }
 
@@ -425,27 +380,6 @@ body {
 /* =================================
    PASSENGER DASHBOARD
 ================================= */
-
-.home-navbar {
-    padding: 20px 6%;
-    box-shadow: 0 3px 15px rgba(0,0,0,0.08);
-}
-
-.home-brand {
-    font-size: 25px;
-    letter-spacing: 0.5px;
-}
-
-.logout-btn {
-    padding: 10px 22px;
-    border-radius: 7px;
-    transition: background 0.2s, transform 0.2s;
-}
-
-.logout-btn:hover {
-    transform: translateY(-2px);
-}
-
 /* Main content */
 
 .home-container {
@@ -551,13 +485,6 @@ body {
 }
 
 /* Footer */
-
-.home-footer {
-    font-size: 12px;
-    background: #ffffff;
-    border-top: 1px solid var(--border);
-}
-
 /* =================================
    RESPONSIVE DESIGN
 ================================= */
@@ -581,12 +508,7 @@ body {
         padding: 30px 24px;
         border-radius: 12px;
     }
-
-    .home-navbar {
-        padding: 16px 20px;
-    }
-
-    .home-container {
+.home-container {
         margin: 25px auto;
         padding: 0 18px;
     }
