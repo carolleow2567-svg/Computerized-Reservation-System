@@ -8,23 +8,37 @@ class SeatModel
     /** Seat is blocked for a journey when another allocation overlaps its segment. */
     private const OVERLAP = "a.from_seq < ? AND a.to_seq > ?";
 
-    /**
-     * A seat is taken by a pending/confirmed booking in booking_seats (M3/M4's table).
-     * booking_seats.coach_number may be a real coach code (G1) or a plain letter (F, C, A):
-     * a real code matches that coach exactly; any other value matches by class + seat number.
-     * %s = SQL expression for the schedule id.
-     */
-    private const BOOKED = "EXISTS (SELECT 1 FROM booking_seats bs
-                                     JOIN bookings b ON b.booking_id = bs.booking_id
-                                    WHERE b.schedule_id = %s AND b.booking_status IN ('pending','confirmed')
-                                      AND bs.seat_number = se.seat_number AND bs.class_name = co.class_name
-                                      AND (bs.coach_number = co.coach_code
-                                           OR NOT EXISTS (SELECT 1 FROM coaches c2
-                                                           WHERE c2.train_id = co.train_id AND c2.coach_code = bs.coach_number)))";
+    /** True when booking_seats has a seat_id column (then seats are matched by id). */
+    private bool $hasSeatId = false;
 
     public function __construct(private PDO $pdo)
     {
         $this->pdo->exec("SET time_zone = '+08:00'");
+        try {
+            $this->hasSeatId = (bool) $this->pdo->query("SHOW COLUMNS FROM booking_seats LIKE 'seat_id'")->fetch();
+        } catch (PDOException $ex) {
+            $this->hasSeatId = false;
+        }
+    }
+
+    /**
+     * SQL: this seat (alias se, coach alias co) is taken by a pending/confirmed booking.
+     * With booking_seats.seat_id the match is by id. Rows without seat_id (older bookings) and
+     * databases without the column are matched by text: a real coach code matches that coach,
+     * any other value (F, C, A) matches by class + seat number.
+     * $schedule = SQL expression for the schedule id.
+     */
+    private function booked(string $schedule): string
+    {
+        $text = "bs.seat_number = se.seat_number AND bs.class_name = co.class_name
+                 AND (bs.coach_number = co.coach_code
+                      OR NOT EXISTS (SELECT 1 FROM coaches c2
+                                      WHERE c2.train_id = co.train_id AND c2.coach_code = bs.coach_number))";
+        $match = $this->hasSeatId ? "(bs.seat_id = se.seat_id OR (bs.seat_id IS NULL AND $text))" : "($text)";
+        return "EXISTS (SELECT 1 FROM booking_seats bs
+                         JOIN bookings b ON b.booking_id = bs.booking_id
+                        WHERE b.schedule_id = $schedule AND b.booking_status IN ('pending','confirmed')
+                          AND $match)";
     }
 
     /* ---------------- lookups ---------------- */
@@ -62,7 +76,7 @@ class SeatModel
                              AND (a.allocation_status = 'confirmed'
                                   OR (a.allocation_status = 'held' AND a.hold_expires_at > NOW() AND a.user_id <> :u))
                      )
-                     AND NOT " . sprintf(self::BOOKED, 's.schedule_id') . ") AS free
+                     AND NOT " . $this->booked('s.schedule_id') . ") AS free
             FROM schedules s
             JOIN trains t ON t.train_id = s.train_id AND t.status = 'active'
             JOIN v_schedule_stops f  ON f.schedule_id  = s.schedule_id AND f.station_id  = :f
@@ -213,7 +227,7 @@ class SeatModel
                      WHERE a.schedule_id = ? AND a.seat_id = se.seat_id AND " . self::OVERLAP . "
                        AND (a.allocation_status = 'confirmed'
                             OR (a.allocation_status = 'held' AND a.hold_expires_at > NOW() AND a.user_id <> ?)))
-                    OR " . sprintf(self::BOOKED, '?') . ") AS busy
+                    OR " . $this->booked('?') . ") AS busy
             FROM seats se JOIN coaches co ON co.coach_id = se.coach_id
            WHERE co.train_id = ? AND co.class_name = ?
            ORDER BY co.coach_code, CAST(se.seat_number AS UNSIGNED), se.seat_number";
@@ -301,7 +315,7 @@ class SeatModel
                 "SELECT COUNT(*)
                    FROM seats se JOIN coaches co ON co.coach_id = se.coach_id
                   WHERE se.seat_id IN ($in)
-                    AND " . sprintf(self::BOOKED, '?') . ""
+                    AND " . $this->booked('?') . ""
             );
             $stmt->execute([...$ids, $scheduleId]);
             if ((int) $stmt->fetchColumn() > 0) {
