@@ -1,5 +1,5 @@
 <?php
-/** Expects: $pageTitle (string), $step (1 = Search, 2 = Seats) */
+/** Expects: $pageTitle (string), $step (1 = Search, 2 = Seats, 3 = Passenger details) */
 $pageTitle = $pageTitle ?? 'RailMY';
 $step      = $step ?? 0;
 $userName  = $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'Passenger';
@@ -16,6 +16,11 @@ $stepNames = ['Search', 'Seats', 'Passenger details', 'Payment', 'E-ticket'];
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="assets/css/m2.css">
 <link rel="stylesheet" href="assets/css/passenger-nav.css">
+<?php if (isset($pageStyles) && is_array($pageStyles)): ?>
+  <?php foreach ($pageStyles as $pageStyle): ?>
+    <link rel="stylesheet" href="<?= e($pageStyle) ?>">
+  <?php endforeach; ?>
+<?php endif; ?>
 </head>
 <body>
 <?php $navActive = $navActive ?? 'search'; require __DIR__ . '/passenger_nav.php'; ?>
