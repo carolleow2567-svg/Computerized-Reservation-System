@@ -23,6 +23,7 @@
     methodButtons.forEach((button) => {
         button.addEventListener('click', () => setMethod(button.dataset.method));
     });
+    setMethod(methodInput.value || 'card');
 
     const setError = (field, message) => {
         const target = document.querySelector('[data-error-for="' + field.id + '"]');
