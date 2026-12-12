@@ -23,7 +23,7 @@ $stepNames = ['Search', 'Seats', 'Passenger details', 'Payment', 'E-ticket'];
 </head>
 <body>
 <?php $navActive = $navActive ?? 'search'; require __DIR__ . '/passenger_nav.php'; ?>
-<main class="pn-page pn-page-flow">
+<main class="wrap page">
 <?php if ($step): ?>
   <ol class="steps" aria-label="Booking progress">
   <?php foreach ($stepNames as $i => $label): $n = $i + 1; ?>
