@@ -37,7 +37,7 @@ $fullName = $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'Passenger';
     <?php $navActive = 'home'; require __DIR__ . '/../app/views/partials/passenger_nav.php'; ?>
 
     <!-- MAIN CONTENT -->
-    <main class="pn-page home-container">
+    <main class="pn-page">
 
         <!-- WELCOME SECTION -->
         <section class="welcome-card">
