@@ -213,6 +213,14 @@ body {
 }
 
 /* Passenger Home dashboard content; the shared shell comes from passenger-nav.css. */
+body.home-page { font-size: 13px; }
+
+.home-container {
+  max-width: 1150px;
+  margin: 45px auto;
+  padding: 0 25px;
+}
+
 .welcome-card {
   position: relative;
   overflow: hidden;
@@ -303,6 +311,7 @@ body {
   .login-left h1 { font-size: 28px; }
   .login-left h2 { margin-top: 20px; font-size: 24px; }
   .login-card { padding: 30px 24px; }
+  .home-container { margin: 25px auto; padding: 0 18px; }
   .welcome-card { padding: 25px; }
   .welcome-card h1 { font-size: 24px; }
   .dashboard-title { font-size: 21px; }
