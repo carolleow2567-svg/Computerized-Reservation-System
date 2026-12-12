@@ -89,8 +89,22 @@ try {
             b.total_amount,
             b.booking_status,
             b.booking_date,
-            u.full_name AS passenger_name,
-            u.email AS passenger_email,
+            u.full_name AS account_holder,
+            u.email AS account_email,
+            (
+                SELECT GROUP_CONCAT(
+                    bp.passenger_name
+                    ORDER BY bp.passenger_id
+                    SEPARATOR ', '
+                )
+                FROM booking_passengers bp
+                WHERE bp.booking_id = b.booking_id
+            ) AS passenger_names,
+            (
+                SELECT COUNT(*)
+                FROM booking_passengers bp
+                WHERE bp.booking_id = b.booking_id
+            ) AS passenger_count,
             COALESCE(t.train_name, 'Intercity Express') AS train_name,
             COALESCE(t.train_number, 'TR-100') AS train_number,
             COALESCE(s_orig.station_name, 'Origin') AS origin,
@@ -597,8 +611,13 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                         <tr data-status="<?= esc($statusVal) ?>">
                                             <td class="mono"><?= esc($b['booking_reference']) ?></td>
                                             <td>
-                                                <div style="font-weight:600;color:var(--ink);"><?= esc($b['passenger_name'] ?? 'Passenger') ?></div>
-                                                <div style="font-size:12px;color:var(--ink-muted);"><?= esc($b['passenger_email'] ?? '') ?></div>
+                                                <?php if (!empty($b['passenger_names'])): ?>
+                                                    <div style="font-weight:600;color:var(--ink);"><?= esc($b['passenger_names']) ?></div>
+                                                    <div style="font-size:12px;color:var(--ink-muted);"><?= (int)$b['passenger_count'] ?> passenger(s)</div>
+                                                <?php else: ?>
+                                                    <div style="font-weight:600;color:var(--ink);"><?= esc($b['account_holder'] ?? 'Unknown account holder') ?></div>
+                                                    <div style="font-size:12px;color:var(--ink-muted);">Account holder · Passenger record unavailable</div>
+                                                <?php endif; ?>
                                             </td>
                                             <td>
                                                 <div style="font-weight:500;">
