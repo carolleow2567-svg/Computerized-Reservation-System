@@ -67,7 +67,7 @@ function tabUrl(string $tab, array $filters): string
 
     <div class="page-header">
         <h1 class="pn-page-heading">My bookings</h1>
-        <a href="train-search.php" class="btn btn-orange">Book a new trip</a>
+        <a href="train-search.php" class="pn-btn btn btn-orange">Book a new trip</a>
     </div>
 
     <div class="tabs">
@@ -95,8 +95,8 @@ function tabUrl(string $tab, array $filters): string
         </div>
 
         <div class="filter-actions">
-            <button type="submit" class="btn btn-navy">Search</button>
-            <a href="booking-history.php?tab=<?= e($filters['tab']) ?>" class="btn btn-outline">Reset</a>
+            <button type="submit" class="pn-btn btn btn-navy">Search</button>
+            <a href="booking-history.php?tab=<?= e($filters['tab']) ?>" class="pn-btn btn btn-outline">Reset</a>
         </div>
     </form>
 
@@ -141,7 +141,7 @@ function tabUrl(string $tab, array $filters): string
                     </div>
 
                     <?php if ($b['booking_status'] === 'confirmed'): ?>
-                        <a href="eticket.php?id=<?= e($b['booking_id']) ?>" class="btn btn-navy">View e-ticket</a>
+                        <a href="eticket.php?id=<?= e($b['booking_id']) ?>" class="pn-btn btn btn-navy">View e-ticket</a>
                     <?php endif; ?>
 
                     <?php if ($b['can_cancel']): ?>
@@ -149,7 +149,7 @@ function tabUrl(string $tab, array $filters): string
                               onsubmit="return confirm('Request cancellation for this booking?');">
                             <input type="hidden" name="booking_id" value="<?= e($b['booking_id']) ?>">
                             <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
-                            <button type="submit" class="btn btn-danger">Cancel</button>
+                            <button type="submit" class="pn-btn btn btn-danger">Cancel</button>
                         </form>
                     <?php endif; ?>
                 </div>
