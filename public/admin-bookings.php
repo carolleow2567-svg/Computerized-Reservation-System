@@ -332,4 +332,23 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
 })();
 </script>
 
+<script>
+// Automatically apply booking filters when a filter value changes.
+(function () {
+    var form = document.querySelector('form.toolbar');
+    if (!form) { return; }
+    var search = form.querySelector('[name="search"]');
+    var timer;
+    form.querySelectorAll('select, input[type="date"]').forEach(function (field) {
+        field.addEventListener('change', function () { form.requestSubmit(); });
+    });
+    if (search) {
+        search.addEventListener('input', function () {
+            window.clearTimeout(timer);
+            timer = window.setTimeout(function () { form.requestSubmit(); }, 400);
+        });
+    }
+})();
+</script>
+
 <?php require __DIR__ . '/../app/views/partials/admin_end.php'; ?>
