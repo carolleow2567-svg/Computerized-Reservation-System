@@ -173,6 +173,26 @@ class PassengerCheckout
                 $bookingId = (int) $existing['booking_id'];
                 $bookingReference = (string) $existing['booking_reference'];
             } else {
+                $classQuery = $this->db->prepare(
+                    "
+                        SELECT class_id
+                        FROM classes
+                        WHERE class_name = :class_name
+                        LIMIT 1
+                    "
+                );
+                $classQuery->execute([
+                    'class_name' => (string) $draft['class'],
+                ]);
+
+                $classId = $classQuery->fetchColumn();
+
+                if (!$classId) {
+                    throw new RuntimeException(
+                        'The selected travel class is no longer available. Please select your seats again.'
+                    );
+                }
+
                 $bookingReference = $this->newBookingReference();
                 $stmt = $this->db->prepare(
                     "INSERT INTO bookings
@@ -198,7 +218,7 @@ class PassengerCheckout
                     'INSERT INTO booking_seats
                         (booking_id, passenger_id, class_id, coach_number, seat_number, class_name)
                      VALUES
-                        (:booking_id, :passenger_id, NULL, :coach, :seat, :class_name)'
+                        (:booking_id, :passenger_id, :class_id, :coach, :seat, :class_name)'
                 );
 
                 foreach ($passengers as $index => $passenger) {
@@ -215,6 +235,7 @@ class PassengerCheckout
                     $seatInsert->execute([
                         'booking_id' => $bookingId,
                         'passenger_id' => $passengerId,
+                        'class_id' => (int) $classId,
                         'coach' => $seat['coach_code'],
                         'seat' => $seat['seat_number'],
                         'class_name' => (string) $draft['class'],
