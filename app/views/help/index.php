@@ -1,178 +1,177 @@
 <?php
-// ==========================================
-// CRS - Help & Contact
-// ==========================================
+// Help & Contact page content. Form processing remains in public/help-contact.php.
+$escape = static function ($value): string {
+    return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+};
 
 $faqs = [
     [
-        'question' => 'How can I book a train ticket?',
-        'answer' => 'Go to the Train Schedule page, select your departure and destination, choose your preferred train and seat, then follow the booking instructions.'
+        'question' => 'How do I book a train ticket?',
+        'answer' => 'Search for your route and date, choose a train and class, pick your seats, enter passenger details and pay. Your e-ticket is issued immediately after payment.'
     ],
     [
-        'question' => 'How can I view my booking?',
-        'answer' => 'Open the My Bookings section to view your reservation details.'
+        'question' => 'How do I cancel a booking and get a refund?',
+        'answer' => 'Open My Bookings, choose an upcoming booking and select Cancel. Bookings cancelled at least 48 hours before departure receive an 80% refund within 7 working days.'
     ],
     [
-        'question' => 'Can I cancel my train booking?',
-        'answer' => 'Cancellation depends on the booking policy. Please contact our support team for assistance.'
+        'question' => 'Are there discounts for children and seniors?',
+        'answer' => 'Children aged 12 and below pay 50% of the fare and passengers aged 60 and above pay 20% less. Proof of age is required when boarding. Promo codes such as RAILMY10 and STUDENT can be applied at payment.'
     ],
     [
-        'question' => 'How can I download my e-ticket?',
-        'answer' => 'Open your booking details to view or download your e-ticket, if this feature is available.'
+        'question' => 'Which payment methods are accepted?',
+        'answer' => "Credit and debit cards, online banking (Maybank2u, CIMB Clicks, Public Bank, RHB Now, Bank Islam) and e-wallets such as Touch 'n Go eWallet and GrabPay."
     ],
     [
-        'question' => 'How can I update my passenger profile?',
-        'answer' => 'Open Passenger Profile and click Edit Profile to update your personal information.'
+        'question' => 'I did not receive my e-ticket. What should I do?',
+        'answer' => 'Check your spam folder first, then open My Bookings and select View e-ticket. You can download or print the ticket there at any time.'
     ],
     [
-        'question' => 'How can I change my password?',
-        'answer' => 'Open Passenger Profile, choose Edit Profile, and use the Change Password section. You must enter your current password first.'
+        'question' => 'Can I change my seat after booking?',
+        'answer' => 'Seat changes are not available after payment. Please cancel eligible bookings and rebook, or contact support for help.'
+    ],
+    [
+        'question' => 'How early should I arrive at the station?',
+        'answer' => 'Please arrive at least 30 minutes before departure. Gates close 10 minutes before the train leaves.'
+    ],
+    [
+        'question' => 'How much luggage can I bring?',
+        'answer' => 'Each passenger may bring one large bag up to 25 kg and one carry-on bag. Oversized items such as bicycles need prior approval.'
     ]
 ];
-?>
 
+$formMessage = $formMessage ?? '';
+$formMessageType = $formMessageType ?? '';
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Help & Contact | CRS</title>
-    <link rel="stylesheet" href="assets/css/m5.css">
+    <title>Help & Contact | RailMY</title>
+    <link rel="stylesheet" href="assets/css/m5-help.css">
     <link rel="stylesheet" href="assets/css/passenger-nav.css">
     <script src="assets/js/m5_faq.js" defer></script>
 </head>
-
 <body>
 <?php $navActive = 'help'; require __DIR__ . '/../partials/passenger_nav.php'; ?>
 
-<div class="help-container">
-
-    <a href="index.php" class="help-back-link">&larr; Back to Home</a>
-
-    <header class="help-header">
-        <h1>Help & Contact</h1>
-        <p>
-            Welcome to CRS Support Centre.
-            Find answers to common questions or contact our support team.
-        </p>
+<main class="m5-help-page">
+    <header class="m5-help-heading">
+        <h1>Help &amp; contact</h1>
+        <p>Find quick answers or send us an enquiry. We reply within one working day.</p>
     </header>
 
-    <section class="help-section">
-        <h2>Frequently Asked Questions</h2>
+    <div class="m5-help-layout">
+        <section class="m5-help-left" aria-label="Frequently asked questions">
+            <div class="m5-help-search-block">
+                <label class="m5-help-label" for="faqSearch">Search FAQs</label>
+                <input
+                    id="faqSearch"
+                    class="m5-help-input"
+                    type="search"
+                    placeholder="e.g. refund, child fare, baggage"
+                    autocomplete="off"
+                >
+            </div>
 
-        <input
-            type="search"
-            id="faqSearch"
-            class="faq-search"
-            placeholder="Search questions... (e.g. booking, ticket, profile)"
-            aria-label="Search frequently asked questions">
+            <p class="m5-help-count" id="faqCount" aria-live="polite"><?= count($faqs) ?> question(s) shown</p>
 
-        <div id="faqList">
-            <?php foreach ($faqs as $faq): ?>
-                <div class="faq-item">
-                    <button type="button" class="faq-question" aria-expanded="false">
-                        <span><?= htmlspecialchars($faq['question'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?></span>
-                        <span class="faq-icon">+</span>
-                    </button>
-                    <div class="faq-answer">
-                        <?= htmlspecialchars($faq['answer'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+            <div class="m5-help-no-results m5-help-card" id="noResults" hidden>
+                <strong id="noResultsTitle">No FAQs match your search.</strong>
+                <p>Send us your question using the contact form.</p>
+            </div>
+
+            <div class="m5-help-faq-list" id="faqList">
+                <?php foreach ($faqs as $index => $faq): ?>
+                    <article class="m5-help-faq-item<?= $index === 0 ? ' open' : '' ?>" data-faq-item>
+                        <button
+                            class="m5-help-question"
+                            type="button"
+                            aria-expanded="<?= $index === 0 ? 'true' : 'false' ?>"
+                        >
+                            <span><?= $escape($faq['question']) ?></span>
+                            <span class="m5-help-icon" aria-hidden="true"><?= $index === 0 ? '−' : '+' ?></span>
+                        </button>
+                        <div class="m5-help-answer"<?= $index === 0 ? '' : ' hidden' ?>>
+                            <?= $escape($faq['answer']) ?>
+                        </div>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </section>
+
+        <aside class="m5-help-right">
+            <section class="m5-help-card" aria-label="Contact form">
+                <h2 class="m5-help-section-title">Contact us</h2>
+
+                <?php if ($formMessage !== ''): ?>
+                    <div id="formMessage" class="m5-help-alert <?= $formMessageType === 'success' ? 'success' : 'error' ?>" role="status" aria-live="polite">
+                        <?= $escape($formMessage) ?>
                     </div>
-                </div>
-            <?php endforeach; ?>
-        </div>
+                <?php endif; ?>
 
-        <p class="no-results" id="noResults">
-            No matching questions found. Try another keyword.
-        </p>
-    </section>
+                <form id="contactForm" class="m5-help-form" method="POST" action="">
+                    <input type="hidden" name="csrf_token" value="<?= $escape(csrf_token()) ?>">
 
-    <section class="help-section">
-        <h2>Contact Information</h2>
+                    <div class="m5-help-field">
+                        <label class="m5-help-label" for="contactName">Name</label>
+                        <input class="m5-help-input" id="contactName" type="text" name="fullname" maxlength="100" required>
+                    </div>
 
-        <div class="contact-grid">
-            <div class="contact-card">
-                <h3>Email Support</h3>
-                <p><a href="mailto:support@crs.com">support@crs.com</a></p>
-            </div>
+                    <div class="m5-help-field">
+                        <label class="m5-help-label" for="contactEmail">Email</label>
+                        <input class="m5-help-input" id="contactEmail" type="email" name="email" maxlength="100" required>
+                    </div>
 
-            <div class="contact-card">
-                <h3>Phone Support</h3>
-                <p>+60 3-0000 0000</p>
-            </div>
+                    <div class="m5-help-field">
+                        <label class="m5-help-label" for="contactSubject">Subject</label>
+                        <select class="m5-help-input" id="contactSubject" name="subject" required>
+                            <option value="">Select a subject</option>
+                            <option value="Booking or payment">Booking or payment</option>
+                            <option value="Cancellation and refund">Cancellation and refund</option>
+                            <option value="E-ticket problem">E-ticket problem</option>
+                            <option value="Lost property">Lost property</option>
+                            <option value="Feedback">Feedback</option>
+                        </select>
+                    </div>
 
-            <div class="contact-card">
-                <h3>Operating Hours</h3>
-                <p>Monday - Friday<br>9:00 AM - 5:00 PM</p>
-            </div>
+                    <div class="m5-help-field">
+                        <label class="m5-help-label" for="contactMessage">Message</label>
+                        <textarea
+                            class="m5-help-input m5-help-textarea"
+                            id="contactMessage"
+                            name="message"
+                            maxlength="5000"
+                            placeholder="Include your booking reference if you have one"
+                            required
+                        ></textarea>
+                    </div>
 
-            <div class="contact-card">
-                <h3>Support Centre</h3>
-                <p>We are ready to assist with train reservations and account enquiries.</p>
-            </div>
-        </div>
+                    <button class="m5-help-submit" type="submit">Submit enquiry</button>
+                </form>
+            </section>
 
-        <p class="help-note">
-            Note: Contact details are sample placeholders.
-            Replace them with your project's official details.
-        </p>
-    </section>
+            <section class="m5-help-card" aria-label="Support details">
+                <h2 class="m5-help-section-title">Support details</h2>
+                <dl class="m5-help-details">
+                    <dt>Hotline</dt>
+                    <dd>1-300-88-7245 (sample)</dd>
 
-    <section class="help-section">
-        <h2>Send Us a Message</h2>
+                    <dt>Email</dt>
+                    <dd><a href="mailto:help@railmy.demo">help@railmy.demo</a></dd>
 
-        <form id="contactForm" class="contact-form" method="POST" action="">
-            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
+                    <dt>Hours</dt>
+                    <dd>Daily, 7:00 AM - 10:00 PM</dd>
 
-            <label for="contactName">Full Name</label>
-            <input
-                type="text"
-                id="contactName"
-                name="fullname"
-                placeholder="Enter your full name"
-                maxlength="100"
-                required>
+                    <dt>Counter</dt>
+                    <dd>KL Sentral Level 2, Ticketing Hall</dd>
+                </dl>
+                <p class="m5-help-note">The hotline and support details shown are sample contact information.</p>
+            </section>
+        </aside>
+    </div>
+</main>
 
-            <label for="contactEmail">Email Address</label>
-            <input
-                type="email"
-                id="contactEmail"
-                name="email"
-                placeholder="Enter your email address"
-                maxlength="100"
-                required>
-
-            <label for="contactSubject">Subject</label>
-            <select id="contactSubject" name="subject" required>
-                <option value="">Select a subject</option>
-                <option value="Booking Enquiry">Booking Enquiry</option>
-                <option value="Ticket Enquiry">Ticket Enquiry</option>
-                <option value="Cancellation">Cancellation</option>
-                <option value="Account Problem">Account Problem</option>
-                <option value="Other">Other</option>
-            </select>
-
-            <label for="contactMessage">Your Message</label>
-            <textarea
-                id="contactMessage"
-                name="message"
-                placeholder="Write your message here..."
-                maxlength="5000"
-                required></textarea>
-
-            <button type="submit" class="help-submit-btn">Send Message</button>
-
-            <p
-                id="formMessage"
-                class="help-form-message"
-                role="status"
-                aria-live="polite"
-                style="color: <?= ($formMessageType ?? '') === 'success' ? '#15803d' : '#dc2626' ?>;">
-                <?= htmlspecialchars($formMessage ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
-            </p>
-        </form>
-    </section>
-
-</div>
-
+<?php require __DIR__ . '/../partials/passenger_footer.php'; ?>
 </body>
 </html>

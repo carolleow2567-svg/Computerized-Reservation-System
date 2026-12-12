@@ -49,8 +49,9 @@ function tabUrl(string $tab, array $filters): string
     <link rel="stylesheet" href="assets/css/passenger-nav.css">
 </head>
 <body>
+<?php $navActive = 'bookings'; require __DIR__ . '/../app/views/partials/passenger_nav.php'; ?>
 
-<?php require __DIR__ . '/../app/views/bookings/nav.php'; ?>
+
 
 <div class="container">
 
@@ -163,5 +164,6 @@ function tabUrl(string $tab, array $filters): string
 
 </div>
 
+<?php require __DIR__ . '/../app/views/partials/passenger_footer.php'; ?>
 </body>
 </html>

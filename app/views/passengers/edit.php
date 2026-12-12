@@ -131,5 +131,6 @@ $e = static function ($value) {
 
 </div>
 
+<?php require __DIR__ . '/../partials/passenger_footer.php'; ?>
 </body>
 </html>

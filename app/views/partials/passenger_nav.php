@@ -5,8 +5,11 @@
  * home | search | bookings | help | profile
  */
 $navActive = $navActive ?? '';
-$navName   = $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'Passenger';
-$navInit   = strtoupper(mb_substr($navName, 0, 2));
+$navName = $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'Passenger';
+$navNameParts = preg_split('/\\s+/', trim($navName));
+$navFirstInitial = $navNameParts[0][0] ?? 'P';
+$navLastInitial = $navNameParts[count($navNameParts) - 1][0] ?? '';
+$navInit = strtoupper($navFirstInitial . $navLastInitial);
 $navItems  = [
     'home'     => ['Home',          'home.php'],
     'search'   => ['Search Trains', 'train-search.php'],
@@ -36,7 +39,10 @@ $navEsc = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
       <a class="pn-me<?= $navActive === 'profile' ? ' on' : '' ?>" href="passenger-profile.php">
         <span class="pn-av"><?= $navEsc($navInit) ?></span><?= $navEsc($navName) ?>
       </a>
-      <a class="pn-logout" href="logout.php">Logout</a>
+      <form method="POST" action="logout.php" class="pn-logout-form">
+        <input type="hidden" name="csrf_token" value="<?= $navEsc(csrf_token()) ?>">
+        <button class="pn-logout" type="submit">Logout</button>
+      </form>
     </div>
   </div>
 </header>

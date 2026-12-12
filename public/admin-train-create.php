@@ -63,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'status' => $status
             ]);
 
-            header('Location: trains.php?success=created');
+            header('Location: admin-trains.php?success=created');
             exit;
 
         } catch (PDOException $e) {
@@ -107,7 +107,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
             <p>Enter the train information below.</p>
         </div>
 
-        <a href="trains.php" class="btn-secondary">
+        <a href="admin-trains.php" class="btn-secondary">
             Back to Trains
         </a>
     </header>
@@ -194,7 +194,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
 
             <div class="form-actions">
 
-                <a href="trains.php" class="btn-secondary">
+                <a href="admin-trains.php" class="btn-secondary">
                     Cancel
                 </a>
 
