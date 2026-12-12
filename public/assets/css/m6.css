@@ -1,5 +1,5 @@
 /* M6 page-specific components; shared shell is supplied by m7.css. */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap');
 
         /* Theme 1: Hypnotic White (Blurred Halftone Background) */
         :root, [data-theme="light"] {
@@ -2128,4 +2128,13 @@ body.m6-dashboard .pg,body.m6-profile .pg{padding:24px;gap:20px}
     .m6-page-header .topbar-actions {
         justify-content: flex-start;
     }
+}
+
+
+/* M6 admin pages: use the same typography as the M7 train, booking and schedule pages. */
+body.m6-dashboard,
+body.m6-profile,
+body.m6-dashboard *,
+body.m6-profile * {
+    font-family: 'IBM Plex Sans', system-ui, -apple-system, "Segoe UI", sans-serif !important;
 }
