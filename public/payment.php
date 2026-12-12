@@ -9,6 +9,8 @@ $passengers = $_SESSION['booking_passenger_details'] ?? [];
 $checkoutBookingId = isset($_SESSION['checkout_booking_id'])
     ? (int) $_SESSION['checkout_booking_id']
     : null;
+$checkoutReference = '';
+$previousPaymentFailed = false;
 
 if (!is_array($draft) || !is_array($passengers) || !$passengers) {
     header('Location: passenger-details.php');
@@ -17,7 +19,7 @@ if (!is_array($draft) || !is_array($passengers) || !$passengers) {
 
 if ($checkoutBookingId !== null) {
     $existing = $pdo->prepare(
-        "SELECT booking_status, payment_status
+        "SELECT booking_reference, booking_status, payment_status
          FROM bookings
          WHERE booking_id = :booking_id AND user_id = :user_id
          LIMIT 1"
@@ -31,12 +33,15 @@ if ($checkoutBookingId !== null) {
     } elseif ($existingStatus['booking_status'] === 'confirmed' && $existingStatus['payment_status'] === 'paid') {
         header('Location: eticket.php?id=' . $checkoutBookingId);
         exit;
+    } else {
+        $checkoutReference = (string) $existingStatus['booking_reference'];
+        $previousPaymentFailed = $existingStatus['payment_status'] === 'failed';
     }
 }
 
 $checkout = new PassengerCheckout($pdo);
-$error = '';
-$paymentFailed = false;
+$error = $previousPaymentFailed ? 'Your previous demo payment attempt was declined. You may retry while the seat hold is active.' : '';
+$paymentFailed = $previousPaymentFailed;
 $paymentMethod = 'card';
 $demoOutcome = 'success';
 $summary = null;
@@ -81,6 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === '') {
             }
 
             $checkoutBookingId = (int) $result['booking_id'];
+            $checkoutReference = (string) $result['booking_reference'];
             $_SESSION['checkout_booking_id'] = $checkoutBookingId;
             $paymentFailed = true;
             $error = 'The simulated payment was declined. No money was collected. Your booking remains unpaid and you may retry while the seat hold is active.';
@@ -113,7 +119,7 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
         <strong><?= $paymentFailed ? 'Payment failed' : 'Unable to continue' ?></strong>
         <p><?= e($error) ?></p>
         <?php if ($paymentFailed && !empty($_SESSION['checkout_booking_id'])): ?>
-            <p class="sm">Booking reference: <?= e($result['booking_reference'] ?? '') ?></p>
+            <p class="sm">Booking reference: <?= e($checkoutReference) ?></p>
         <?php endif; ?>
     </div>
 <?php endif; ?>
