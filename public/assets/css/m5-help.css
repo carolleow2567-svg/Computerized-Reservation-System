@@ -43,3 +43,160 @@
 .m5-help-form-message.error{color:#B3261E}
 @media(max-width:850px){.m5-help-layout{grid-template-columns:1fr}.m5-help-side{grid-template-columns:1fr 1fr}}
 @media(max-width:620px){.m5-help-page{padding:22px 16px 34px}.m5-help-side{grid-template-columns:1fr}.m5-help-card{padding:18px}.m5-help-card-heading{flex-direction:column}.m5-help-submit{width:100%}}
+
+
+/* Final alignment and overflow fixes — match the M5 Profile page frame. */
+.m5-help-page,
+.m5-help-page * {
+    box-sizing: border-box;
+}
+
+.m5-help-page {
+    width: min(1180px, 100%);
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 20px 44px;
+}
+
+.m5-help-heading {
+    margin: 0 0 22px;
+}
+
+.m5-help-heading h1 {
+    font-size: clamp(25px, 3vw, 32px);
+    line-height: 1.2;
+}
+
+.m5-help-heading p {
+    max-width: 760px;
+    line-height: 1.55;
+}
+
+.m5-help-layout,
+.m5-help-side,
+.m5-help-card,
+.m5-help-form,
+.m5-help-field {
+    min-width: 0;
+}
+
+.m5-help-contact-item {
+    min-width: 0;
+    align-items: flex-start;
+}
+
+.m5-help-contact-icon {
+    box-sizing: border-box;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    max-width: 36px;
+    padding: 0;
+    overflow: hidden;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.m5-help-contact-item > div {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.m5-help-contact-item a,
+.m5-help-contact-item div > span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.m5-help-faq-item,
+.m5-help-question,
+.m5-help-answer {
+    min-width: 0;
+}
+
+.m5-help-question > span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.m5-help-icon {
+    box-sizing: border-box;
+    flex: 0 0 28px;
+    min-width: 28px;
+    overflow: hidden;
+    line-height: 1;
+}
+
+.m5-help-field input,
+.m5-help-field select {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid #B8C8DC;
+    border-radius: 9px;
+    background-color: #fff;
+    color: #14213D;
+    font: 400 14px/1.4 Figtree, system-ui, sans-serif;
+}
+
+.m5-help-field select {
+    padding-right: 34px;
+    cursor: pointer;
+}
+
+.m5-help-field textarea {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 112px;
+    margin: 0;
+    padding: 11px 12px;
+    border: 1px solid #B8C8DC;
+    border-radius: 9px;
+    font: 400 14px/1.5 Figtree, system-ui, sans-serif;
+}
+
+.m5-help-field input:focus,
+.m5-help-field select:focus,
+.m5-help-field textarea:focus {
+    outline: 3px solid #E6F0FB;
+    outline-offset: 0;
+    border-color: #0B2A5B;
+}
+
+.m5-help-search {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 13px;
+}
+
+@media (max-width: 620px) {
+    .m5-help-page {
+        padding: 22px 16px 34px;
+    }
+
+    .m5-help-contact-icon {
+        flex-basis: 34px;
+        width: 34px;
+        min-width: 34px;
+        max-width: 34px;
+        height: 34px;
+    }
+}
