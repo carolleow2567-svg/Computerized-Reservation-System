@@ -1,0 +1,30 @@
+/* Passenger Details — Phase 5 / RailMY booking flow */
+.pd-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.pd-heading .mut{margin:7px 0 0}
+.pd-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,.85fr);gap:20px;align-items:start}
+.pd-passenger-card,.pd-summary{min-width:0}
+.pd-card-heading{margin-bottom:18px}
+.pd-card-heading .h2{margin-bottom:5px}
+.pd-card-heading p{margin:0}
+.pd-form{display:grid;gap:16px}
+.pd-passenger{min-width:0;margin:0;padding:18px;border:1px solid var(--line);border-radius:12px}
+.pd-passenger legend{padding:0 8px;color:var(--navy);font-size:15px;font-weight:800}
+.pd-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+.pd-field{min-width:0}
+.pd-field .lbl,.pd-field label{display:block;margin-bottom:6px;color:var(--ink);font-size:13px;font-weight:700}
+.pd-field .in{min-width:0}
+.pd-error{margin:0 0 12px;padding:9px 11px;border-radius:8px;background:var(--badbg);color:var(--bad);font-size:13px}
+.pd-actions{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.pd-summary{position:sticky;top:84px}
+.pd-route{margin:0 0 4px;color:var(--navy);font-size:19px;font-weight:800;line-height:1.35}
+.pd-route span{padding:0 5px;color:var(--gold2)}
+.pd-summary-list{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr);gap:11px 12px;margin:18px 0 0;padding-top:16px;border-top:1px solid var(--line);font-size:13px}
+.pd-summary-list dt{color:var(--mut)}
+.pd-summary-list dd{margin:0;color:var(--ink);font-weight:700;text-align:right;overflow-wrap:anywhere}
+.pd-total{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);color:var(--navy);font-size:13px;font-weight:700}
+.pd-total strong{font-size:22px}
+.pd-hold-note{margin:14px 0;color:var(--mut);font-size:12px;line-height:1.5}
+.pd-pending-note{margin:10px 0 0;color:var(--mut);font-size:11px;line-height:1.5}
+.pd-message-card{display:grid;gap:16px}
+@media(max-width:900px){.pd-layout{grid-template-columns:1fr}.pd-summary{position:static}}
+@media(max-width:620px){.pd-heading{flex-direction:column}.pd-fields{grid-template-columns:1fr}.pd-passenger{padding:15px}.pd-actions{flex-direction:column-reverse}.pd-actions .btn{width:100%}}
