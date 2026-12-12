@@ -57,6 +57,6 @@ Passenger: `login` → `home` → `train-search` → `seat-selection` → `passe
 
 The passenger-details step validates the active seat hold and temporarily stores passenger details in the session. The payment page provides card, online-banking and e-wallet options in demonstration mode. Card and account fields are validated in the browser only and are not submitted to or stored by RailMY. A successful simulated payment creates the booking, marks the payment as paid, confirms the seat allocations and opens the e-ticket. A failed attempt remains unpaid and can be retried while the seat hold is active. No live payment gateway is connected.
 
-Admin: `admin-login` → `admin-dashboard`, `admin-profile`, `trains`, `schedules`, `bookings` (create/edit pages linked from those lists), `m6-logout`.
+Admin: `admin-login.php` → `admin-dashboard.php`, `admin-profile.php`, `admin-trains.php`, `admin-schedules.php`, `admin-bookings.php`, `admin-seat-inventory.php`; supporting pages are `admin-train-create.php`, `admin-train-edit.php`, `admin-train-deactivate.php`, `admin-schedule-create.php`, `admin-schedule-edit.php`, `admin-schedule-cancel.php`, and `admin-booking-edit.php`; logout: `admin-logout.php`.
 
 Shared look: passenger pages use `app/views/partials/passenger_nav.php` + `assets/css/passenger-nav.css` (navy `#0B2A5B`, gold `#F4A21D`, Figtree).
