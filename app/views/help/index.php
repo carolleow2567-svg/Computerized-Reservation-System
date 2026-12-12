@@ -53,6 +53,8 @@ $faqs = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Help & Contact | RailMY</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="assets/css/m5-help.css">
     <script src="assets/js/m5_faq.js" defer></script>
     <link rel="stylesheet" href="assets/css/passenger-nav.css">
@@ -60,9 +62,9 @@ $faqs = [
 <body>
 <?php $navActive = 'help'; require __DIR__ . '/../partials/passenger_nav.php'; ?>
 
-<main class="pn-page">
+<main class="m5-help-page">
     <header class="m5-help-heading">
-        <h1 class="pn-page-heading">Help & Contact</h1>
+        <h1>Help & Contact</h1>
         <p>Find answers to common questions or send us an enquiry. We are here to help.</p>
     </header>
 
@@ -158,7 +160,7 @@ $faqs = [
                         <textarea id="contactMessage" name="message" maxlength="5000" placeholder="Describe your enquiry..." required></textarea>
                     </div>
 
-                    <button type="submit" class="pn-btn m5-help-submit">Send Message</button>
+                    <button type="submit" class="m5-help-submit">Send Message</button>
                     <p id="formMessage" class="m5-help-form-message <?= ($formMessageType ?? '') === 'success' ? 'success' : (($formMessageType ?? '') === 'error' ? 'error' : '') ?>" role="status" aria-live="polite">
                         <?= $escape($formMessage ?? '') ?>
                     </p>
