@@ -28,8 +28,7 @@ $totalSpent = (float) ($bookingStats['total_spent'] ?? 0);
     <title>Passenger Profile | RailMY</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-    <link rel="stylesheet" href="assets/css/passenger-nav.css">
-    <link rel="stylesheet" href="assets/css/m5-profile.css">
+<link rel="stylesheet" href="assets/css/m5-profile.css">
 </head>
 <body>
 <?php $navActive = 'profile'; require __DIR__ . '/../partials/passenger_nav.php'; ?>
