@@ -23,6 +23,7 @@ if (
     empty($draft['from_station_id']) ||
     empty($draft['to_station_id']) ||
     empty($draft['class']) ||
+    !isset($draft['from_seq'], $draft['to_seq']) ||
     empty($draft['seat_ids']) ||
     !is_array($draft['seat_ids'])
 ) {
