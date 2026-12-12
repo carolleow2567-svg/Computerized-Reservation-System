@@ -56,7 +56,7 @@ $adminNav = [
             </div>
             <div class="tb-user">
                 <span class="role-tag">Role: <span id="sidebarCustomRole">Administrator</span></span>
-                <a class="sidebar-logout" href="m6-logout.php">Log out</a><span class="tb-avatar" id="sidebarAvatarBox" aria-hidden="true">AD</span>
+                <a class="sidebar-logout" href="admin-logout.php">Log out</a><span class="tb-avatar" id="sidebarAvatarBox" aria-hidden="true">AD</span>
             </div>
         </header>
 

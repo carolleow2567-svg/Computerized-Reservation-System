@@ -88,7 +88,7 @@ $adminUser = $stmt->fetch();
 
 if (!$adminUser) {
     session_destroy();
-    header('Location: m6-login.php?error=unauthorized');
+    header('Location: admin-login.php?error=unauthorized');
     exit();
 }
 

@@ -29,7 +29,7 @@ These are for local coursework demonstrations only. Do not use them in a real de
 |------|-----------|-------|----------|
 | Passenger | `login.php` | `demoPass@crs.com` | `demoPass123` |
 | Passenger | `login.php` | `passenger@crs.com` | `pass123` |
-| Admin | `m6-login.php` | `admin@crs.com` | `admin123` |
+| Admin | `admin-login.php` | `admin@crs.com` | `admin123` |
 
 New passengers register at `register.php`; passwords are stored with `password_hash`.
 Remove demo accounts and disable demo-account display before any real deployment.

@@ -61,7 +61,7 @@ a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
 <?php if(isset($_GET['logged_out'])):?><div class="success-message" style="margin-bottom:16px">You have been signed out.</div><?php endif;?>
 <?php if($error!==''):?><div class="login-error" role="alert"><?=esc($error)?></div><?php endif;?>
 <div class="login-demo">Local demo: <strong>admin@crs.com</strong> / <strong>admin123</strong></div>
-<form method="post" action="m6-login.php"><input type="hidden" name="csrf_token" value="<?=esc($_SESSION['csrf_token'])?>">
+<form method="post" action="admin-login.php"><input type="hidden" name="csrf_token" value="<?=esc($_SESSION['csrf_token'])?>">
 <div class="login-field"><label for="email">Email or Full Name</label><input id="email" type="text" name="email" placeholder="admin@crs.com" autocomplete="username" required autofocus></div>
 <div class="login-field"><label for="password">Password</label><input id="password" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required></div>
 <button type="submit" class="btn-primary login-submit">Sign In</button></form>
