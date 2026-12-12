@@ -53,9 +53,7 @@ The M4 migration is repeat-safe on MySQL and MariaDB. Back up an existing databa
 
 ## Pages
 
-Passenger: `login` → `home` → `train-search` → `seat-selection` → `passenger-details` → `payment` → `eticket` / `download-ticket`; also `booking-history`, `cancel-booking`, `passenger-profile`, `passenger-edit`, `help-contact`, `register`, `logout`, and the public gate check `verify`.
-
-The passenger-details step validates the active seat hold and temporarily stores passenger details in the session. The payment page provides card, online-banking and e-wallet options in demonstration mode. Card and account fields are validated in the browser only and are not submitted to or stored by RailMY. A successful simulated payment creates the booking, marks the payment as paid, confirms the seat allocations and opens the e-ticket. A failed attempt remains unpaid and can be retried while the seat hold is active. No live payment gateway is connected.
+Passenger: `login` → `home` → `train-search` → `seat-selection` → *(M3: passenger details + payment, not built yet)* → `eticket` / `download-ticket`; also `booking-history`, `cancel-booking`, `passenger-profile`, `passenger-edit`, `help-contact`, `register`, `logout`, and the public gate check `verify`.
 
 Admin: `admin-login.php` → `admin-dashboard.php`, `admin-profile.php`, `admin-trains.php`, `admin-schedules.php`, `admin-bookings.php`, `admin-seat-inventory.php`; supporting pages are `admin-train-create.php`, `admin-train-edit.php`, `admin-train-deactivate.php`, `admin-schedule-create.php`, `admin-schedule-edit.php`, `admin-schedule-cancel.php`, and `admin-booking-edit.php`; logout: `admin-logout.php`.
 
