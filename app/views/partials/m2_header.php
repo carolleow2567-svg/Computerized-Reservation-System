@@ -15,12 +15,12 @@ $stepNames = ['Search', 'Seats', 'Passenger details', 'Payment', 'E-ticket'];
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="assets/css/m2.css">
-<link rel="stylesheet" href="assets/css/passenger-nav.css">
 <?php if (isset($pageStyles) && is_array($pageStyles)): ?>
   <?php foreach ($pageStyles as $pageStyle): ?>
     <link rel="stylesheet" href="<?= e($pageStyle) ?>">
   <?php endforeach; ?>
 <?php endif; ?>
+<link rel="stylesheet" href="assets/css/passenger-nav.css">
 </head>
 <body>
 <?php $navActive = $navActive ?? 'search'; require __DIR__ . '/passenger_nav.php'; ?>
