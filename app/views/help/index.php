@@ -60,7 +60,7 @@ $faqs = [
 <body>
 <?php $navActive = 'help'; require __DIR__ . '/../partials/passenger_nav.php'; ?>
 
-<main class="pn-page m5-help-page">
+<main class="pn-page">
     <header class="m5-help-heading">
         <h1 class="pn-page-heading">Help & Contact</h1>
         <p>Find answers to common questions or send us an enquiry. We are here to help.</p>
