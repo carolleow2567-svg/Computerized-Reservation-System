@@ -206,7 +206,7 @@ class SeatController
         // Hand-over to M3. NO price is passed: M3 must calculate the fare on the server
         // (see SeatModel::fareFor).
         // Passenger details belong to this exact draft; never reuse details from an earlier booking.
-        unset($_SESSION['booking_passenger_details'], $_SESSION['passenger_details_saved_at']);
+        unset($_SESSION['booking_passenger_details'], $_SESSION['passenger_details_saved_at'], $_SESSION['checkout_booking_id']);
         $_SESSION['booking_draft'] = [
             'schedule_id'     => $q['schedule_id'],
             'from_station_id' => $q['from'],
