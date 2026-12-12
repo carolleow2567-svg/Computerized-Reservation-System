@@ -1,5 +1,3 @@
-/* Passenger authentication screens and Home dashboard only.
-   Authenticated portal navigation and footer are defined in passenger-nav.css. */
 :root {
   --auth-navy: #0B2A5B;
   --auth-navy-light: #16407F;
@@ -10,9 +8,7 @@
   --auth-muted: #4A5A73;
   --auth-border: #D5DFEC;
 }
-
 * { box-sizing: border-box; }
-
 body {
   margin: 0;
   background: var(--auth-background);
@@ -20,15 +16,12 @@ body {
   font-family: Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.6;
 }
-
-/* Login and registration layout */
 .login-layout {
   display: grid;
   grid-template-columns: 46% 54%;
   min-height: 100vh;
   background: var(--auth-background);
 }
-
 .login-left {
   position: relative;
   overflow: hidden;
@@ -36,12 +29,10 @@ body {
   flex-direction: column;
   justify-content: center;
   padding: 55px 45px;
-  background:
-    linear-gradient(180deg, rgba(22, 31, 44, .70), rgba(22, 31, 44, .84)),
+  background: linear-gradient(180deg, rgba(22, 31, 44, .70), rgba(22, 31, 44, .84)),
     url("../images/train.jpg") center / cover no-repeat;
   color: #fff;
 }
-
 .login-left::after {
   position: absolute;
   right: -120px;
@@ -52,16 +43,13 @@ body {
   border-radius: 50%;
   content: "";
 }
-
 .login-left h1 {
   margin-bottom: 15px;
   color: #fff;
   font-size: 34px;
   letter-spacing: 1px;
 }
-
 .login-left h1 span { color: var(--auth-gold); }
-
 .login-left h2 {
   max-width: 450px;
   margin-top: 35px;
@@ -69,14 +57,12 @@ body {
   font-size: 30px;
   line-height: 1.3;
 }
-
 .login-left p {
   max-width: 420px;
   color: #DCE6F5;
   font-size: 14px;
   line-height: 1.9;
 }
-
 .login-right {
   display: flex;
   align-items: center;
@@ -84,7 +70,6 @@ body {
   padding: 30px;
   background: var(--auth-background);
 }
-
 .login-card {
   width: 100%;
   max-width: 460px;
@@ -94,20 +79,13 @@ body {
   background: #fff;
   box-shadow: none;
 }
-
 .login-card h2 {
   margin: 0 0 8px;
   color: var(--auth-navy);
   font-size: 27px;
   font-weight: 700;
 }
-
-.login-card p {
-  color: var(--auth-muted);
-  font-size: 13px;
-  line-height: 1.7;
-}
-
+.login-card p { color: var(--auth-muted); font-size: 13px; line-height: 1.7; }
 .login-card label {
   display: block;
   margin: 20px 0 7px;
@@ -115,7 +93,6 @@ body {
   font-size: 13px;
   font-weight: 700;
 }
-
 .login-card input {
   width: 100%;
   min-height: 44px;
@@ -126,12 +103,10 @@ body {
   color: var(--auth-ink);
   font: inherit;
 }
-
 .login-card input:focus {
   border-color: var(--auth-navy);
   outline: 3px solid rgba(189, 214, 242, .7);
 }
-
 .login-card button {
   width: 100%;
   min-height: 44px;
@@ -146,31 +121,10 @@ body {
   cursor: pointer;
   transition: background .2s, transform .2s;
 }
-
-.login-card button:hover {
-  transform: translateY(-2px);
-  background: var(--auth-gold-hover);
-}
-
-.login-error,
-.login-success {
-  padding: 10px;
-  border: 1px solid;
-  border-radius: 8px;
-}
-
-.login-error {
-  border-color: #FFE0DC;
-  background: #FFF0EF;
-  color: #B42318;
-}
-
-.login-success {
-  border-color: #ABEFC6;
-  background: #ECFDF3;
-  color: #067647;
-}
-
+.login-card button:hover { transform: translateY(-2px); background: var(--auth-gold-hover); }
+.login-error,.login-success { padding: 10px; border: 1px solid; border-radius: 8px; }
+.login-error { border-color: #FFE0DC; background: #FFF0EF; color: #B42318; }
+.login-success { border-color: #ABEFC6; background: #ECFDF3; color: #067647; }
 .demo-box {
   display: flex;
   flex-direction: column;
@@ -183,14 +137,12 @@ body {
   color: var(--auth-navy);
   font-size: 13px;
 }
-
 .demo-box code {
   padding: 1px 6px;
   border: 1px solid #C6D2E2;
   border-radius: 4px;
   background: #fff;
 }
-
 .login-card .demo-fill {
   width: auto;
   align-self: flex-start;
@@ -199,28 +151,11 @@ body {
   background: var(--auth-navy-light);
   color: #fff;
 }
-
 .login-card .demo-fill:hover { background: var(--auth-navy); }
-
-.auth-switch {
-  margin: 18px 0 0;
-  text-align: center;
-}
-
-.auth-switch a {
-  color: var(--auth-navy-light);
-  font-weight: 700;
-}
-
-/* Passenger Home dashboard content; the shared shell comes from passenger-nav.css. */
+.auth-switch { margin: 18px 0 0; text-align: center; }
+.auth-switch a { color: var(--auth-navy-light); font-weight: 700; }
 body.home-page { font-size: 13px; }
-
-.home-container {
-  max-width: 1150px;
-  margin: 45px auto;
-  padding: 0 25px;
-}
-
+.home-container { max-width: 1150px; margin: 45px auto; padding: 0 25px; }
 .welcome-card {
   position: relative;
   overflow: hidden;
@@ -231,7 +166,6 @@ body.home-page { font-size: 13px; }
   background: #fff;
   box-shadow: 0 10px 30px rgba(16, 46, 92, .06);
 }
-
 .welcome-card h1 {
   margin-top: 0;
   margin-bottom: 12px;
@@ -239,32 +173,23 @@ body.home-page { font-size: 13px; }
   font-size: 30px;
   font-weight: 700;
 }
-
-.welcome-card p {
-  color: var(--auth-muted);
-  font-size: 14px;
-  line-height: 1.7;
-}
-
+.welcome-card p { color: var(--auth-muted); font-size: 14px; line-height: 1.7; }
 .welcome-card strong {
   display: inline-block;
   margin-top: 5px;
   color: var(--auth-gold-hover);
 }
-
 .dashboard-title {
   margin-bottom: 22px;
   color: var(--auth-navy);
   font-size: 24px;
   font-weight: 700;
 }
-
 .dashboard-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
 }
-
 .dashboard-card {
   position: relative;
   overflow: hidden;
@@ -275,7 +200,6 @@ body.home-page { font-size: 13px; }
   box-shadow: 0 8px 25px rgba(16, 46, 92, .05);
   transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
 }
-
 .dashboard-card::before {
   position: absolute;
   top: 0;
@@ -285,27 +209,23 @@ body.home-page { font-size: 13px; }
   background: var(--auth-gold);
   content: "";
 }
-
 .dashboard-card:hover {
   transform: translateY(-6px);
   border-color: #CBD9ED;
   box-shadow: 0 15px 35px rgba(16, 46, 92, .12);
 }
-
 .dashboard-card h3 {
   margin-top: 0;
   margin-bottom: 12px;
   color: var(--auth-navy);
   font-size: 18px;
 }
-
 .dashboard-card p {
   margin-bottom: 0;
   color: var(--auth-muted);
   font-size: 13px;
   line-height: 1.8;
 }
-
 @media (max-width: 700px) {
   .login-left { padding: 35px 25px; }
   .login-left h1 { font-size: 28px; }
@@ -318,7 +238,6 @@ body.home-page { font-size: 13px; }
   .dashboard-grid { grid-template-columns: 1fr; }
   .dashboard-card { padding: 25px; }
 }
-
 @media (max-width: 650px) {
   .login-layout { grid-template-columns: 1fr; }
   .login-right { padding: 25px 15px; }
