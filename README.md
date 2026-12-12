@@ -53,9 +53,9 @@ The M4 migration is repeat-safe on MySQL and MariaDB. Back up an existing databa
 
 ## Pages
 
-Passenger: `login` → `home` → `train-search` → `seat-selection` → `passenger-details` → *(payment step not yet implemented)* → `eticket` / `download-ticket`; also `booking-history`, `cancel-booking`, `passenger-profile`, `passenger-edit`, `help-contact`, `register`, `logout`, and the public gate check `verify`.
+Passenger: `login` → `home` → `train-search` → `seat-selection` → `passenger-details` → `payment` → `eticket` / `download-ticket`; also `booking-history`, `cancel-booking`, `passenger-profile`, `passenger-edit`, `help-contact`, `register`, `logout`, and the public gate check `verify`.
 
-The passenger-details step validates the active seat hold and temporarily stores passenger details in the session. It does not create a booking or process payment until the payment step is implemented.
+The passenger-details step validates the active seat hold and temporarily stores passenger details in the session. The payment page provides card, online-banking and e-wallet options in demonstration mode. Card and account fields are validated in the browser only and are not submitted to or stored by RailMY. A successful simulated payment creates the booking, marks the payment as paid, confirms the seat allocations and opens the e-ticket. A failed attempt remains unpaid and can be retried while the seat hold is active. No live payment gateway is connected.
 
 Admin: `admin-login` → `admin-dashboard`, `admin-profile`, `trains`, `schedules`, `bookings` (create/edit pages linked from those lists), `m6-logout`.
 
