@@ -1,49 +1,37 @@
+// RailMY M5 Help & Contact interactions
+document.addEventListener('DOMContentLoaded', function () {
+    const list = document.getElementById('faqList');
+    const search = document.getElementById('faqSearch');
+    const count = document.getElementById('faqCount');
+    const noResults = document.getElementById('noResults');
 
-// ==========================================
-// CRS - HELP & CONTACT INTERACTIONS
-// ==========================================
+    if (!list || !search || !count || !noResults) return;
 
-// FAQ Accordion
-const faqItems = document.querySelectorAll('.faq-item');
+    const items = Array.from(list.querySelectorAll('.m5-help-faq-item'));
 
-faqItems.forEach(item => {
-    const question = item.querySelector('.faq-question');
-    const icon = item.querySelector('.faq-icon');
+    items.forEach(function (item) {
+        const button = item.querySelector('.m5-help-question');
+        const icon = item.querySelector('.m5-help-icon');
+        if (!button || !icon) return;
 
-    question.addEventListener('click', () => {
-        const isOpen = item.classList.toggle('active');
-
-        question.setAttribute('aria-expanded', isOpen);
-        icon.textContent = isOpen ? '-' : '+';
+        button.addEventListener('click', function () {
+            const isOpen = item.classList.toggle('open');
+            button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            icon.textContent = isOpen ? '−' : '+';
+        });
     });
-});
 
+    search.addEventListener('input', function () {
+        const keyword = search.value.toLocaleLowerCase().trim();
+        let visible = 0;
 
-// FAQ Search
-const faqSearch = document.getElementById('faqSearch');
-const noResults = document.getElementById('noResults');
-
-if (faqSearch) {
-    faqSearch.addEventListener('input', function () {
-        const keyword = this.value.toLowerCase().trim();
-        let visibleCount = 0;
-
-        faqItems.forEach(item => {
-            const matches = item.textContent
-                .toLowerCase()
-                .includes(keyword);
-
-            item.style.display = matches ? 'block' : 'none';
-
-            if (matches) {
-                visibleCount++;
-            }
+        items.forEach(function (item) {
+            const matches = item.textContent.toLocaleLowerCase().includes(keyword);
+            item.hidden = !matches;
+            if (matches) visible++;
         });
 
-        if (noResults) {
-            noResults.style.display =
-                visibleCount === 0 ? 'block' : 'none';
-        }
+        count.textContent = visible + (visible === 1 ? ' question shown' : ' questions shown');
+        noResults.hidden = visible !== 0;
     });
-}
-
+});
