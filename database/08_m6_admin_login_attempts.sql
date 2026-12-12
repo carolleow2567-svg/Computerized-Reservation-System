@@ -1,3 +1,5 @@
+USE computerized_reservation_system;
+
 CREATE TABLE IF NOT EXISTS admin_login_attempts (
     ip_hash CHAR(64) NOT NULL,
     email_hash CHAR(64) NOT NULL,
