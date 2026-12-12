@@ -1,108 +1,196 @@
 <?php
-// public/admin-profile.php - Admin Profile & Identity Customizer (M6)
-session_start();
-require_once __DIR__ . '/../app/config/database.php';
+
 require_once __DIR__ . '/../app/helpers/auth.php';
 
-// Strict Role-Based Access Control: Admin only
+start_secure_session();
+
+$pdo = require __DIR__ . '/../app/config/database.php';
+
 require_admin();
 
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-$adminId = (int)$_SESSION['user_id'];
+$adminId = (int) $_SESSION['user_id'];
 $successMsg = '';
 $errorMsg = '';
 
-// Handle POST Actions (Profile Update & Password Change)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
+    $token = (string) ($_POST['csrf_token'] ?? '');
+
+    if ($token === '' || !hash_equals($_SESSION['csrf_token'], $token)) {
         $errorMsg = 'Session validation failed. Please refresh and try again.';
     } else {
-        $action = $_POST['action'] ?? '';
+        $action = (string) ($_POST['action'] ?? '');
 
-        if ($action === 'update_profile') {
-            $fullName = trim($_POST['full_name'] ?? '');
-            $email    = trim($_POST['email'] ?? '');
-            $phone    = trim($_POST['phone_number'] ?? '');
+        try {
+            if ($action === 'update_profile') {
+                $fullName = trim((string) ($_POST['full_name'] ?? ''));
+                $email = trim((string) ($_POST['email'] ?? ''));
+                $phone = trim((string) ($_POST['phone_number'] ?? ''));
 
-            if ($fullName === '' || $email === '') {
-                $errorMsg = 'Full name and email address are required.';
-            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $errorMsg = 'Please enter a valid email address.';
-            } else {
-                // Ensure email isn't taken by another user
-                $dupStmt = $pdo->prepare("SELECT user_id FROM users WHERE email = :email AND user_id != :uid LIMIT 1");
-                $dupStmt->execute(['email' => $email, 'uid' => $adminId]);
-                if ($dupStmt->fetch()) {
-                    $errorMsg = 'That email address is already associated with another account.';
+                $nameLength = function_exists('mb_strlen')
+                    ? mb_strlen($fullName, 'UTF-8')
+                    : strlen($fullName);
+
+                if ($nameLength < 3 || $nameLength > 100) {
+                    $errorMsg = 'Enter your full name (3-100 characters).';
+                } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    $errorMsg = 'Please enter a valid email address.';
                 } else {
-                    $updStmt = $pdo->prepare("UPDATE users SET full_name = :full_name, email = :email, phone_number = :phone WHERE user_id = :uid AND role = 'admin'");
-                    $updStmt->execute([
-                        'full_name' => $fullName,
-                        'email'     => $email,
-                        'phone'     => $phone,
-                        'uid'       => $adminId
+                    $duplicateQuery = $pdo->prepare("
+                        SELECT user_id
+                        FROM users
+                        WHERE email = :email
+                          AND user_id <> :user_id
+                        LIMIT 1
+                    ");
+                    $duplicateQuery->execute([
+                        'email' => $email,
+                        'user_id' => $adminId,
                     ]);
 
-                    $_SESSION['full_name'] = $fullName;
-                    $_SESSION['email']     = $email;
-                    $successMsg = 'Administrator account details updated in the database.';
+                    if ($duplicateQuery->fetchColumn()) {
+                        $errorMsg = 'That email address is already associated with another account.';
+                    } else {
+                        $updateQuery = $pdo->prepare("
+                            UPDATE users
+                            SET
+                                full_name = :full_name,
+                                email = :email,
+                                phone_number = :phone
+                            WHERE user_id = :user_id
+                              AND role = 'admin'
+                        ");
+                        $updateQuery->execute([
+                            'full_name' => $fullName,
+                            'email' => $email,
+                            'phone' => $phone,
+                            'user_id' => $adminId,
+                        ]);
+
+                        $_SESSION['full_name'] = $fullName;
+                        $_SESSION['email'] = $email;
+
+                        $successMsg = 'Administrator account details updated successfully.';
+                    }
                 }
-            }
-        } elseif ($action === 'change_password') {
-            $currentPwd = $_POST['current_password'] ?? '';
-            $newPwd     = $_POST['new_password'] ?? '';
-            $confirmPwd = $_POST['confirm_password'] ?? '';
+            } elseif ($action === 'change_password') {
+                $currentPassword = (string) ($_POST['current_password'] ?? '');
+                $newPassword = (string) ($_POST['new_password'] ?? '');
+                $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
 
-            if ($currentPwd === '' || $newPwd === '' || $confirmPwd === '') {
-                $errorMsg = 'All password fields are required.';
-            } elseif (strlen($newPwd) < 8) {
-                $errorMsg = 'New password must be at least 8 characters long.';
-            } elseif ($newPwd !== $confirmPwd) {
-                $errorMsg = 'New password and confirmation do not match.';
-            } else {
-                $pwdStmt = $pdo->prepare("SELECT password FROM users WHERE user_id = :uid AND role = 'admin' LIMIT 1");
-                $pwdStmt->execute(['uid' => $adminId]);
-                $row = $pwdStmt->fetch();
+                $hasUppercase = preg_match('/[A-Z]/', $newPassword) === 1;
+                $hasLowercase = preg_match('/[a-z]/', $newPassword) === 1;
+                $hasNumber = preg_match('/[0-9]/', $newPassword) === 1;
+                $hasSpecial = preg_match('/[^A-Za-z0-9]/', $newPassword) === 1;
 
-                if (!$row || !password_verify($currentPwd, $row['password'])) {
-                    $errorMsg = 'Current password is incorrect.';
+                if (
+                    $currentPassword === ''
+                    || $newPassword === ''
+                    || $confirmPassword === ''
+                ) {
+                    $errorMsg = 'All password fields are required.';
+                } elseif (
+                    strlen($newPassword) < 12
+                    || !$hasUppercase
+                    || !$hasLowercase
+                    || !$hasNumber
+                    || !$hasSpecial
+                ) {
+                    $errorMsg = 'Use at least 12 characters with uppercase, lowercase, a number and a special character.';
+                } elseif ($newPassword !== $confirmPassword) {
+                    $errorMsg = 'New password and confirmation do not match.';
                 } else {
-                    $newHash = password_hash($newPwd, PASSWORD_DEFAULT);
-                    $updPwd = $pdo->prepare("UPDATE users SET password = :hash WHERE user_id = :uid AND role = 'admin'");
-                    $updPwd->execute(['hash' => $newHash, 'uid' => $adminId]);
-                    session_regenerate_id(true);
-                    $successMsg = 'Administrator password updated securely with BCRYPT/password_hash().';
+                    $passwordQuery = $pdo->prepare("
+                        SELECT password
+                        FROM users
+                        WHERE user_id = :user_id
+                          AND role = 'admin'
+                        LIMIT 1
+                    ");
+                    $passwordQuery->execute(['user_id' => $adminId]);
+
+                    $adminPassword = $passwordQuery->fetchColumn();
+
+                    if (
+                        !$adminPassword
+                        || !password_verify($currentPassword, $adminPassword)
+                    ) {
+                        $errorMsg = 'Current password is incorrect.';
+                    } else {
+                        $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
+
+                        $updatePassword = $pdo->prepare("
+                            UPDATE users
+                            SET password = :password
+                            WHERE user_id = :user_id
+                              AND role = 'admin'
+                        ");
+                        $updatePassword->execute([
+                            'password' => $newHash,
+                            'user_id' => $adminId,
+                        ]);
+
+                        session_regenerate_id(true);
+                        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+
+                        $successMsg = 'Administrator password updated successfully.';
+                    }
                 }
             }
+        } catch (PDOException $exception) {
+            error_log('CRS admin profile update: ' . $exception->getMessage());
+            $errorMsg = 'Unable to update your administrator profile right now. Please try again.';
         }
     }
 }
 
-// Fetch latest Admin record from DB
-$stmt = $pdo->prepare("SELECT user_id, full_name, email, phone_number, role, created_at FROM users WHERE user_id = :uid AND role = 'admin' LIMIT 1");
-$stmt->execute(['uid' => $adminId]);
-$adminUser = $stmt->fetch();
+try {
+    $adminQuery = $pdo->prepare("
+        SELECT
+            user_id,
+            full_name,
+            email,
+            phone_number,
+            role,
+            created_at
+        FROM users
+        WHERE user_id = :user_id
+          AND role = 'admin'
+        LIMIT 1
+    ");
+    $adminQuery->execute(['user_id' => $adminId]);
+
+    $adminUser = $adminQuery->fetch(PDO::FETCH_ASSOC);
+} catch (PDOException $exception) {
+    error_log('CRS admin profile load: ' . $exception->getMessage());
+    http_response_code(500);
+    exit('Unable to load the administrator profile right now.');
+}
 
 if (!$adminUser) {
+    $_SESSION = [];
     session_destroy();
+
     header('Location: admin-login.php?error=unauthorized');
-    exit();
+    exit;
 }
 
 $initials = '';
-$parts = preg_split('/\s+/', trim($adminUser['full_name']));
-foreach (array_slice($parts, 0, 2) as $p) {
-    if ($p !== '') {
-        $initials .= strtoupper($p[0]);
+$nameParts = preg_split('/\s+/', trim($adminUser['full_name']));
+
+foreach (array_slice($nameParts, 0, 2) as $namePart) {
+    if ($namePart !== '') {
+        $initials .= strtoupper($namePart[0]);
     }
 }
+
 if ($initials === '') {
     $initials = 'AD';
 }
-?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
