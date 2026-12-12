@@ -265,7 +265,7 @@ try {
     }
 
     $counts = [];
-    foreach (['users', 'trains', 'schedules', 'bookings', 'cancellation_requests', 'enquiries'] as $table) {
+    foreach (['users', 'trains', 'schedules', 'bookings', 'cancellation_requests', 'enquiries', 'passenger_preferences'] as $table) {
         $counts[$table] = $tableExists($pdo, $table)
             ? (int) $pdo->query("SELECT COUNT(*) FROM `{$table}`")->fetchColumn()
             : 0;
