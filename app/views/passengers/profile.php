@@ -1,18 +1,11 @@
 <?php
-$escape = static function ($value) {
-    return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$escape = static function ($value): string {
+    return htmlspecialchars(
+        (string) ($value ?? ''),
+        ENT_QUOTES | ENT_SUBSTITUTE,
+        'UTF-8'
+    );
 };
-
-$fullName = $passenger['fullname'] ?? 'Passenger';
-$initials = '';
-foreach (preg_split('/\s+/', trim($fullName)) as $part) {
-    if ($part !== '') {
-        $initials .= strtoupper(substr($part, 0, 1));
-    }
-}
-$memberSince = !empty($passenger['created_at'])
-    ? date('d M Y', strtotime($passenger['created_at']))
-    : 'Not available';
 
 $totalBookings = (int) ($bookingStats['total_bookings'] ?? 0);
 $upcomingBookings = (int) ($bookingStats['upcoming_bookings'] ?? 0);
@@ -25,137 +18,444 @@ $totalSpent = (float) ($bookingStats['total_spent'] ?? 0);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Passenger Profile | RailMY</title>
+    <title>My Profile | RailMY</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/css/m5-profile.css">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet"
+    >
+    <link rel="stylesheet" href="assets/css/m5-profile.css">
     <link rel="stylesheet" href="assets/css/passenger-nav.css">
 </head>
-<body>
-<?php $navActive = 'profile'; require __DIR__ . '/../partials/passenger_nav.php'; ?>
+<body class="m5-profile-body">
+<?php require __DIR__ . '/../partials/passenger_nav.php'; ?>
 
 <main class="m5-profile-page">
-    <header class="m5-profile-heading">
-        <h1>My Profile</h1>
-        <p>Manage your personal information and account security.</p>
-    </header>
+    <h1 class="h1">My profile</h1>
 
-    <?php if (!empty($_SESSION['success'])): ?>
-        <div class="m5-profile-message success" role="status">
-            <?= $escape($_SESSION['success']) ?>
+    <?php if (!empty($profileNotice)): ?>
+        <div
+            class="profile-notice <?= $escape($profileNotice['type']) ?>"
+            role="<?= $profileNotice['type'] === 'error' ? 'alert' : 'status' ?>"
+        >
+            <?= $escape($profileNotice['message']) ?>
         </div>
-        <?php unset($_SESSION['success']); ?>
     <?php endif; ?>
 
-    <?php if (!empty($_SESSION['error'])): ?>
-        <div class="m5-profile-message error" role="alert">
-            <?= $escape($_SESSION['error']) ?>
-        </div>
-        <?php unset($_SESSION['error']); ?>
-    <?php endif; ?>
-
-    <div class="m5-profile-layout">
-        <aside class="m5-profile-sidebar">
-            <section class="m5-profile-card m5-profile-identity">
-                <div class="m5-profile-avatar"><?= $escape($initials ?: 'P') ?></div>
-                <h2><?= $escape($fullName) ?></h2>
-                <p>Member since <?= $escape($memberSince) ?></p>
-                <span class="m5-profile-pill">Passenger Account</span>
+    <div class="cols">
+        <aside class="lc">
+            <section class="card profile-identity">
+                <div class="row identity-row">
+                    <span class="av big"><?= $escape($avatarInitials) ?></span>
+                    <div class="identity-copy">
+                        <div class="b identity-name">
+                            <?= $escape($passenger['fullname']) ?>
+                        </div>
+                        <div class="mut sm">Member since <?= $escape($memberSince) ?></div>
+                        <span class="tag identity-tag">Passenger account</span>
+                    </div>
+                </div>
             </section>
 
-            <section class="m5-profile-card">
-                <h2>Booking Statistics</h2>
-                <div class="m5-profile-stat"><span>Total bookings</span><strong><?= $totalBookings ?></strong></div>
-                <div class="m5-profile-stat"><span>Upcoming</span><strong><?= $upcomingBookings ?></strong></div>
-                <div class="m5-profile-stat"><span>Completed</span><strong><?= $completedBookings ?></strong></div>
-                <div class="m5-profile-stat"><span>Cancelled</span><strong><?= $cancelledBookings ?></strong></div>
-                <div class="m5-profile-spent">
-                    <span>Total amount spent</span>
+            <section class="card" aria-label="Booking statistics">
+                <h2 class="h2">Booking statistics</h2>
+
+                <div class="st">
+                    <div>
+                        <b><?= $totalBookings ?></b>
+                        <span class="sm">Total bookings</span>
+                    </div>
+                    <div>
+                        <b><?= $upcomingBookings ?></b>
+                        <span class="sm">Upcoming</span>
+                    </div>
+                    <div>
+                        <b><?= $completedBookings ?></b>
+                        <span class="sm">Completed</span>
+                    </div>
+                    <div>
+                        <b><?= $cancelledBookings ?></b>
+                        <span class="sm">Cancelled</span>
+                    </div>
+                </div>
+
+                <div class="row sp total-spent">
+                    <span class="mut">Total spent</span>
                     <strong>RM <?= number_format($totalSpent, 2) ?></strong>
                 </div>
-                <a class="m5-profile-history" href="booking-history.php">View Booking History</a>
+
+                <a class="btn ghost history-link" href="booking-history.php">
+                    View booking history
+                </a>
+            </section>
+
+            <section class="card" aria-label="Account actions">
+                <h2 class="h2">Account</h2>
+                <button
+                    class="btn danger account-logout"
+                    type="button"
+                    id="openLogoutDialog"
+                >
+                    Log out
+                </button>
             </section>
         </aside>
 
-        <div class="m5-profile-main">
-            <section class="m5-profile-card">
-                <div class="m5-profile-card-heading">
-                    <div>
-                        <h2>Profile Information</h2>
-                        <p>Update the contact details associated with your passenger account.</p>
-                    </div>
-                    <a class="m5-profile-secondary-link" href="passenger-edit.php">Open profile editor</a>
+        <div class="rc">
+            <section class="card" aria-label="Profile information">
+                <div class="row sp section-heading">
+                    <h2 class="h2">Profile information</h2>
+                    <button
+                        class="btn ghost"
+                        type="button"
+                        id="editProfileButton"
+                    >
+                        Edit profile
+                    </button>
                 </div>
 
-                <form method="POST" action="passenger-profile.php" class="m5-profile-form">
-                    <input type="hidden" name="csrf_token" value="<?= $escape(csrf_token()) ?>">
+                <form method="POST" action="passenger-profile.php" id="profileForm">
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="<?= $escape(csrf_token()) ?>"
+                    >
                     <input type="hidden" name="action" value="update_profile">
 
-                    <div class="m5-profile-fields">
-                        <div class="m5-profile-field">
-                            <label for="fullname">Full Name</label>
-                            <input type="text" id="fullname" name="fullname" maxlength="100" required value="<?= $escape($passenger['fullname'] ?? '') ?>">
+                    <div class="g">
+                        <div>
+                            <label class="lbl" for="profileName">Full name</label>
+                            <input
+                                class="in profile-editable"
+                                id="profileName"
+                                name="full_name"
+                                type="text"
+                                maxlength="100"
+                                value="<?= $escape($profileForm['full_name']) ?>"
+                                readonly
+                                required
+                            >
                         </div>
-                        <div class="m5-profile-field">
-                            <label for="email">Email Address</label>
-                            <input type="email" id="email" name="email" maxlength="100" required value="<?= $escape($passenger['email'] ?? '') ?>">
+
+                        <div>
+                            <label class="lbl" for="profileEmail">Email address</label>
+                            <input
+                                class="in profile-editable"
+                                id="profileEmail"
+                                name="email"
+                                type="email"
+                                maxlength="100"
+                                value="<?= $escape($profileForm['email']) ?>"
+                                readonly
+                                required
+                            >
                         </div>
-                        <div class="m5-profile-field">
-                            <label for="phone">Phone Number</label>
-                            <input type="text" id="phone" name="phone" maxlength="20" value="<?= $escape($passenger['phone'] ?? '') ?>">
+
+                        <div>
+                            <label class="lbl" for="profilePhone">Phone number</label>
+                            <input
+                                class="in profile-editable"
+                                id="profilePhone"
+                                name="phone"
+                                type="tel"
+                                maxlength="20"
+                                value="<?= $escape($profileForm['phone']) ?>"
+                                readonly
+                                required
+                            >
                         </div>
-                        <div class="m5-profile-field">
-                            <label for="passenger_id">Passenger ID</label>
-                            <input type="text" id="passenger_id" value="<?= $escape($passenger['id'] ?? '') ?>" readonly>
+
+                        <div>
+                            <label class="lbl" for="homeStation">Home station</label>
+                            <select
+                                class="in profile-editable"
+                                id="homeStation"
+                                name="home_station"
+                                disabled
+                                required
+                            >
+                                <option value="">Select a home station</option>
+                                <?php foreach ($stations as $station): ?>
+                                    <option
+                                        value="<?= $escape($station) ?>"
+                                        <?= $profileForm['home_station'] === $station ? 'selected' : '' ?>
+                                    >
+                                        <?= $escape($station) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
-                        <div class="m5-profile-field">
-                            <label for="registration_date">Registration Date</label>
-                            <input type="text" id="registration_date" value="<?= $escape($memberSince) ?>" readonly>
+
+                        <div>
+                            <label class="lbl" for="profileIdentity">IC or passport number</label>
+                            <input
+                                class="in"
+                                id="profileIdentity"
+                                type="text"
+                                value="<?= $escape($maskedIdentity) ?>"
+                                readonly
+                            >
                         </div>
                     </div>
 
-                    <div class="m5-profile-actions">
-                        <button type="submit" class="m5-profile-primary">Save Profile Changes</button>
+                    <div class="row profile-actions" id="profileActions" hidden>
+                        <button class="btn gold" type="submit">Save changes</button>
+                        <button class="btn ghost" type="button" id="cancelProfileEdit">
+                            Cancel
+                        </button>
                     </div>
                 </form>
             </section>
 
-            <section class="m5-profile-card">
-                <div class="m5-profile-card-heading">
-                    <div>
-                        <h2>Change Password</h2>
-                        <p>Verify your current password before setting a new one.</p>
-                    </div>
-                </div>
+            <section class="card" aria-label="Change password">
+                <h2 class="h2">Change password</h2>
 
-                <form method="POST" action="passenger-profile.php" class="m5-profile-form" autocomplete="off">
-                    <input type="hidden" name="csrf_token" value="<?= $escape(csrf_token()) ?>">
+                <form
+                    method="POST"
+                    action="passenger-profile.php"
+                    class="profile-form"
+                    autocomplete="off"
+                >
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="<?= $escape(csrf_token()) ?>"
+                    >
                     <input type="hidden" name="action" value="change_password">
 
-                    <div class="m5-profile-fields">
-                        <div class="m5-profile-field">
-                            <label for="current_password">Current Password</label>
-                            <input type="password" id="current_password" name="current_password" autocomplete="current-password" required>
+                    <div class="g">
+                        <div>
+                            <label class="lbl" for="currentPassword">Current password</label>
+                            <input
+                                class="in"
+                                id="currentPassword"
+                                name="current_password"
+                                type="password"
+                                autocomplete="current-password"
+                                required
+                            >
                         </div>
-                        <div class="m5-profile-field">
-                            <label for="new_password">New Password</label>
-                            <input type="password" id="new_password" name="new_password" minlength="8" autocomplete="new-password" required>
-                            <small>Use at least 8 characters.</small>
+
+                        <div>
+                            <label class="lbl" for="newPassword">New password</label>
+                            <input
+                                class="in"
+                                id="newPassword"
+                                name="new_password"
+                                type="password"
+                                minlength="8"
+                                autocomplete="new-password"
+                                required
+                            >
+                            <p class="mut sm field-hint">
+                                Use at least 8 characters, including a number.
+                            </p>
                         </div>
-                        <div class="m5-profile-field">
-                            <label for="confirm_password">Confirm New Password</label>
-                            <input type="password" id="confirm_password" name="confirm_password" minlength="8" autocomplete="new-password" required>
+
+                        <div>
+                            <label class="lbl" for="confirmPassword">Confirm new password</label>
+                            <input
+                                class="in"
+                                id="confirmPassword"
+                                name="confirm_password"
+                                type="password"
+                                minlength="8"
+                                autocomplete="new-password"
+                                required
+                            >
                         </div>
                     </div>
 
-                    <div class="m5-profile-actions">
-                        <button type="submit" class="m5-profile-primary">Update Password</button>
+                    <div class="row profile-actions">
+                        <button class="btn" type="submit">Update password</button>
                     </div>
+                </form>
+            </section>
+
+            <section class="card" aria-label="Account settings">
+                <h2 class="h2">Account settings</h2>
+
+                <form
+                    method="POST"
+                    action="passenger-profile.php"
+                    id="preferencesForm"
+                >
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="<?= $escape(csrf_token()) ?>"
+                    >
+                    <input type="hidden" name="action" value="save_preferences">
+
+                    <label class="tg">
+                        <span>
+                            <span class="b">E-ticket by email</span>
+                            <span class="mut sm">Send tickets and receipts to your email address</span>
+                        </span>
+                        <input
+                            type="checkbox"
+                            name="email_ticket"
+                            value="1"
+                            <?= !empty($preferences['email_ticket']) ? 'checked' : '' ?>
+                        >
+                    </label>
+
+                    <label class="tg">
+                        <span>
+                            <span class="b">SMS alerts</span>
+                            <span class="mut sm">Departure reminders and platform changes</span>
+                        </span>
+                        <input
+                            type="checkbox"
+                            name="sms_alerts"
+                            value="1"
+                            <?= !empty($preferences['sms_alerts']) ? 'checked' : '' ?>
+                        >
+                    </label>
+
+                    <label class="tg">
+                        <span>
+                            <span class="b">Promotions</span>
+                            <span class="mut sm">Offers and discount codes from RailMY</span>
+                        </span>
+                        <input
+                            type="checkbox"
+                            name="promotions"
+                            value="1"
+                            <?= !empty($preferences['promotions']) ? 'checked' : '' ?>
+                        >
+                    </label>
+
+                    <div class="language-field">
+                        <label class="lbl" for="profileLanguage">Language</label>
+                        <select class="in" id="profileLanguage" name="language">
+                            <option
+                                value="English"
+                                <?= $preferences['language'] === 'English' ? 'selected' : '' ?>
+                            >
+                                English
+                            </option>
+                            <option
+                                value="Bahasa Malaysia"
+                                <?= $preferences['language'] === 'Bahasa Malaysia' ? 'selected' : '' ?>
+                            >
+                                Bahasa Malaysia
+                            </option>
+                        </select>
+                    </div>
+
+                    <noscript>
+                        <button class="btn gold" type="submit">Save settings</button>
+                    </noscript>
+                    <p class="settings-status" id="settingsStatus" role="status"></p>
                 </form>
             </section>
         </div>
     </div>
 </main>
+
+<div class="modal" id="logoutDialog" hidden>
+    <section
+        class="dlg"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="logoutTitle"
+        aria-describedby="logoutDescription"
+    >
+        <h2 id="logoutTitle">Log out of RailMY?</h2>
+        <p id="logoutDescription">
+            Your session will end and you will return to the login page.
+            Unsaved changes will be lost.
+        </p>
+
+        <div class="row dialog-actions">
+            <button class="btn ghost" type="button" id="cancelLogout">
+                Stay signed in
+            </button>
+
+            <form method="POST" action="logout.php">
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="<?= $escape(csrf_token()) ?>"
+                >
+                <button class="btn dbg" type="submit">Log out</button>
+            </form>
+        </div>
+    </section>
+</div>
+
+<script>
+(() => {
+    const profileForm = document.getElementById('profileForm');
+    const editButton = document.getElementById('editProfileButton');
+    const cancelButton = document.getElementById('cancelProfileEdit');
+    const profileActions = document.getElementById('profileActions');
+    const editableFields = profileForm.querySelectorAll('.profile-editable');
+
+    const setEditing = (editing) => {
+        editableFields.forEach((field) => {
+            if (field.tagName === 'SELECT') {
+                field.disabled = !editing;
+            } else {
+                field.readOnly = !editing;
+            }
+        });
+
+        editButton.hidden = editing;
+        profileActions.hidden = !editing;
+    };
+
+    const originalValues = Array.from(editableFields, (field) => field.value);
+
+    editButton.addEventListener('click', () => {
+        setEditing(true);
+        editableFields[0].focus();
+    });
+
+    cancelButton.addEventListener('click', () => {
+        editableFields.forEach((field, index) => {
+            field.value = originalValues[index];
+        });
+        setEditing(false);
+    });
+
+    const logoutDialog = document.getElementById('logoutDialog');
+    const openLogoutButton = document.getElementById('openLogoutDialog');
+    const cancelLogoutButton = document.getElementById('cancelLogout');
+
+    openLogoutButton.addEventListener('click', () => {
+        logoutDialog.hidden = false;
+        cancelLogoutButton.focus();
+    });
+
+    cancelLogoutButton.addEventListener('click', () => {
+        logoutDialog.hidden = true;
+        openLogoutButton.focus();
+    });
+
+    logoutDialog.addEventListener('click', (event) => {
+        if (event.target === logoutDialog) {
+            logoutDialog.hidden = true;
+            openLogoutButton.focus();
+        }
+    });
+
+    const preferencesForm = document.getElementById('preferencesForm');
+    const settingsStatus = document.getElementById('settingsStatus');
+    let preferenceTimer;
+
+    preferencesForm.addEventListener('change', () => {
+        window.clearTimeout(preferenceTimer);
+        settingsStatus.textContent = 'Saving settings…';
+
+        preferenceTimer = window.setTimeout(() => {
+            preferencesForm.requestSubmit();
+        }, 250);
+    });
+})();
+</script>
 
 <?php require __DIR__ . '/../partials/passenger_footer.php'; ?>
 </body>
