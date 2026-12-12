@@ -8,7 +8,7 @@ require_once __DIR__ . '/../app/controllers/ScheduleController.php';
 $controller = new ScheduleController($pdo);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header('Location: schedules.php');
+    header('Location: admin-schedules.php');
     exit;
 }
 
@@ -17,7 +17,7 @@ if (
     !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'] ?? '')
 ) {
     $_SESSION['error'] = 'Invalid request. Please try again.';
-    header('Location: schedules.php');
+    header('Location: admin-schedules.php');
     exit;
 }
 
@@ -25,7 +25,7 @@ $id = filter_var($_POST['schedule_id'] ?? '', FILTER_VALIDATE_INT);
 
 if (!$id || $id <= 0) {
     $_SESSION['error'] = 'Invalid schedule ID.';
-    header('Location: schedules.php');
+    header('Location: admin-schedules.php');
     exit;
 }
 
@@ -50,5 +50,5 @@ if (!$schedule) {
     }
 }
 
-header('Location: schedules.php');
+header('Location: admin-schedules.php');
 exit;

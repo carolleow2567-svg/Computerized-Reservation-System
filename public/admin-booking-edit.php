@@ -15,14 +15,14 @@ if (empty($_SESSION['csrf_token'])) {
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 if (!$id || $id <= 0) {
-    header('Location: bookings.php');
+    header('Location: admin-bookings.php');
     exit;
 }
 
 $booking = $controller->show($id);
 
 if (!$booking) {
-    header('Location: bookings.php');
+    header('Location: admin-bookings.php');
     exit;
 }
 
@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 'Booking cancelled successfully. The cancellation date and reason have been recorded.';
                         }
 
-                        header('Location: bookings.php');
+                        header('Location: admin-bookings.php');
                         exit;
                     }
 
@@ -133,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $_SESSION['success'] =
                             'Payment status updated successfully.';
 
-                        header('Location: booking-edit.php?id=' . $id);
+                        header('Location: admin-booking-edit.php?id=' . $id);
                         exit;
                     }
 
@@ -209,7 +209,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $_SESSION['success'] =
                             'Refund status updated successfully.';
 
-                        header('Location: booking-edit.php?id=' . $id);
+                        header('Location: admin-booking-edit.php?id=' . $id);
                         exit;
                     }
 

@@ -111,7 +111,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
             <p>View and manage train departure schedules.</p>
         </div>
 
-        <a href="schedule-create.php" class="btn-primary">
+        <a href="admin-schedule-create.php" class="btn-primary">
             + Add Schedule
         </a>
     </header>
@@ -218,13 +218,13 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                 <?= e(ucfirst($schedule['status'])) ?></span>
                             </td>
                             
-                            <td><a href="schedule-edit.php?id=<?= e($schedule['schedule_id']) ?>"
+                            <td><a href="admin-schedule-edit.php?id=<?= e($schedule['schedule_id']) ?>"
                                     class="btn-edit">Edit</a>
                                     
                                 <?php if (in_array($schedule['status'], ['scheduled', 'delayed'], true)): ?>
                                         
                                     <form method="POST"
-                                          action="schedule-cancel.php"
+                                          action="admin-schedule-cancel.php"
                                           style="display:inline;"
                                           onsubmit="return confirm('Cancel this schedule?');">
                                               

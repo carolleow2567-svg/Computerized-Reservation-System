@@ -21,7 +21,7 @@ require __DIR__ . '/../partials/admin_start.php';
             <p>Update train information.</p>
         </div>
 
-        <a href="trains.php" class="btn-edit">Back to Trains</a>
+        <a href="admin-trains.php" class="btn-edit">Back to Trains</a>
     </header>
 
     <section class="table-section">

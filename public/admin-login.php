@@ -1,1116 +1,132 @@
 <?php
-// public/admin-login.php - Admin Authentication Portal (M6)
 session_start();
-$dbError = "";
-$pdo = null;
-try {
-    require_once __DIR__ . '/../app/config/database.php';
-} catch (Throwable $e) {
-    $dbError = "Database is not initialized or app/config/database.php credentials do not match MySQL. Click 'Initialize Database' below.";
+$dbError='';$pdo=null;
+try{
+    require_once __DIR__.'/../app/config/database.php';}
+    catch(Throwable $e){
+        $dbError='Database connection is unavailable. Check app/config/database.php or initialize the CRS database.';}
+
+    require_once __DIR__.'/../app/helpers/auth.php';
+
+    if(is_admin()){
+        header('Location: admin-dashboard.php');
+        exit;}
+
+    $error=$dbError;
+if(empty($_SESSION['csrf_token']))$_SESSION['csrf_token']=bin2hex(random_bytes(32));
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ $token=(string)($_POST['csrf_token']??'');
+ if($token===''||!hash_equals($_SESSION['csrf_token'],$token))$error='Session validation failed. Refresh and try again.';
+ else{
+  $identity=trim((string)($_POST['email']??''));$password=(string)($_POST['password']??'');$locked=(int)($_SESSION['admin_login_locked_until']??0);
+  if($locked>time())$error='Too many failed attempts. Please wait '.($locked-time()).' seconds.';
+  elseif($identity===''||$password==='')$error='Enter both email/name and password.';
+  elseif(!$pdo instanceof PDO)$error='Database connection unavailable. Check the CRS database configuration.';
+  else try{
+   $q=$pdo->prepare("SELECT user_id,full_name,email,password,role FROM users WHERE role='admin' AND (email=:email OR full_name=:name OR (:short_admin='admin' AND email='admin@crs.com')) LIMIT 1");
+   $q->execute(['email'=>$identity,'name'=>$identity,'short_admin'=>strtolower($identity)]);$user=$q->fetch();
+   if($user&&password_verify($password,$user['password'])){
+    session_regenerate_id(true);$_SESSION['user_id']=(int)$user['user_id'];$_SESSION['full_name']=$user['full_name'];$_SESSION['email']=$user['email'];$_SESSION['role']=$user['role'];
+    unset($_SESSION['admin_login_attempts'],$_SESSION['admin_login_locked_until']);header('Location: admin-dashboard.php');exit;
+   }
+   $_SESSION['admin_login_attempts']=(int)($_SESSION['admin_login_attempts']??0)+1;
+   if($_SESSION['admin_login_attempts']>=5){$_SESSION['admin_login_attempts']=0;$_SESSION['admin_login_locked_until']=time()+60;}
+   $error='Invalid administrator email or password.';
+  }catch(PDOException $e){error_log('M6 admin login: '.$e->getMessage());$error='CRS database is not ready. Check database setup and try again.';}
+ }
 }
-require_once __DIR__ . '/../app/helpers/auth.php';
-
-if (is_admin()) {
-    header("Location: admin-dashboard.php");
-    exit();
-}
-
-$error = $dbError;
-
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
-if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
-        $error = "Session validation failed. Please refresh and try again.";
-    } else {
-        $emailOrUsername = trim($_POST['email'] ?? '');
-        $password = (string)($_POST['password'] ?? '');
-
-        $lockedUntil = (int)($_SESSION['admin_login_locked_until'] ?? 0);
-
-        if ($lockedUntil > time()) {
-            $error = "Too many failed attempts. Please wait " . ($lockedUntil - time()) . " seconds.";
-        } elseif (empty($emailOrUsername) || $password === '') {
-            $error = "Please enter both email/username and password.";
-        } elseif (!$pdo instanceof PDO) {
-            $error = "Database connection unavailable. Click 'Initialize Database' below first.";
-        } else {
-            try {
-                $stmt = $pdo->prepare("SELECT user_id, full_name, email, password, role FROM users WHERE role = 'admin' AND (email = :email OR full_name = :full_name OR (:short_admin = 'admin' AND email = 'admin@crs.com')) LIMIT 1");
-                $stmt->execute([
-                    'email' => $emailOrUsername,
-                    'full_name' => $emailOrUsername,
-                    'short_admin' => strtolower($emailOrUsername)
-                ]);
-                $user = $stmt->fetch();
-
-                if ($user && password_verify($password, $user['password'])) {
-                    if ($user['role'] === 'admin') {
-                        session_regenerate_id(true);
-
-                        $_SESSION['user_id'] = $user['user_id'];
-                        $_SESSION['full_name'] = $user['full_name'];
-                        $_SESSION['email'] = $user['email'];
-                        $_SESSION['role'] = $user['role'];
-                        unset($_SESSION['admin_login_attempts'], $_SESSION['admin_login_locked_until']);
-
-                        header("Location: admin-dashboard.php");
-                        exit();
-                    } else {
-                        $error = "Access denied. This account is a passenger, not an administrator.";
-                    }
-                } else {
-                    $_SESSION['admin_login_attempts'] = (int)($_SESSION['admin_login_attempts'] ?? 0) + 1;
-                    if ($_SESSION['admin_login_attempts'] >= 5) {
-                        $_SESSION['admin_login_attempts'] = 0;
-                        $_SESSION['admin_login_locked_until'] = time() + 60;
-                    }
-                    $error = "Invalid email or password. Try clicking 'Initialize Database' below first.";
-                }
-            } catch (PDOException $e) {
-                $error = "Database not ready yet. Click 'Initialize Database' below first.";
-            }
-        }
-    }
-}
-
-$skipIntro = !empty($error) || isset($_GET['error']) || isset($_GET['logged_out']);
 ?>
-<!DOCTYPE html>
-<html lang="en" data-theme="light">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Sign In | CRS</title>
-    <script>
-        (function () {
-            let saved = localStorage.getItem('crs_m6_theme') || 'light';
-            if (saved === 'light-dark') saved = 'snowy';
-            document.documentElement.setAttribute('data-theme', saved);
-            if (localStorage.getItem('crs_m6_bg_off') === '1') {
-                document.documentElement.classList.add('bg-disabled');
-            }
-        })();
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-    <style>
-        /* Theme 1: Hypnotic White (Blurred Halftone Background) */
-        :root, [data-theme="light"] {
-            --bg: #ededed;
-            --surface: rgba(255, 255, 255, 0.86);
-            --surface-alt: rgba(244, 244, 245, 0.90);
-            --ink: #111827;
-            --ink-soft: #4b5563;
-            --ink-muted: #71717a;
-            --border: #d4d4d8;
-            --grid-dot: transparent;
-            --accent: #059669;
-            --accent-hover: #047857;
-            --accent-soft: #dcfce7;
-            --btn-bg: #111827;
-            --btn-ink: #ffffff;
-            --icon-fill: #111827;
-            --cursor-fill: rgba(17, 24, 39, 0.08);
-            --cursor-stroke: rgba(5, 150, 105, 0.30);
-            --ring-border: rgba(17, 24, 39, 0.14);
-            --spotlight: rgba(5, 150, 105, 0.08);
-            --shadow: 0 20px 40px -20px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.06);
-            --danger-bg: #fef2f2;
-            --danger-ink: #b91c1c;
-            --danger-border: #fecaca;
-            --warn-bg: #fffbeb;
-            --warn-ink: #b45309;
-            --warn-border: #fde68a;
-            --info-bg: #ecfdf5;
-            --info-ink: #047857;
-            --info-border: #a7f3d0;
-        }
-
-        /* Theme 2: Cream (#FDFBD4) */
-        [data-theme="cream"] {
-            --bg: #FDFBD4;
-            --surface: #FFFDF0;
-            --surface-alt: #F6F2C2;
-            --ink: #2C2214;
-            --ink-soft: #5E4E37;
-            --ink-muted: #8C7B62;
-            --border: #E0D8A6;
-            --grid-dot: #D5CC92;
-            --accent: #B45309;
-            --accent-hover: #92400E;
-            --accent-soft: #FEF3C7;
-            --btn-bg: #2C2214;
-            --btn-ink: #FFFDF0;
-            --icon-fill: #2C2214;
-            --cursor-fill: rgba(44, 34, 20, 0.08);
-            --cursor-stroke: rgba(180, 83, 9, 0.32);
-            --ring-border: rgba(44, 34, 20, 0.14);
-            --spotlight: rgba(180, 83, 9, 0.09);
-            --shadow: 0 20px 40px -20px rgba(44, 34, 20, 0.16), 0 1px 3px rgba(44, 34, 20, 0.06);
-            --danger-bg: #fef2f2;
-            --danger-ink: #991b1b;
-            --danger-border: #fecaca;
-            --warn-bg: #fef3c7;
-            --warn-ink: #92400e;
-            --warn-border: #fcd34d;
-            --info-bg: #fef3c7;
-            --info-ink: #92400e;
-            --info-border: #fde68a;
-        }
-
-        /* Theme 3: Dark Snowy (Blurred Animated GIF Background) */
-        [data-theme="snowy"] {
-            --bg: #0c131d;
-            --surface: rgba(13, 21, 34, 0.78);
-            --surface-alt: rgba(23, 35, 54, 0.82);
-            --ink: #eef4fb;
-            --ink-soft: #b2c5da;
-            --ink-muted: #7b94b0;
-            --border: rgba(148, 179, 212, 0.22);
-            --grid-dot: transparent;
-            --accent: #f59e0b;
-            --accent-hover: #d97706;
-            --accent-soft: rgba(245, 158, 11, 0.18);
-            --btn-bg: #f59e0b;
-            --btn-ink: #0c131d;
-            --icon-fill: #eef4fb;
-            --cursor-fill: rgba(238, 244, 251, 0.12);
-            --cursor-stroke: rgba(251, 191, 36, 0.45);
-            --ring-border: rgba(238, 244, 251, 0.22);
-            --spotlight: rgba(245, 158, 11, 0.12);
-            --shadow: 0 24px 52px -16px rgba(0, 0, 0, 0.75);
-            --danger-bg: rgba(239, 68, 68, 0.18);
-            --danger-ink: #fca5a5;
-            --danger-border: rgba(239, 68, 68, 0.35);
-            --warn-bg: rgba(245, 158, 11, 0.18);
-            --warn-ink: #fcd34d;
-            --warn-border: rgba(245, 158, 11, 0.35);
-            --info-bg: rgba(56, 189, 248, 0.18);
-            --info-ink: #bae6fd;
-            --info-border: rgba(56, 189, 248, 0.35);
-        }
-
-        /* Theme 4: Festive Black (Blurred Fireworks Background) */
-        [data-theme="midnight"] {
-            --bg: #030508;
-            --surface: rgba(11, 15, 23, 0.84);
-            --surface-alt: rgba(18, 24, 36, 0.88);
-            --ink: #f8fafc;
-            --ink-soft: #94a3b8;
-            --ink-muted: #64748b;
-            --border: #1e293b;
-            --grid-dot: transparent;
-            --accent: #3b82f6;
-            --accent-hover: #2563eb;
-            --accent-soft: rgba(59, 130, 246, 0.14);
-            --btn-bg: #3b82f6;
-            --btn-ink: #ffffff;
-            --icon-fill: #f8fafc;
-            --cursor-fill: rgba(248, 250, 252, 0.06);
-            --cursor-stroke: rgba(59, 130, 246, 0.38);
-            --ring-border: rgba(148, 163, 184, 0.14);
-            --spotlight: rgba(59, 130, 246, 0.11);
-            --shadow: 0 24px 52px -16px rgba(0, 0, 0, 0.85);
-            --danger-bg: rgba(239, 68, 68, 0.14);
-            --danger-ink: #fca5a5;
-            --danger-border: rgba(239, 68, 68, 0.32);
-            --warn-bg: rgba(245, 158, 11, 0.14);
-            --warn-ink: #fcd34d;
-            --warn-border: rgba(245, 158, 11, 0.32);
-            --info-bg: rgba(59, 130, 246, 0.14);
-            --info-ink: #93c5fd;
-            --info-border: rgba(59, 130, 246, 0.32);
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            background-color: var(--bg);
-            color: var(--ink);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-            position: relative;
-            transition: background-color 0.25s ease, color 0.25s ease;
-        }
-
-        h1, h2, h3 {
-            font-family: 'Space Grotesk', sans-serif;
-        }
-
-        .bg-grid {
-            position: fixed;
-            inset: 0;
-            background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
-            background-size: 24px 24px;
-            z-index: 0;
-            pointer-events: none;
-            transition: opacity 0.3s ease;
-        }
-
-        /* Blurred GIF Snowy Background */
-        .snowy-bg {
-            position: fixed;
-            inset: 0;
-            z-index: 0;
-            pointer-events: none;
-            opacity: 0;
-            overflow: hidden;
-            transition: opacity 0.4s ease;
-        }
-
-        .snowy-bg::before {
-            content: "";
-            position: absolute;
-            inset: -24px;
-            background: url('assets/images/m6-snowy-train.gif') center center / cover no-repeat;
-            filter: blur(6px);
-            transform: scale(1.05);
-        }
-
-        .snowy-bg::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(180deg, rgba(8, 13, 22, 0.44) 0%, rgba(8, 13, 22, 0.34) 50%, rgba(8, 13, 22, 0.56) 100%);
-        }
-
-        [data-theme="snowy"] .snowy-bg {
-            opacity: 1;
-        }
-
-        /* Blurred Hypnotic White & Festive Black Backgrounds */
-        .hypnotic-bg,
-        .festive-bg {
-            position: fixed;
-            inset: 0;
-            z-index: 0;
-            pointer-events: none;
-            opacity: 0;
-            overflow: hidden;
-            transition: opacity 0.4s ease;
-        }
-
-        .hypnotic-bg::before {
-            content: "";
-            position: absolute;
-            inset: -24px;
-            background: url('assets/images/white.gif') center center / cover no-repeat;
-            filter: blur(5px);
-            transform: scale(1.05);
-        }
-
-        .hypnotic-bg::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: rgba(240, 240, 243, 0.48);
-        }
-
-        .festive-bg::before {
-            content: "";
-            position: absolute;
-            inset: -24px;
-            background: url('assets/images/black.gif') center center / cover no-repeat;
-            filter: blur(4px);
-            transform: scale(1.05);
-        }
-
-        .festive-bg::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: rgba(3, 5, 8, 0.25);
-        }
-
-        [data-theme="light"] .hypnotic-bg {
-            opacity: 1;
-        }
-
-        [data-theme="midnight"] .festive-bg {
-            opacity: 1;
-        }
-
-        [data-theme="light"] .bg-grid,
-        [data-theme="snowy"] .bg-grid,
-        [data-theme="midnight"] .bg-grid {
-            opacity: 0;
-        }
-
-        [data-theme="light"] .card,
-        [data-theme="light"] .dock-handle,
-        [data-theme="light"] .dock-body,
-        [data-theme="snowy"] .card,
-        [data-theme="snowy"] .dock-handle,
-        [data-theme="snowy"] .dock-body,
-        [data-theme="midnight"] .card,
-        [data-theme="midnight"] .dock-handle,
-        [data-theme="midnight"] .dock-body {
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-        }
-
-        /* Background Off Mode */
-        html.bg-disabled .hypnotic-bg,
-        html.bg-disabled .snowy-bg,
-        html.bg-disabled .festive-bg,
-        html.bg-disabled .bg-grid,
-        html.bg-disabled .cursor-spotlight,
-        html.bg-disabled .cursor-bg-icon,
-        html.bg-disabled .cursor-bg-ring {
-            display: none !important;
-        }
-
-        .dock-divider {
-            height: 1px;
-            background: var(--border);
-            margin: 10px 0;
-        }
-
-        /* Small Cursor-Following User Icon (Login Only) */
-        .cursor-spotlight {
-            position: fixed;
-            inset: 0;
-            z-index: 1;
-            pointer-events: none;
-            background: radial-gradient(
-                220px circle at var(--mx, 50%) var(--my, 50%),
-                var(--spotlight),
-                transparent 72%
-            );
-        }
-
-        .cursor-bg-ring {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 104px;
-            height: 104px;
-            z-index: 1;
-            pointer-events: none;
-            border-radius: 50%;
-            border: 1px dashed var(--ring-border);
-            will-change: transform;
-            opacity: 0;
-            transition: opacity 0.35s ease;
-        }
-
-        .cursor-bg-icon {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 72px;
-            height: 72px;
-            z-index: 1;
-            pointer-events: none;
-            will-change: transform;
-            opacity: 0;
-            transition: opacity 0.35s ease;
-        }
-
-        body.cursor-active .cursor-bg-icon,
-        body.cursor-active .cursor-bg-ring {
-            opacity: 1;
-        }
-
-        .cursor-bg-icon svg {
-            width: 100%;
-            height: 100%;
-            overflow: visible;
-        }
-
-        /* Stationary Handle + Seamless Slide-Out Drawer */
-        .dock-handle {
-            position: fixed;
-            right: 0;
-            top: 50%;
-            transform: translateY(-50%);
-            z-index: 65;
-            width: 30px;
-            height: 44px;
-            border: 1px solid var(--border);
-            border-right: none;
-            border-radius: 10px 0 0 10px;
-            background: var(--surface);
-            color: var(--ink);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            box-shadow: -4px 6px 18px rgba(0, 0, 0, 0.12);
-            transition: background-color 0.15s ease, color 0.15s ease, border-color 0.25s ease;
-        }
-
-        .dock-handle:hover {
-            background: var(--surface-alt);
-            color: var(--accent);
-        }
-
-        .dock-handle svg {
-            width: 14px;
-            height: 14px;
-        }
-
-        .dock-body {
-            position: fixed;
-            right: 30px;
-            top: 50%;
-            z-index: 60;
-            padding: 14px 16px;
-            width: 198px;
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-right: none;
-            border-radius: 12px 0 0 12px;
-            box-shadow: -10px 14px 32px rgba(0, 0, 0, 0.16);
-            transform-origin: right center;
-            transform: translateY(-50%) translateX(16px) scaleX(0.92);
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease, border-color 0.25s ease;
-        }
-
-        .side-dock.open .dock-body {
-            opacity: 1;
-            transform: translateY(-50%) translateX(0) scaleX(1);
-            pointer-events: auto;
-        }
-
-        .side-dock.open .dock-handle {
-            background: var(--surface-alt);
-            color: var(--accent);
-        }
-
-        .dock-title {
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--ink-muted);
-            margin-bottom: 10px;
-        }
-
-        .theme-list {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .theme-btn {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            width: 100%;
-            padding: 8px 10px;
-            border: 1px solid var(--border);
-            border-radius: 9px;
-            background: var(--surface-alt);
-            color: var(--ink-soft);
-            font-family: inherit;
-            font-size: 12.5px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.15s ease;
-        }
-
-        .theme-btn svg {
-            width: 15px;
-            height: 15px;
-            flex-shrink: 0;
-        }
-
-        .theme-btn:hover {
-            color: var(--ink);
-            border-color: var(--accent);
-        }
-
-        .theme-btn.active {
-            background: var(--accent);
-            color: #ffffff;
-            border-color: var(--accent);
-            font-weight: 600;
-        }
-
-        /* Center Ball -> User Icon Morph Stage */
-        .morph-stage {
-            position: fixed;
-            inset: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 30;
-            pointer-events: none;
-            transition: opacity 0.45s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        body.portal-ready .morph-stage {
-            opacity: 0;
-            transform: translateY(-100px) scale(0.5);
-        }
-
-        .morph-box {
-            position: relative;
-            width: 120px;
-            height: 120px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .morph-pulse-ring {
-            position: absolute;
-            inset: 8px;
-            border-radius: 50%;
-            border: 1.5px solid var(--accent);
-            opacity: 0.4;
-            animation: pulseRing 1.9s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-        }
-
-        .morph-svg {
-            width: 96px;
-            height: 96px;
-            overflow: visible;
-        }
-
-        .morph-svg.is-gooey .morph-group {
-            filter: url(#ball-user-goo);
-        }
-
-        .morph-head {
-            transform-origin: 50px 50px;
-            transition: transform 0.85s cubic-bezier(0.34, 1.45, 0.64, 1);
-        }
-
-        .morph-shoulders {
-            transform-origin: 50px 50px;
-            transition: transform 0.85s cubic-bezier(0.34, 1.45, 0.64, 1), opacity 0.35s ease;
-        }
-
-        .morph-stage.state-ball .morph-head {
-            transform: translate(0px, 22.5px) scale(1.42);
-        }
-
-        .morph-stage.state-ball .morph-shoulders {
-            transform: translate(0px, -22px) scale(0.3, 0.32);
-            opacity: 0;
-        }
-
-        .morph-stage.state-user .morph-head {
-            transform: translate(0px, 0px) scale(1);
-        }
-
-        .morph-stage.state-user .morph-shoulders {
-            transform: translate(0px, 0px) scale(1);
-            opacity: 1;
-        }
-
-        .morph-label {
-            margin-top: 14px;
-            font-family: 'IBM Plex Mono', monospace;
-            font-size: 11.5px;
-            letter-spacing: 0.08em;
-            text-transform: uppercase;
-            color: var(--ink-soft);
-        }
-
-        @keyframes pulseRing {
-            0% { transform: scale(0.85); opacity: 0.7; }
-            100% { transform: scale(1.45); opacity: 0; }
-        }
-
-        /* Login Card */
-        .login-container {
-            width: 100%;
-            max-width: 400px;
-            padding: 20px;
-            position: relative;
-            z-index: 10;
-            opacity: 0;
-            transform: translateY(18px) scale(0.98);
-            transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-            pointer-events: none;
-        }
-
-        body.portal-ready .login-container {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-            pointer-events: auto;
-        }
-
-        .card {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 34px 30px 26px;
-            box-shadow: var(--shadow);
-            transition: background-color 0.25s ease, border-color 0.25s ease;
-        }
-
-        .card-header {
-            text-align: center;
-            margin-bottom: 24px;
-        }
-
-        .avatar-trigger {
-            width: 56px;
-            height: 56px;
-            margin: 0 auto 14px;
-            border-radius: 50%;
-            background: var(--surface-alt);
-            border: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
-        }
-
-        .avatar-trigger:hover {
-            transform: scale(1.06);
-            border-color: var(--accent);
-            background: var(--accent-soft);
-        }
-
-        .avatar-trigger svg {
-            width: 28px;
-            height: 28px;
-        }
-
-        .card-header h1 {
-            font-size: 21px;
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            color: var(--ink);
-            margin-bottom: 4px;
-        }
-
-        .card-header p {
-            font-size: 13px;
-            color: var(--ink-soft);
-        }
-
-        .alert {
-            padding: 10px 12px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 500;
-            margin-bottom: 16px;
-            border: 1px solid transparent;
-        }
-
-        .alert-danger {
-            background: var(--danger-bg);
-            color: var(--danger-ink);
-            border-color: var(--danger-border);
-        }
-
-        .alert-warn {
-            background: var(--warn-bg);
-            color: var(--warn-ink);
-            border-color: var(--warn-border);
-        }
-
-        .alert-info {
-            background: var(--info-bg);
-            color: var(--info-ink);
-            border-color: var(--info-border);
-        }
-
-        .field {
-            margin-bottom: 15px;
-        }
-
-        .field label {
-            display: block;
-            font-size: 12.5px;
-            font-weight: 600;
-            color: var(--ink);
-            margin-bottom: 6px;
-        }
-
-        .field input {
-            width: 100%;
-            padding: 11px 13px;
-            font-size: 14px;
-            font-family: inherit;
-            color: var(--ink);
-            background: var(--surface-alt);
-            border: 1px solid var(--border);
-            border-radius: 9px;
-            outline: none;
-            transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-        }
-
-        .field input::placeholder {
-            color: var(--ink-muted);
-        }
-
-        .field input:focus {
-            background: var(--surface);
-            border-color: var(--accent);
-            box-shadow: 0 0 0 3px var(--accent-soft);
-        }
-
-        .btn-submit {
-            width: 100%;
-            margin-top: 6px;
-            padding: 11px 16px;
-            font-size: 14px;
-            font-weight: 600;
-            font-family: inherit;
-            color: var(--btn-ink);
-            background: var(--btn-bg);
-            border: none;
-            border-radius: 9px;
-            cursor: pointer;
-            transition: background-color 0.15s ease, transform 0.12s ease;
-        }
-
-        .btn-submit:hover {
-            background: var(--accent);
-            color: #ffffff;
-        }
-
-        .btn-submit:active {
-            transform: scale(0.99);
-        }
-
-        .demo-creds {
-            margin-top: 14px;
-            padding: 10px 12px;
-            background: var(--surface-alt);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            font-family: 'IBM Plex Mono', monospace;
-            font-size: 11.5px;
-            color: var(--ink-soft);
-            display: flex;
-            justify-content: space-between;
-        }
-
-        .demo-creds strong {
-            color: var(--ink);
-        }
-
-        .card-footer {
-            margin-top: 18px;
-            padding-top: 14px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 12px;
-        }
-
-        .card-footer a,
-        .card-footer button {
-            background: none;
-            border: none;
-            padding: 0;
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: 500;
-            color: var(--accent);
-            text-decoration: none;
-            cursor: pointer;
-        }
-
-        .card-footer a:hover,
-        .card-footer button:hover {
-            text-decoration: underline;
-        }
-    </style>
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>Administrator Sign In | RailMY CRS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
+:root{--teal:#0F766E;--teal2:#0B5E58;--ink:#1B2430;--mut:#55616F;--line:#D9DFE6;--bad:#A62A20;--badbg:#FBE3E0;--ok:#0F6B3F;--okbg:#DCF2E5}
+*{box-sizing:border-box}
+.btn-primary{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:0 18px;border:1px solid var(--teal);border-radius:6px;background:var(--teal);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+.btn-primary:hover{background:var(--teal2)}
+.error-message,.success-message{padding:10px 12px;border-radius:6px;font-weight:500}
+.error-message{background:var(--badbg);color:var(--bad)}
+.success-message{background:var(--okbg);color:var(--ok)}
+body {min-height:97vh;display:grid;place-items:center;padding:24px;background:linear-gradient(180deg,rgba(22,31,44,.70),rgba(22,31,44,.84)),url('assets/images/train2.jpg') center/cover no-repeat}
+a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
+.login-wrap{width:min(100%,440px)}
+.login-brand{display:flex;align-items:center;gap:12px;margin-bottom:18px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+.login-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:9px;background:var(--teal);color:#fff;font-size:22px}
+.login-card{padding:28px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(16,24,40,.28);backdrop-filter:blur(8px)}
+.login-card h1{font-size:24px;margin-bottom:5px}
+.login-intro{color:var(--mut);margin-bottom:18px}
+.login-field{margin-bottom:16px}
+.login-field label{display:block;margin-bottom:6px;font-weight:600}
+.login-field input{display:block;width:100%;min-height:44px;padding:0 12px;border:1px solid #8c98a6;border-radius:6px;font:inherit;background:#fff}
+.login-field input:focus{outline:3px solid #a8dad5;border-color:var(--teal)}
+.login-submit{width:100%}
+.login-demo{margin:0 0 18px;padding:12px;background:#f5f7fa;border:1px solid var(--line);border-radius:7px;color:var(--mut);font-size:12px}
+.login-demo-fill{display:inline-flex;align-items:center;justify-content:center;min-height:34px;margin-top:9px;padding:0 12px;border:1px solid var(--teal);border-radius:6px;background:var(--teal);color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.login-demo-fill:hover{background:var(--teal2)}
+.login-links{display:flex;justify-content:space-between;gap:10px;margin-top:18px;font-size:13px}
+.login-error{margin-bottom:16px;padding:11px 13px;border-radius:6px;background:var(--badbg);color:var(--bad)}
+@media(max-width:480px){
+    body{padding:16px}
+    .login-card{padding:22px 18px}
+    .login-links{flex-direction:column}
+}
+/* Match the M7 admin pages typography. */
+body{font-family:'IBM Plex Sans',system-ui,-apple-system,"Segoe UI",sans-serif;}
+</style>
 </head>
-<body class="<?= $skipIntro ? 'portal-ready' : '' ?>">
-
-<div class="bg-grid"></div>
-<div class="hypnotic-bg" aria-hidden="true"></div>
-<div class="snowy-bg" aria-hidden="true"></div>
-<div class="festive-bg" aria-hidden="true"></div>
-<div class="cursor-spotlight" id="cursorSpotlight"></div>
-
-<!-- Small Cursor-Following User Icon (Login Only) -->
-<div class="cursor-bg-ring" id="cursorBgRing" aria-hidden="true"></div>
-<div class="cursor-bg-icon" id="cursorBgIcon" aria-hidden="true">
-    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-        <g fill="var(--cursor-fill)" stroke="var(--cursor-stroke)" stroke-width="1.5">
-            <circle cx="50" cy="27.5" r="19" />
-            <path d="M 32 54 Q 50 66 68 54 C 79 54 90 61 90 74 L 90 83 C 90 92 83 96 73 96 L 27 96 C 17 96 10 92 10 83 L 10 74 C 10 61 21 54 32 54 Z" />
-        </g>
-    </svg>
-</div>
-
-<!-- Collapsible Side-Docked Theme Panel -->
-<aside id="sideDock" class="side-dock" aria-label="Theme Options">
-    <button type="button" id="dockToggle" class="dock-handle" title="Toggle Theme Panel">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/>
-            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>
-            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/>
-            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/>
-            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
-        </svg>
-    </button>
-    <div class="dock-body">
-        <div class="dock-title">Appearance</div>
-        <div class="theme-list">
-            <button type="button" class="theme-btn" data-set-theme="light">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-                Hypnotic White
-            </button>
-            <button type="button" class="theme-btn" data-set-theme="cream">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>
-                Cream
-            </button>
-            <button type="button" class="theme-btn" data-set-theme="snowy">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4M4 8l4 4-4 4M16 4l-4 4-4-4M8 20l4-4 4 4"/></svg>
-                Dark Snowy
-            </button>
-            <button type="button" class="theme-btn" data-set-theme="midnight">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-                Festive Black
-            </button>
-        </div>
-        <div class="dock-divider"></div>
-        <button type="button" id="toggleBgBtn" class="theme-btn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
-            <span id="toggleBgLabel">Background: On</span>
-        </button>
-    </div>
-</aside>
-
-<!-- Center Screen Ball -> User Icon Morph Stage -->
-<div id="morphStage" class="morph-stage state-ball" aria-hidden="true">
-    <div class="morph-box">
-        <div class="morph-pulse-ring"></div>
-        <svg id="morphSvg" class="morph-svg is-gooey" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-                <filter id="ball-user-goo">
-                    <feGaussianBlur in="SourceGraphic" stdDeviation="3.2" result="blur" />
-                    <feColorMatrix in="blur" mode="matrix" values="
-                        1 0 0 0 0
-                        0 1 0 0 0
-                        0 0 1 0 0
-                        0 0 0 20 -8" result="goo" />
-                    <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
-                </filter>
-            </defs>
-            <g class="morph-group" fill="var(--icon-fill)">
-                <circle class="morph-head" cx="50" cy="27.5" r="19" />
-                <path class="morph-shoulders" d="M 32 54 Q 50 66 68 54 C 79 54 90 61 90 74 L 90 83 C 90 92 83 96 73 96 L 27 96 C 17 96 10 92 10 83 L 10 74 C 10 61 21 54 32 54 Z" />
-            </g>
-        </svg>
-    </div>
-    <div id="morphLabel" class="morph-label">Admin Portal</div>
-</div>
-
-<!-- Login Card -->
-<div class="login-container">
-    <div class="card">
-        <div class="card-header">
-            <div id="replayAvatarBtn" class="avatar-trigger" title="Replay ball-to-user icon transition">
-                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="50" cy="27.5" r="19" fill="var(--icon-fill)" />
-                    <path d="M 32 54 Q 50 66 68 54 C 79 54 90 61 90 74 L 90 83 C 90 92 83 96 73 96 L 27 96 C 17 96 10 92 10 83 L 10 74 C 10 61 21 54 32 54 Z" fill="var(--icon-fill)" />
-                </svg>
-            </div>
-            <h1>Administrator Sign In</h1>
-            <p>Computerized Railway Reservation System</p>
-        </div>
-
-        <?php if (isset($_GET['error']) && $_GET['error'] === 'unauthorized'): ?>
-            <div class="alert alert-warn">Please sign in with an administrator account to continue.</div>
-        <?php endif; ?>
-
-        <?php if (isset($_GET['logged_out'])): ?>
-            <div class="alert alert-info">You have been signed out.</div>
-        <?php endif; ?>
-
-        <?php if (!empty($error)): ?>
-            <div class="alert alert-danger"><?= esc($error) ?></div>
-        <?php endif; ?>
-
-        <form method="POST" action="admin-login.php">
-            <input type="hidden" name="csrf_token" value="<?= esc($_SESSION['csrf_token']) ?>">
-
-            <div class="field">
-                <label for="email">Email or Full Name</label>
-                <input id="email" type="text" name="email" placeholder="admin@crs.com" required autofocus>
-            </div>
-
-            <div class="field">
-                <label for="password">Password</label>
-                <input id="password" type="password" name="password" placeholder="Enter your password" required>
-            </div>
-
-            <button type="submit" class="btn-submit">Sign In</button>
-        </form>
-
-        <div class="demo-creds" style="align-items:center;">
-            <span>Demo: <strong>admin@crs.com</strong> / <strong>admin123</strong></span>
-            <button type="button" id="fillDemoBtn" style="background:none;border:none;color:var(--accent);font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer;">Fill</button>
-        </div>
-
-        <div class="card-footer">
-            <a href="setup_crs_database.php">Initialize Database</a>
-            <button type="button" id="replayIntroBtn">Replay Icon Morph</button>
+<body>
+<main class="login-wrap">
+    <div class="login-brand">
+        <div class="login-mark" aria-hidden="true">🚆</div>
+        <div><strong>RailMY CRS</strong>
+            <div class="mut">Administrator portal</div>
         </div>
     </div>
+    <section class="login-card">
+        <h1>Administrator Sign In</h1>
+        <p class="login-intro">Manage trains, schedules, bookings and seat inventory.</p>
+<?php if(isset($_GET['error'])&&$_GET['error']==='unauthorized'):?>
+    <div class="error-message" style="margin-bottom:16px">Administrator access is required.</div>
+<?php endif;?>
+<?php if(isset($_GET['logged_out'])):?>
+    <div class="success-message" style="margin-bottom:16px">You have been signed out.</div>
+<?php endif;?>
+<?php if($error!==''):?>
+    <div class="login-error" role="alert"><?=esc($error)?></div>
+<?php endif;?>
+<div class="login-demo">
+    <div>Local demo: <strong id="adminDemoEmail">admin@crs.com</strong> / <strong id="adminDemoPassword">admin123</strong></div>
+    <button type="button" class="login-demo-fill" id="adminDemoFill">Fill demo details</button>
 </div>
-
+<form method="post" action="admin-login.php">
+    <input type="hidden" name="csrf_token" value="<?=esc($_SESSION['csrf_token'])?>">
+    <div class="login-field">
+        <label for="email">Email or Full Name</label>
+    <input id="email" type="text" name="email" placeholder="admin@crs.com" autocomplete="username" required autofocus>
+    </div>
+    <div class="login-field">
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+    </div>
+    <button type="submit" class="btn-primary login-submit">Sign In</button>
+</form>
+<div class="login-links">
+    <a href="setup_crs_database.php">Database setup</a>
+    <a href="login.php">Passenger sign in</a>
+</div>
+</section>
+</main>
 <script>
-    // 1. Side-Docked Theme Panel & 4-Theme Manager
-    const sideDock = document.getElementById('sideDock');
-    const dockToggle = document.getElementById('dockToggle');
-    const themeBtns = document.querySelectorAll('[data-set-theme]');
-
-    dockToggle.addEventListener('click', (e) => {
-        e.stopPropagation();
-        sideDock.classList.toggle('open');
-    });
-
-    document.addEventListener('click', (e) => {
-        if (!sideDock.contains(e.target)) {
-            sideDock.classList.remove('open');
-        }
-    });
-
-    function applyTheme(theme) {
-        if (theme === 'light-dark') theme = 'snowy';
-        document.documentElement.setAttribute('data-theme', theme);
-        localStorage.setItem('crs_m6_theme', theme);
-        themeBtns.forEach(btn => {
-            btn.classList.toggle('active', btn.getAttribute('data-set-theme') === theme);
-        });
-    }
-    applyTheme(localStorage.getItem('crs_m6_theme') || 'light');
-    themeBtns.forEach(btn => {
-        btn.addEventListener('click', () => applyTheme(btn.getAttribute('data-set-theme')));
-    });
-
-    // Background On/Off Toggle
-    const toggleBgBtn = document.getElementById('toggleBgBtn');
-    const toggleBgLabel = document.getElementById('toggleBgLabel');
-    function applyBgDisabled(off) {
-        document.documentElement.classList.toggle('bg-disabled', off);
-        localStorage.setItem('crs_m6_bg_off', off ? '1' : '0');
-        toggleBgBtn.classList.toggle('active', off);
-        toggleBgLabel.textContent = off ? 'Background: Off' : 'Background: On';
-    }
-    applyBgDisabled(localStorage.getItem('crs_m6_bg_off') === '1');
-    toggleBgBtn.addEventListener('click', () => {
-        applyBgDisabled(!document.documentElement.classList.contains('bg-disabled'));
-    });
-
-    // 2. Center Ball-to-User-Icon Morph Sequence
-    const morphStage = document.getElementById('morphStage');
-    const morphSvg = document.getElementById('morphSvg');
-    const morphLabel = document.getElementById('morphLabel');
-    const replayAvatarBtn = document.getElementById('replayAvatarBtn');
-    const replayIntroBtn = document.getElementById('replayIntroBtn');
-
-    let timers = [];
-
-    function playMorph() {
-        timers.forEach(clearTimeout);
-        timers = [];
-
-        document.body.classList.remove('portal-ready');
-        morphStage.classList.remove('state-user');
-        morphStage.classList.add('state-ball');
-        morphSvg.classList.add('is-gooey');
-        morphLabel.textContent = 'Admin Portal';
-
-        timers.push(setTimeout(() => {
-            morphStage.classList.remove('state-ball');
-            morphStage.classList.add('state-user');
-            morphLabel.textContent = 'Admin Identity';
-        }, 480));
-
-        timers.push(setTimeout(() => {
-            morphSvg.classList.remove('is-gooey');
-        }, 1150));
-
-        timers.push(setTimeout(() => {
-            document.body.classList.add('portal-ready');
-        }, 1650));
-    }
-
-    <?php if (!$skipIntro): ?>
-        window.addEventListener('DOMContentLoaded', playMorph);
-    <?php endif; ?>
-
-    replayAvatarBtn.addEventListener('click', playMorph);
-    replayIntroBtn.addEventListener('click', playMorph);
-
-    const fillDemoBtn = document.getElementById('fillDemoBtn');
-    if (fillDemoBtn) {
-        fillDemoBtn.addEventListener('click', () => {
-            document.getElementById('email').value = 'admin@crs.com';
-            document.getElementById('password').value = 'admin123';
-        });
-    }
-
-    // 3. Small Dynamic Cursor-Following Background User Icon (Login Only)
-    const spotlight = document.getElementById('cursorSpotlight');
-    const bgIcon = document.getElementById('cursorBgIcon');
-    const bgRing = document.getElementById('cursorBgRing');
-
-    let targetX = window.innerWidth / 2;
-    let targetY = window.innerHeight / 2;
-    let currentX = targetX;
-    let currentY = targetY;
-    let ringX = targetX;
-    let ringY = targetY;
-    let cursorMoved = false;
-
-    window.addEventListener('mousemove', (e) => {
-        targetX = e.clientX;
-        targetY = e.clientY;
-        if (!cursorMoved) {
-            cursorMoved = true;
-            document.body.classList.add('cursor-active');
-        }
-        spotlight.style.setProperty('--mx', `${targetX}px`);
-        spotlight.style.setProperty('--my', `${targetY}px`);
-    });
-
-    document.addEventListener('mouseleave', () => {
-        document.body.classList.remove('cursor-active');
-        cursorMoved = false;
-    });
-
-    function animateCursorBackground() {
-        const dx = targetX - currentX;
-        const dy = targetY - currentY;
-
-        currentX += dx * 0.14;
-        currentY += dy * 0.14;
-        ringX += (targetX - ringX) * 0.08;
-        ringY += (targetY - ringY) * 0.08;
-
-        const tilt = Math.max(-10, Math.min(10, dx * 0.2));
-        const speed = Math.min(0.12, Math.hypot(dx, dy) * 0.0012);
-
-        bgIcon.style.transform = `translate3d(${currentX - 36}px, ${currentY - 36}px, 0) rotate(${tilt}deg) scale(${1 + speed})`;
-        bgRing.style.transform = `translate3d(${ringX - 52}px, ${ringY - 52}px, 0)`;
-
-        requestAnimationFrame(animateCursorBackground);
-    }
-
-    requestAnimationFrame(animateCursorBackground);
+document.getElementById('adminDemoFill').addEventListener('click', function () {
+    document.getElementById('email').value =
+        document.getElementById('adminDemoEmail').textContent.trim();
+    document.getElementById('password').value =
+        document.getElementById('adminDemoPassword').textContent.trim();
+});
 </script>
 </body>
 </html>

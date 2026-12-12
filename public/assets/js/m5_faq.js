@@ -1,49 +1,81 @@
+// RailMY Help & Contact FAQ search and single-open accordion.
+document.addEventListener('DOMContentLoaded', function () {
+    const list = document.getElementById('faqList');
+    const search = document.getElementById('faqSearch');
+    const count = document.getElementById('faqCount');
+    const noResults = document.getElementById('noResults');
+    const noResultsTitle = document.getElementById('noResultsTitle');
 
-// ==========================================
-// CRS - HELP & CONTACT INTERACTIONS
-// ==========================================
+    if (!list || !search || !count || !noResults || !noResultsTitle) {
+        return;
+    }
 
-// FAQ Accordion
-const faqItems = document.querySelectorAll('.faq-item');
-
-faqItems.forEach(item => {
-    const question = item.querySelector('.faq-question');
-    const icon = item.querySelector('.faq-icon');
-
-    question.addEventListener('click', () => {
-        const isOpen = item.classList.toggle('active');
-
-        question.setAttribute('aria-expanded', isOpen);
-        icon.textContent = isOpen ? '-' : '+';
+    const items = Array.from(list.querySelectorAll('[data-faq-item]'));
+    let openIndex = items.findIndex(function (item) {
+        return item.classList.contains('open');
     });
-});
 
+    function setOpenItem(nextIndex) {
+        openIndex = nextIndex;
 
-// FAQ Search
-const faqSearch = document.getElementById('faqSearch');
-const noResults = document.getElementById('noResults');
+        items.forEach(function (item, index) {
+            const button = item.querySelector('.m5-help-question');
+            const answer = item.querySelector('.m5-help-answer');
+            const icon = item.querySelector('.m5-help-icon');
+            const isOpen = index === openIndex && !item.hidden;
 
-if (faqSearch) {
-    faqSearch.addEventListener('input', function () {
-        const keyword = this.value.toLowerCase().trim();
+            item.classList.toggle('open', isOpen);
+
+            if (button) {
+                button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            }
+
+            if (answer) {
+                answer.hidden = !isOpen;
+            }
+
+            if (icon) {
+                icon.textContent = isOpen ? '−' : '+';
+            }
+        });
+    }
+
+    items.forEach(function (item, index) {
+        const button = item.querySelector('.m5-help-question');
+
+        if (!button) {
+            return;
+        }
+
+        button.addEventListener('click', function () {
+            const isCurrentlyOpen = index === openIndex;
+            setOpenItem(isCurrentlyOpen ? -1 : index);
+        });
+    });
+
+    search.addEventListener('input', function () {
+        const keyword = search.value.trim().toLocaleLowerCase();
         let visibleCount = 0;
 
-        faqItems.forEach(item => {
-            const matches = item.textContent
-                .toLowerCase()
-                .includes(keyword);
-
-            item.style.display = matches ? 'block' : 'none';
+        items.forEach(function (item) {
+            const matches = item.textContent.toLocaleLowerCase().includes(keyword);
+            item.hidden = !matches;
 
             if (matches) {
-                visibleCount++;
+                visibleCount += 1;
             }
         });
 
-        if (noResults) {
-            noResults.style.display =
-                visibleCount === 0 ? 'block' : 'none';
+        // Searching starts with every matching answer collapsed.
+        setOpenItem(-1);
+
+        count.textContent = visibleCount + ' question(s) shown';
+        noResults.hidden = visibleCount !== 0;
+
+        if (keyword) {
+            noResultsTitle.textContent = 'No FAQs match "' + search.value.trim() + '".';
+        } else {
+            noResultsTitle.textContent = 'No FAQs match your search.';
         }
     });
-}
-
+});

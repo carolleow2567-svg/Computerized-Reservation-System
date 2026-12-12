@@ -49,8 +49,9 @@ $arr = strtotime($ticket['arrival_datetime']);
     <link rel="stylesheet" href="assets/css/passenger-nav.css">
 </head>
 <body>
+<?php $navActive = 'bookings'; require __DIR__ . '/../app/views/partials/passenger_nav.php'; ?>
 
-<?php require __DIR__ . '/../app/views/bookings/nav.php'; ?>
+
 
 <div class="container">
 
@@ -154,5 +155,6 @@ $arr = strtotime($ticket['arrival_datetime']);
 </script>
 <?php endif; ?>
 
+<?php require __DIR__ . '/../app/views/partials/passenger_footer.php'; ?>
 </body>
 </html>
