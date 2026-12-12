@@ -1,112 +1,74 @@
+/* Single source of truth for the authenticated passenger portal shell. */
 @import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap");
 
-/* Shared passenger navigation bar (navy + orange, same as the M2 search pages) */
-.pn-bar{background:#0b2249;color:#fff;font-family:Figtree,Arial,Helvetica,sans-serif;font-size:14px;line-height:1.4}
-.pn-inner{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:28px}
-.pn-brand{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;font-size:20px}
-.pn-links{display:flex;gap:6px;flex:1}
-.pn-links a{color:#fff;text-decoration:none;padding:8px 14px;border-radius:8px;font-weight:600}
-.pn-links a:hover,.pn-links a.on{background:rgba(255,255,255,.14)}
-.pn-user{display:flex;align-items:center;gap:14px}
-.pn-me{display:inline-flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:600}
-.pn-me.on{text-decoration:underline}
-.pn-av{width:32px;height:32px;border-radius:50%;background:#f5a623;color:#0b2249;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
-.pn-logout{background:#f5a623;color:#0b2249;text-decoration:none;font-weight:700;padding:8px 14px;border-radius:8px}
-.pn-logout:hover{background:#e8930b}
-@media (max-width:760px){.pn-inner{flex-wrap:wrap;gap:10px;padding:10px 16px}.pn-links{order:3;width:100%;overflow-x:auto}}
-
-/* Consistent passenger portal frame */
-body:has(.pn-bar){min-height:100vh;display:flex;flex-direction:column}
-.pn-bar{width:100%;flex:0 0 auto;position:relative;z-index:30}
-.pn-inner{width:100%;max-width:1240px;min-height:68px;box-sizing:border-box;gap:clamp(12px,2vw,28px)}
-.pn-links{align-items:center;justify-content:center;flex-wrap:nowrap}
-.pn-links a{white-space:nowrap}
-.pn-user{margin-left:auto;white-space:nowrap}
-.pn-me{white-space:nowrap}
-.pn-footer{width:100%;margin-top:auto;background:#0b2249;color:#fff;font:13px/1.5 Figtree,Arial,Helvetica,sans-serif}
-.pn-footer-inner{max-width:1240px;margin:0 auto;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.home-container,.help-container,.container,.wrap.page{width:100%;max-width:1240px;box-sizing:border-box;margin-left:auto;margin-right:auto;padding-left:24px;padding-right:24px}
-.home-container{flex:1}
-@media(max-width:900px){
- .pn-inner{gap:10px}
- .pn-links{justify-content:flex-start}
- .pn-user{margin-left:0}
- .home-container,.help-container,.container,.wrap.page{padding-left:18px;padding-right:18px}
-}
-@media(max-width:620px){
- .pn-inner{align-items:flex-start}
- .pn-brand{margin-right:auto}
- .pn-user{margin-left:auto}
- .pn-links{order:3;flex:0 0 100%;padding-bottom:2px}
- .pn-links a{padding:8px 11px}
- .pn-footer-inner{padding:16px 18px;flex-direction:column;align-items:flex-start}
-}
-
-/* =========================================================
-   RailMY passenger portal — shared wireframe alignment
-   Prototype tokens: navy #0B2A5B, gold #F4A21D,
-   canvas #F4F6FA, ink #14213D, Figtree/system sans.
-   ========================================================= */
 :root {
   --railmy-navy: #0B2A5B;
-  --railmy-navy-2: #16407F;
-  --railmy-sky: #E6F0FB;
-  --railmy-sky-2: #BDD6F2;
   --railmy-gold: #F4A21D;
-  --railmy-gold-2: #DD8F0A;
+  --railmy-gold-hover: #DD8F0A;
   --railmy-ink: #14213D;
   --railmy-muted: #4A5A73;
   --railmy-line: #D5DFEC;
-  --railmy-bg: #F4F6FA;
+  --railmy-background: #F4F6FA;
 }
 
+/* Shared page frame */
 body:has(.pn-bar) {
   min-height: 100vh;
+  margin: 0;
   display: flex;
   flex-direction: column;
-  margin: 0;
-  background: var(--railmy-bg);
+  background: var(--railmy-background);
   color: var(--railmy-ink);
   font-family: Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.5;
 }
 
-body:has(.pn-bar) .pn-bar {
+/* Passenger navigation — used unchanged on every authenticated passenger page */
+.pn-bar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
   flex: 0 0 auto;
   width: 100%;
   background: var(--railmy-navy);
   color: #fff;
-  border-bottom: 1px solid #1d3f78;
+  border-bottom: 1px solid #1D3F78;
+  font-size: 14px;
 }
 
-body:has(.pn-bar) .pn-inner {
+.pn-inner {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 24px);
   width: 100%;
   max-width: 1180px;
-  min-height: 64px;
+  min-height: 68px;
   margin: 0 auto;
-  padding: 8px 20px;
+  padding: 10px 20px;
   box-sizing: border-box;
-  gap: clamp(12px, 2vw, 24px);
 }
 
-body:has(.pn-bar) .pn-brand {
+.pn-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   color: #fff;
   font-size: 21px;
   font-weight: 800;
+  text-decoration: none;
   white-space: nowrap;
 }
 
-body:has(.pn-bar) .pn-links {
+.pn-links {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
   justify-content: center;
-  flex-wrap: nowrap;
   gap: 4px;
   min-width: 0;
 }
 
-body:has(.pn-bar) .pn-links a {
+.pn-links a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -115,48 +77,89 @@ body:has(.pn-bar) .pn-links a {
   border-radius: 8px;
   color: #DCE8F8;
   font-weight: 600;
+  text-decoration: none;
   white-space: nowrap;
 }
 
-body:has(.pn-bar) .pn-links a:hover,
-body:has(.pn-bar) .pn-links a.on {
-  background: rgba(255,255,255,.14);
+.pn-links a:hover,
+.pn-links a.on {
+  background: rgba(255, 255, 255, .14);
   color: #fff;
 }
 
-body:has(.pn-bar) .pn-user {
+.pn-user {
+  display: flex;
   flex: 0 0 auto;
-  margin-left: auto;
+  align-items: center;
   gap: 12px;
+  margin-left: auto;
   white-space: nowrap;
 }
 
-body:has(.pn-bar) .pn-me {
+.pn-me {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   color: #fff;
   font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-body:has(.pn-bar) .pn-av {
+.pn-av {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 36px;
   height: 36px;
+  border-radius: 50%;
   background: var(--railmy-gold);
   color: var(--railmy-navy);
   font-size: 14px;
+  font-weight: 800;
 }
 
-body:has(.pn-bar) .pn-logout {
+.pn-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 40px;
   padding: 9px 16px;
   border-radius: 10px;
   background: var(--railmy-gold);
   color: var(--railmy-navy);
   font-weight: 700;
+  text-decoration: none;
 }
 
-body:has(.pn-bar) .pn-logout:hover {
-  background: var(--railmy-gold-2);
+.pn-logout:hover {
+  background: var(--railmy-gold-hover);
 }
 
+/* Shared passenger footer */
+.pn-footer {
+  flex: 0 0 auto;
+  width: 100%;
+  margin-top: auto;
+  background: var(--railmy-navy);
+  color: #C9D8EE;
+  font: 13px/1.5 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.pn-footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  width: 100%;
+  max-width: 1180px;
+  min-height: 68px;
+  margin: 0 auto;
+  padding: 18px 20px;
+  box-sizing: border-box;
+}
+
+/* Common content widths for pages that do not use the M2 .wrap.page frame */
 body:has(.pn-bar) .home-container,
 body:has(.pn-bar) .help-container,
 body:has(.pn-bar) .container,
@@ -170,67 +173,73 @@ body:has(.pn-bar) .wrap.page {
   padding: 24px 20px 40px;
 }
 
-body:has(.pn-bar) .pn-footer {
-  flex: 0 0 auto;
-  width: 100%;
-  margin-top: auto;
-  background: var(--railmy-navy);
-  color: #C9D8EE;
-  font: 13px/1.5 Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-
-body:has(.pn-bar) .pn-footer-inner {
-  width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 24px 20px;
-  box-sizing: border-box;
-}
-
-body:has(.pn-bar) .page-header,
-body:has(.pn-bar) .help-header {
+body:has(.pn-bar) .page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   min-width: 0;
   margin: 0 0 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--railmy-line);
 }
 
 body:has(.pn-bar) .page-header h1,
-body:has(.pn-bar) .help-header h1,
 body:has(.pn-bar) .dashboard-title {
   color: var(--railmy-navy);
 }
 
-body:has(.pn-bar) .page-header p,
-body:has(.pn-bar) .help-header p {
-  color: var(--railmy-muted);
+/* Passenger Home welcome panel */
+body:has(.pn-bar) .welcome-card {
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(22, 31, 44, .70), rgba(22, 31, 44, .84)),
+    url("../images/train.jpg") center / cover no-repeat;
+  color: #fff;
+  box-shadow: none;
 }
 
+body:has(.pn-bar) .welcome-card h1 { color: #fff; }
+body:has(.pn-bar) .welcome-card p { color: #C9D8EE; }
+body:has(.pn-bar) .welcome-card strong { color: var(--railmy-gold); }
+
+/* Responsive navigation: links move to their own horizontally scrollable row */
 @media (max-width: 900px) {
-  body:has(.pn-bar) .pn-inner { gap: 10px; }
-  body:has(.pn-bar) .pn-links { justify-content: flex-start; }
-  body:has(.pn-bar) .pn-user { margin-left: 0; }
+  .pn-inner { gap: 10px; }
+  .pn-links { justify-content: flex-start; }
 }
 
 @media (max-width: 760px) {
-  body:has(.pn-bar) .pn-inner {
-    align-items: flex-start;
+  .pn-inner {
+    min-height: 0;
     flex-wrap: wrap;
+    align-items: flex-start;
     padding: 10px 18px;
   }
-  body:has(.pn-bar) .pn-brand { margin-right: auto; }
-  body:has(.pn-bar) .pn-user { margin-left: auto; }
-  body:has(.pn-bar) .pn-links {
+
+  .pn-brand { margin-right: auto; }
+  .pn-user { margin-left: auto; }
+
+  .pn-links {
     order: 3;
     flex: 0 0 100%;
     justify-content: flex-start;
     overflow-x: auto;
     padding-bottom: 2px;
   }
-  body:has(.pn-bar) .pn-links a { padding: 0 11px; }
-  body:has(.pn-bar) .pn-footer-inner {
-    padding: 18px;
+
+  .pn-links a { padding: 0 11px; }
+
+  .pn-footer-inner {
+    min-height: 0;
     flex-direction: column;
     align-items: flex-start;
+    padding: 18px;
   }
+
   body:has(.pn-bar) .home-container,
   body:has(.pn-bar) .help-container,
   body:has(.pn-bar) .container,
@@ -240,125 +249,7 @@ body:has(.pn-bar) .help-header p {
 }
 
 @media (max-width: 420px) {
-  body:has(.pn-bar) .pn-user { gap: 8px; }
-  body:has(.pn-bar) .pn-me { gap: 6px; font-size: 12px; }
-  body:has(.pn-bar) .pn-logout { padding: 8px 10px; }
-}
-
-
-/* Shared page-heading treatment used by the prototype */
-body:has(.pn-bar) .page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--railmy-line);
-}
-body:has(.pn-bar) .page-header h1,
-body:has(.pn-bar) .help-header h1 {
-  margin: 0;
-  color: var(--railmy-navy);
-  font-size: 28px;
-  line-height: 1.2;
-  font-weight: 800;
-}
-body:has(.pn-bar) .welcome-card {
-  background: var(--railmy-navy);
-  border: 0;
-  border-radius: 14px;
-  color: #fff;
-  box-shadow: none;
-}
-body:has(.pn-bar) .welcome-card h1 { color: #fff; }
-body:has(.pn-bar) .welcome-card p { color: #C9D8EE; }
-body:has(.pn-bar) .welcome-card strong { color: var(--railmy-gold); }
-
-/* Passenger dashboard welcome panel: same M8 image and admin overlay. */
-body:has(.pn-bar) .welcome-card {
-    background:
-        linear-gradient(
-            180deg,
-            rgba(22, 31, 44, 0.70),
-            rgba(22, 31, 44, 0.84)
-        ),
-        url("../images/train.jpg") center / cover no-repeat;
-    color: #fff;
-}
-
-
-/* Final shared passenger shell alignment: consistent header and footer. */
-body:has(.pn-bar) .pn-bar {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  width: 100%;
-}
-
-body:has(.pn-bar) .pn-inner {
-  min-height: 68px;
-  max-width: 1180px;
-  padding: 10px 20px;
-  align-items: center;
-}
-
-body:has(.pn-bar) .pn-footer {
-  width: 100%;
-  margin-top: auto;
-}
-
-body:has(.pn-bar) .pn-footer-inner {
-  min-height: 68px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
-}
-
-body:has(.pn-bar) .help-header {
-  display: block;
-  width: 100%;
-  margin: 0 0 26px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--railmy-ink);
-  text-align: left;
-}
-
-body:has(.pn-bar) .help-header h1 {
-  margin: 0 0 8px;
-  color: var(--railmy-navy);
-  font-size: 30px;
-  line-height: 1.2;
-  font-weight: 800;
-  text-align: left;
-}
-
-body:has(.pn-bar) .help-header p {
-  max-width: 680px;
-  margin: 0;
-  color: var(--railmy-muted);
-  font-size: 15px;
-  text-align: left;
-}
-
-@media (max-width: 760px) {
-  body:has(.pn-bar) .pn-inner {
-    min-height: 0;
-  }
-
-  body:has(.pn-bar) .pn-footer-inner {
-    min-height: 0;
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 18px;
-  }
-
-  body:has(.pn-bar) .help-header h1 {
-    font-size: 26px;
-  }
+  .pn-user { gap: 8px; }
+  .pn-me { gap: 6px; font-size: 12px; }
+  .pn-logout { padding: 8px 10px; }
 }
