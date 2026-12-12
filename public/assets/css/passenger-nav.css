@@ -20,14 +20,7 @@ body:has(.pn-bar) {
   background: var(--railmy-background);
   color: var(--railmy-ink);
   font-family: Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 15px;
   line-height: 1.5;
-}
-
-body:has(.pn-bar) *,
-body:has(.pn-bar) *::before,
-body:has(.pn-bar) *::after {
-  box-sizing: border-box;
 }
 
 /* Passenger navigation — used unchanged on every authenticated passenger page */
@@ -166,43 +159,18 @@ body:has(.pn-bar) *::after {
   box-sizing: border-box;
 }
 
-/* One shared content frame for every authenticated passenger page. */
-body:has(.pn-bar) .pn-page {
+/* Common content widths for pages that do not use the M2 .wrap.page frame */
+body:has(.pn-bar) .home-container,
+body:has(.pn-bar) .help-container,
+body:has(.pn-bar) .container,
+body:has(.pn-bar) .wrap.page {
   width: 100%;
   max-width: 1180px;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
+  box-sizing: border-box;
   margin: 0 auto;
   padding: 24px 20px 40px;
-}
-
-body:has(.pn-bar) .pn-page-flow {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.pn-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 10px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.2;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-body:has(.pn-bar) .pn-page-heading {
-  margin: 0 0 20px;
-  color: var(--railmy-navy);
-  font-size: clamp(25px, 3vw, 32px);
-  font-weight: 800;
-  line-height: 1.2;
 }
 
 body:has(.pn-bar) .page-header {
@@ -272,7 +240,10 @@ body:has(.pn-bar) .welcome-card strong { color: var(--railmy-gold); }
     padding: 18px;
   }
 
-  body:has(.pn-bar) .pn-page {
+  body:has(.pn-bar) .home-container,
+  body:has(.pn-bar) .help-container,
+  body:has(.pn-bar) .container,
+  body:has(.pn-bar) .wrap.page {
     padding: 20px 18px 32px;
   }
 }
