@@ -52,7 +52,7 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
             <?php endfor; ?>
           </select>
         </div>
-        <button class="btn gold" type="submit">Search</button>
+        <button class="pn-btn btn gold" type="submit">Search</button>
       </div>
     </form>
   </section>
@@ -81,7 +81,7 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
           <option value="dur" <?= $sort === 'dur' ? 'selected' : '' ?>>Duration (shortest)</option>
         </select>
       </div>
-      <a class="btn ghost" href="train-search.php?<?= e(http_build_query(array_filter(['from' => $q['from'], 'to' => $q['to'], 'date' => $q['date'], 'n' => $q['n']]))) ?>">Reset filters</a>
+      <a class="pn-btn btn ghost" href="train-search.php?<?= e(http_build_query(array_filter(['from' => $q['from'], 'to' => $q['to'], 'date' => $q['date'], 'n' => $q['n']]))) ?>">Reset filters</a>
     </aside>
 
     <section class="res" aria-live="polite">
@@ -154,9 +154,9 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
                   <div><div class="b"><?= e($o['class']) ?> &middot; <?= e(money($o['fare'])) ?> per passenger</div>
                     <span class="<?= $tagCls ?>"><?= e($tagTxt) ?></span></div>
                   <?php if ($enough): ?>
-                    <a class="btn gold" href="<?= e($link) ?>" aria-label="Select <?= e($t['no']) ?> <?= e($o['class']) ?>">Select</a>
+                    <a class="pn-btn btn gold" href="<?= e($link) ?>" aria-label="Select <?= e($t['no']) ?> <?= e($o['class']) ?>">Select</a>
                   <?php else: ?>
-                    <button class="btn" disabled>Not enough seats</button>
+                    <button class="pn-btn btn" disabled>Not enough seats</button>
                   <?php endif; ?>
                 </div>
               <?php endforeach; ?>
