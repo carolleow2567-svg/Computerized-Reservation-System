@@ -47,8 +47,6 @@ $faqs = [
 
 <div class="help-container">
 
-    <a href="index.php" class="help-back-link">&larr; Back to Home</a>
-
     <header class="help-header">
         <h1>Help & Contact</h1>
         <p>
