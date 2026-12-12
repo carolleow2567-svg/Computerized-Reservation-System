@@ -49,6 +49,7 @@ $arr = strtotime($ticket['arrival_datetime']);
     <link rel="stylesheet" href="assets/css/passenger-nav.css">
 </head>
 <body>
+<?php $navActive = 'bookings'; require __DIR__ . '/../app/views/partials/passenger_nav.php'; ?>
 
 
 
