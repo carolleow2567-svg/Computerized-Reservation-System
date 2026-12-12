@@ -1,51 +1,46 @@
 <?php
-// Updated M5 FAQ content; contact form processing remains in help-contact.php.
-$escape = static function ($value) {
+// Help & Contact page content. Form processing remains in public/help-contact.php.
+$escape = static function ($value): string {
     return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 };
 
 $faqs = [
     [
         'question' => 'How do I book a train ticket?',
-        'answer' => 'Search for your route and travel date, select an available train, choose your seat, enter passenger details and complete the payment process. Your booking details will be available after successful booking.'
+        'answer' => 'Search for your route and date, choose a train and class, pick your seats, enter passenger details and pay. Your e-ticket is issued immediately after payment.'
     ],
     [
         'question' => 'How do I cancel a booking and get a refund?',
-        'answer' => 'You can view your bookings through the My Bookings page. If cancellation is available, follow the cancellation instructions shown for your booking. Refund eligibility depends on the applicable booking terms.'
+        'answer' => 'Open My Bookings, choose an upcoming booking and select Cancel. Bookings cancelled at least 48 hours before departure receive an 80% refund within 7 working days.'
     ],
     [
         'question' => 'Are there discounts for children and seniors?',
-        'answer' => 'Available concessions depend on the ticket type and applicable railway policies. Please check the fare information before confirming your booking.'
+        'answer' => 'Children aged 12 and below pay 50% of the fare and passengers aged 60 and above pay 20% less. Proof of age is required when boarding. Promo codes such as RAILMY10 and STUDENT can be applied at payment.'
     ],
     [
         'question' => 'Which payment methods are accepted?',
-        'answer' => 'Available payment methods will be displayed during checkout. Please review the options shown before completing your booking.'
+        'answer' => "Credit and debit cards, online banking (Maybank2u, CIMB Clicks, Public Bank, RHB Now, Bank Islam) and e-wallets such as Touch 'n Go eWallet and GrabPay."
     ],
     [
         'question' => 'I did not receive my e-ticket. What should I do?',
-        'answer' => 'Check your email inbox and spam folder first. You can also visit My Bookings to check your booking details. If the issue continues, submit an enquiry using this page.'
+        'answer' => 'Check your spam folder first, then open My Bookings and select View e-ticket. You can download or print the ticket there at any time.'
     ],
     [
         'question' => 'Can I change my seat after booking?',
-        'answer' => 'Seat changes depend on booking availability and the system rules. Check your booking details or contact support for assistance.'
+        'answer' => 'Seat changes are not available after payment. Please cancel eligible bookings and rebook, or contact support for help.'
     ],
     [
         'question' => 'How early should I arrive at the station?',
-        'answer' => 'We recommend arriving early enough to locate your platform and complete any necessary boarding arrangements. Check your ticket for the departure information.'
+        'answer' => 'Please arrive at least 30 minutes before departure. Gates close 10 minutes before the train leaves.'
     ],
     [
         'question' => 'How much luggage can I bring?',
-        'answer' => 'Luggage allowances are subject to railway rules. Please check the applicable luggage policy before travelling.'
-    ],
-    [
-        'question' => 'How can I update my passenger profile?',
-        'answer' => 'Open Passenger Profile to update your personal information and account details.'
-    ],
-    [
-        'question' => 'How can I change my password?',
-        'answer' => 'Open Passenger Profile and use the Change Password section. You must enter your current password first.'
+        'answer' => 'Each passenger may bring one large bag up to 25 kg and one carry-on bag. Oversized items such as bicycles need prior approval.'
     ]
 ];
+
+$formMessage = $formMessage ?? '';
+$formMessageType = $formMessageType ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -53,120 +48,127 @@ $faqs = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Help & Contact | RailMY</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="assets/css/m5-help.css">
-    <script src="assets/js/m5_faq.js" defer></script>
+    <link rel="stylesheet" href="assets/css/m5-help.css">
     <link rel="stylesheet" href="assets/css/passenger-nav.css">
+    <script src="assets/js/m5_faq.js" defer></script>
 </head>
 <body>
 <?php $navActive = 'help'; require __DIR__ . '/../partials/passenger_nav.php'; ?>
 
 <main class="m5-help-page">
     <header class="m5-help-heading">
-        <h1>Help & Contact</h1>
-        <p>Find answers to common questions or send us an enquiry. We are here to help.</p>
+        <h1>Help &amp; contact</h1>
+        <p>Find quick answers or send us an enquiry. We reply within one working day.</p>
     </header>
 
     <div class="m5-help-layout">
-        <section class="m5-help-card m5-help-faq">
-            <div class="m5-help-card-heading">
-                <div>
-                    <h2>Frequently Asked Questions</h2>
-                    <p>Browse common questions about using RailMY.</p>
-                </div>
-                <span class="m5-help-count" id="faqCount"><?= count($faqs) ?> questions shown</span>
+        <section class="m5-help-left" aria-label="Frequently asked questions">
+            <div class="m5-help-search-block">
+                <label class="m5-help-label" for="faqSearch">Search FAQs</label>
+                <input
+                    id="faqSearch"
+                    class="m5-help-input"
+                    type="search"
+                    placeholder="e.g. refund, child fare, baggage"
+                    autocomplete="off"
+                >
             </div>
 
-            <label class="m5-help-sr-only" for="faqSearch">Search frequently asked questions</label>
-            <input type="search" id="faqSearch" class="m5-help-search" placeholder="Search for a question..." autocomplete="off">
+            <p class="m5-help-count" id="faqCount" aria-live="polite"><?= count($faqs) ?> question(s) shown</p>
 
-            <div id="faqList">
+            <div class="m5-help-no-results m5-help-card" id="noResults" hidden>
+                <strong id="noResultsTitle">No FAQs match your search.</strong>
+                <p>Send us your question using the contact form.</p>
+            </div>
+
+            <div class="m5-help-faq-list" id="faqList">
                 <?php foreach ($faqs as $index => $faq): ?>
-                    <article class="m5-help-faq-item <?= $index === 0 ? 'open' : '' ?>">
-                        <button type="button" class="m5-help-question" aria-expanded="<?= $index === 0 ? 'true' : 'false' ?>">
+                    <article class="m5-help-faq-item<?= $index === 0 ? ' open' : '' ?>" data-faq-item>
+                        <button
+                            class="m5-help-question"
+                            type="button"
+                            aria-expanded="<?= $index === 0 ? 'true' : 'false' ?>"
+                        >
                             <span><?= $escape($faq['question']) ?></span>
                             <span class="m5-help-icon" aria-hidden="true"><?= $index === 0 ? '−' : '+' ?></span>
                         </button>
-                        <div class="m5-help-answer"><?= $escape($faq['answer']) ?></div>
+                        <div class="m5-help-answer"<?= $index === 0 ? '' : ' hidden' ?>>
+                            <?= $escape($faq['answer']) ?>
+                        </div>
                     </article>
                 <?php endforeach; ?>
             </div>
-
-            <p class="m5-help-no-results" id="noResults" hidden>No matching questions found. Try another keyword.</p>
         </section>
 
-        <div class="m5-help-side">
-            <section class="m5-help-card">
-                <div class="m5-help-card-heading">
-                    <div>
-                        <h2>Contact Information</h2>
-                        <p>Reach our support team for assistance.</p>
+        <aside class="m5-help-right">
+            <section class="m5-help-card" aria-label="Contact form">
+                <h2 class="m5-help-section-title">Contact us</h2>
+
+                <?php if ($formMessage !== ''): ?>
+                    <div class="m5-help-alert <?= $formMessageType === 'success' ? 'success' : 'error' ?>" role="status" aria-live="polite">
+                        <?= $escape($formMessage) ?>
                     </div>
-                </div>
+                <?php endif; ?>
 
-                <div class="m5-help-contact-item">
-                    <span class="m5-help-contact-icon" aria-hidden="true">@</span>
-                    <div><strong>Email Support</strong><a href="mailto:support@crs.com">support@crs.com</a></div>
-                </div>
-                <div class="m5-help-contact-item">
-                    <span class="m5-help-contact-icon" aria-hidden="true">☎</span>
-                    <div><strong>Phone Support</strong><span>+60 3-0000 0000</span></div>
-                </div>
-                <div class="m5-help-contact-item">
-                    <span class="m5-help-contact-icon" aria-hidden="true">◷</span>
-                    <div><strong>Operating Hours</strong><span>Monday - Friday, 9:00 AM - 5:00 PM</span></div>
-                </div>
-                <div class="m5-help-contact-item">
-                    <span class="m5-help-contact-icon" aria-hidden="true">⌖</span>
-                    <div><strong>Support Centre</strong><span>We are ready to assist with reservations and account enquiries.</span></div>
-                </div>
-                <p class="m5-help-note">Contact details are sample placeholders and should be replaced with the project's official details.</p>
-            </section>
-
-            <section class="m5-help-card">
-                <div class="m5-help-card-heading">
-                    <div>
-                        <h2>Send Us a Message</h2>
-                        <p>Complete the form and our team can assist you.</p>
-                    </div>
-                </div>
-
-                <form id="contactForm" class="m5-help-form" method="POST" action="">
+                <form class="m5-help-form" method="POST" action="">
                     <input type="hidden" name="csrf_token" value="<?= $escape(csrf_token()) ?>">
 
                     <div class="m5-help-field">
-                        <label for="contactName">Full Name</label>
-                        <input type="text" id="contactName" name="fullname" maxlength="100" placeholder="Enter your full name" required>
-                    </div>
-                    <div class="m5-help-field">
-                        <label for="contactEmail">Email Address</label>
-                        <input type="email" id="contactEmail" name="email" maxlength="100" placeholder="Enter your email address" required>
-                    </div>
-                    <div class="m5-help-field">
-                        <label for="contactSubject">Subject</label>
-                        <select id="contactSubject" name="subject" required>
-                            <option value="">Select a subject</option>
-                            <option value="Booking Enquiry">Booking Enquiry</option>
-                            <option value="Payment Issue">Payment Issue</option>
-                            <option value="Cancellation and Refund">Cancellation and Refund</option>
-                            <option value="E-ticket Issue">E-ticket Issue</option>
-                            <option value="Account Issue">Account Issue</option>
-                            <option value="Other">Other</option>
-                        </select>
-                    </div>
-                    <div class="m5-help-field">
-                        <label for="contactMessage">Your Message</label>
-                        <textarea id="contactMessage" name="message" maxlength="5000" placeholder="Describe your enquiry..." required></textarea>
+                        <label class="m5-help-label" for="contactName">Name</label>
+                        <input class="m5-help-input" id="contactName" type="text" name="fullname" maxlength="100" required>
                     </div>
 
-                    <button type="submit" class="m5-help-submit">Send Message</button>
-                    <p id="formMessage" class="m5-help-form-message <?= ($formMessageType ?? '') === 'success' ? 'success' : (($formMessageType ?? '') === 'error' ? 'error' : '') ?>" role="status" aria-live="polite">
-                        <?= $escape($formMessage ?? '') ?>
-                    </p>
+                    <div class="m5-help-field">
+                        <label class="m5-help-label" for="contactEmail">Email</label>
+                        <input class="m5-help-input" id="contactEmail" type="email" name="email" maxlength="100" required>
+                    </div>
+
+                    <div class="m5-help-field">
+                        <label class="m5-help-label" for="contactSubject">Subject</label>
+                        <select class="m5-help-input" id="contactSubject" name="subject" required>
+                            <option value="">Select a subject</option>
+                            <option value="Booking or payment">Booking or payment</option>
+                            <option value="Cancellation and refund">Cancellation and refund</option>
+                            <option value="E-ticket problem">E-ticket problem</option>
+                            <option value="Lost property">Lost property</option>
+                            <option value="Feedback">Feedback</option>
+                        </select>
+                    </div>
+
+                    <div class="m5-help-field">
+                        <label class="m5-help-label" for="contactMessage">Message</label>
+                        <textarea
+                            class="m5-help-input m5-help-textarea"
+                            id="contactMessage"
+                            name="message"
+                            maxlength="5000"
+                            placeholder="Include your booking reference if you have one"
+                            required
+                        ></textarea>
+                    </div>
+
+                    <button class="m5-help-submit" type="submit">Submit enquiry</button>
                 </form>
             </section>
-        </div>
+
+            <section class="m5-help-card" aria-label="Support details">
+                <h2 class="m5-help-section-title">Support details</h2>
+                <dl class="m5-help-details">
+                    <dt>Hotline</dt>
+                    <dd>1-300-88-7245 (sample)</dd>
+
+                    <dt>Email</dt>
+                    <dd><a href="mailto:help@railmy.demo">help@railmy.demo</a></dd>
+
+                    <dt>Hours</dt>
+                    <dd>Daily, 7:00 AM - 10:00 PM</dd>
+
+                    <dt>Counter</dt>
+                    <dd>KL Sentral Level 2, Ticketing Hall</dd>
+                </dl>
+                <p class="m5-help-note">The hotline and support details shown are sample contact information.</p>
+            </section>
+        </aside>
     </div>
 </main>
 
