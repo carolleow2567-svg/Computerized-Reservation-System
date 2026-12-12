@@ -162,26 +162,40 @@ if ($fatal === '' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$accountDetails = [];
+
+if ($fatal === '') {
+    try {
+        $accountQuery = $pdo->prepare(
+            "
+                SELECT full_name, email, phone_number
+                FROM users
+                WHERE user_id = :user_id
+                  AND role = 'passenger'
+                LIMIT 1
+            "
+        );
+        $accountQuery->execute(['user_id' => $userId]);
+        $accountDetails = $accountQuery->fetch(PDO::FETCH_ASSOC) ?: [];
+    } catch (Throwable $exception) {
+        error_log('Passenger account details lookup: ' . $exception->getMessage());
+        $accountDetails = [];
+    }
+}
+
 if ($fatal === '' && !$formPassengers) {
     $savedDetails = $_SESSION['booking_passenger_details'] ?? [];
+
     if (is_array($savedDetails) && count($savedDetails) === $passengerCount) {
         $formPassengers = $savedDetails;
     } else {
-        $profileQuery = $pdo->prepare(
-            "SELECT full_name, email, phone_number
-             FROM users
-             WHERE user_id = :user_id AND role = 'passenger'
-             LIMIT 1"
-        );
-        $profileQuery->execute(['user_id' => $userId]);
-        $account = $profileQuery->fetch(PDO::FETCH_ASSOC) ?: [];
-
+        // Do not assume that the account holder is travelling.
         for ($i = 0; $i < $passengerCount; $i++) {
             $formPassengers[$i] = [
-                'name' => $i === 0 ? ($account['full_name'] ?? '') : '',
-                'email' => $i === 0 ? ($account['email'] ?? '') : '',
-                'phone' => $i === 0 ? ($account['phone_number'] ?? '') : '',
-                'ic' => ''
+                'name' => '',
+                'email' => '',
+                'phone' => '',
+                'ic' => '',
             ];
         }
     }
@@ -227,11 +241,31 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
         <section class="card pd-passenger-card">
             <div class="pd-card-heading">
                 <h2 class="h2">Passenger Information</h2>
-                <p class="mut sm">Fields marked with * are required. The first passenger is pre-filled using your account details.</p>
+                <p class="mut sm">
+                    Fields marked with * are required. Enter the details of each person travelling.
+                </p>
             </div>
 
             <form method="POST" action="passenger-details.php" class="pd-form">
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+
+                <div
+                    class="pd-account-option"
+                    data-account-name="<?= e($accountDetails['full_name'] ?? '') ?>"
+                    data-account-email="<?= e($accountDetails['email'] ?? '') ?>"
+                    data-account-phone="<?= e($accountDetails['phone_number'] ?? '') ?>"
+                >
+                    <label for="use_account_details">
+                        <input
+                            type="checkbox"
+                            id="use_account_details"
+                        >
+                        <span>
+                            <strong>I am also travelling on this booking</strong>
+                            <small>Use my account details for Passenger 1. You can still edit the information.</small>
+                        </span>
+                    </label>
+                </div>
 
                 <?php for ($i = 0; $i < $passengerCount; $i++):
                     $passenger = is_array($formPassengers[$i] ?? null) ? $formPassengers[$i] : [];
@@ -308,5 +342,45 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
         </aside>
     </div>
 <?php endif; ?>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const accountOption = document.querySelector('.pd-account-option');
+    const accountToggle = document.getElementById('use_account_details');
+
+    if (!accountOption || !accountToggle) {
+        return;
+    }
+
+    const accountValues = {
+        name: accountOption.dataset.accountName || '',
+        email: accountOption.dataset.accountEmail || '',
+        phone: accountOption.dataset.accountPhone || ''
+    };
+
+    const firstPassengerFields = {
+        name: document.getElementById('passenger_name_0'),
+        email: document.getElementById('passenger_email_0'),
+        phone: document.getElementById('passenger_phone_0')
+    };
+
+    accountToggle.addEventListener('change', function () {
+        Object.entries(firstPassengerFields).forEach(function ([fieldName, field]) {
+            if (!field) {
+                return;
+            }
+
+            if (accountToggle.checked && accountValues[fieldName] !== '') {
+                field.value = accountValues[fieldName];
+                return;
+            }
+
+            if (!accountToggle.checked && field.value === accountValues[fieldName]) {
+                field.value = '';
+            }
+        });
+    });
+});
+</script>
 
 <?php require __DIR__ . '/../app/views/partials/m2_footer.php'; ?>
