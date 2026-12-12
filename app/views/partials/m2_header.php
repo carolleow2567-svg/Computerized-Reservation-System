@@ -13,7 +13,6 @@ $stepNames = ['Search', 'Seats', 'Passenger details', 'Payment', 'E-ticket'];
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($pageTitle) ?> | RailMY</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
 <link rel="stylesheet" href="assets/css/m2.css">
 <?php if (isset($pageStyles) && is_array($pageStyles)): ?>
   <?php foreach ($pageStyles as $pageStyle): ?>
