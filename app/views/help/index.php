@@ -105,12 +105,12 @@ $formMessageType = $formMessageType ?? '';
                 <h2 class="m5-help-section-title">Contact us</h2>
 
                 <?php if ($formMessage !== ''): ?>
-                    <div class="m5-help-alert <?= $formMessageType === 'success' ? 'success' : 'error' ?>" role="status" aria-live="polite">
+                    <div id="formMessage" class="m5-help-alert <?= $formMessageType === 'success' ? 'success' : 'error' ?>" role="status" aria-live="polite">
                         <?= $escape($formMessage) ?>
                     </div>
                 <?php endif; ?>
 
-                <form class="m5-help-form" method="POST" action="">
+                <form id="contactForm" class="m5-help-form" method="POST" action="">
                     <input type="hidden" name="csrf_token" value="<?= $escape(csrf_token()) ?>">
 
                     <div class="m5-help-field">
