@@ -201,6 +201,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+?>
+
 <?php if (isset($_GET['error'])): ?>
     <div class="error-message" style="margin-bottom: 16px">
         Administrator access is required.
