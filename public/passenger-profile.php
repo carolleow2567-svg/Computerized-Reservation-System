@@ -40,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $phone = trim((string) ($_POST['phone'] ?? ''));
         $homeStationValue = trim((string) ($_POST['home_station_id'] ?? ''));
 
-        $homeStationId = null;
+        $homeStationId = 0;
 
         if ($homeStationValue !== '') {
             $validatedStationId = filter_var(
