@@ -158,7 +158,7 @@ $faqs = [
                         <textarea id="contactMessage" name="message" maxlength="5000" placeholder="Describe your enquiry..." required></textarea>
                     </div>
 
-                    <button type="submit" class="m5-help-submit">Send Message</button>
+                    <button type="submit" class="pn-btn m5-help-submit">Send Message</button>
                     <p id="formMessage" class="m5-help-form-message <?= ($formMessageType ?? '') === 'success' ? 'success' : (($formMessageType ?? '') === 'error' ? 'error' : '') ?>" role="status" aria-live="polite">
                         <?= $escape($formMessage ?? '') ?>
                     </p>
