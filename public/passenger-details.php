@@ -188,6 +188,7 @@ if ($fatal === '' && !$formPassengers) {
 }
 
 $detailsSaved = $fatal === ''
+    && !$errors
     && is_array($_SESSION['booking_passenger_details'] ?? null)
     && count($_SESSION['booking_passenger_details']) === $passengerCount;
 
