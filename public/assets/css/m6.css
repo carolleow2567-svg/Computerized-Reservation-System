@@ -119,7 +119,7 @@
         }
 
         h1, h2, h3, .kpi-val, .g-big, .l-val, .brand-mark {
-            font-family: 'Space Grotesk', sans-serif;
+            font: 14px / 1.5 'IBM Plex Sans', system-ui, sans-serif;
         }
 
         .bg-grid {
@@ -1454,10 +1454,6 @@
             overflow-x: hidden;
             position: relative;
             transition: background-color 0.25s ease, color 0.25s ease;
-        }
-
-        h1, h2, h3, .brand-mark, .id-name {
-            font-family: 'Space Grotesk', sans-serif;
         }
 
         .mono {
