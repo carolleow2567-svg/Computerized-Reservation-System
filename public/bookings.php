@@ -195,7 +195,9 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
 
                                 <?php else: ?>
 
-                                    <span>Passenger details not recorded</span>
+                                    <span><?= e($booking['account_holder'] ?? 'Unknown account holder') ?></span>
+                                    <br>
+                                    <small>Account holder · Passenger record unavailable</small>
 
                                 <?php endif; ?>
                             </td>
