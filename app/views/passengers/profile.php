@@ -221,6 +221,7 @@ require __DIR__ . '/../partials/passenger_nav.php';
                                 value="<?= $escape($passenger['phone'] ?? '') ?>"
                                 data-profile-field
                                 readonly
+                                required
                             >
                         </div>
 
