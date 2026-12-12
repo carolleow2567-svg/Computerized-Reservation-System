@@ -59,16 +59,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if (!isset($_SESSION['error'])) {
-            if ($fullname === '' || $email === '') {
-                $_SESSION['error'] = 'Please enter your full name and email address.';
-            } elseif (
-                $length($fullname) > 100
-                || $length($email) > 100
-                || $length($phone) > 20
-            ) {
-                $_SESSION['error'] = 'Please keep your name and email within 100 characters and phone number within 20 characters.';
-            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            if ($length($fullname) < 3 || $length($fullname) > 100) {
+                $_SESSION['error'] = 'Enter your full name using 3 to 100 characters.';
+            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || $length($email) > 100) {
                 $_SESSION['error'] = 'Please enter a valid email address.';
+            } elseif (
+                $phone === ''
+                || $length($phone) > 20
+                || !preg_match('/^\+?[0-9][0-9 \-]{7,14}$/', $phone)
+            ) {
+                $_SESSION['error'] = 'Please enter a valid phone number.';
             } else {
                 try {
                     $passengerModel->updateProfile(
