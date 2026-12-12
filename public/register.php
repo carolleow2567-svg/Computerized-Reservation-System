@@ -19,7 +19,12 @@ if (empty($_SESSION['csrf_token'])) {
 }
 
 $errors = [];
-$old = ['full_name' => '', 'email' => '', 'phone_number' => ''];
+$old = [
+    'full_name' => '',
+    'email' => '',
+    'phone_number' => '',
+    'ic_number' => '',
+];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
@@ -30,10 +35,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $old['full_name'] = trim((string) ($_POST['full_name'] ?? ''));
     $old['email'] = trim((string) ($_POST['email'] ?? ''));
     $old['phone_number'] = trim((string) ($_POST['phone_number'] ?? ''));
+    $old['ic_number'] = strtoupper(trim((string) ($_POST['ic_number'] ?? '')));
     $password = (string) ($_POST['password'] ?? '');
     $confirm = (string) ($_POST['confirm_password'] ?? '');
 
     $phoneClean = preg_replace('/[\s-]/', '', $old['phone_number']);
+    $icNumber = preg_replace('/[\s-]/', '', $old['ic_number']);
+    $isNric = preg_match('/^\d{12}$/', $icNumber) === 1;
+    $isPassport = preg_match('/^[A-Z0-9]{6,9}$/', $icNumber) === 1
+        && preg_match('/[A-Z]/', $icNumber) === 1;
 
     if (mb_strlen($old['full_name']) < 3 || mb_strlen($old['full_name']) > 100) {
         $errors[] = 'Enter your full name (3-100 characters).';
@@ -50,6 +60,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Enter a valid Malaysian phone number.';
     }
 
+    if (!$isNric && !$isPassport) {
+        $errors[] = 'Enter a valid NRIC (123456-12-1234) or passport number (6-9 letters/digits).';
+    }
+
     if (
         strlen($password) < 8 ||
         !preg_match('/[A-Za-z]/', $password) ||
@@ -63,11 +77,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errors) {
-        $stmt = $pdo->prepare('SELECT 1 FROM users WHERE email = :email LIMIT 1');
-        $stmt->execute(['email' => $old['email']]);
+        $stmt = $pdo->prepare(
+            'SELECT email, ic_number
+             FROM users
+             WHERE email = :email OR ic_number = :ic_number
+             LIMIT 1'
+        );
+        $stmt->execute([
+            'email' => $old['email'],
+            'ic_number' => $icNumber,
+        ]);
 
-        if ($stmt->fetchColumn()) {
-            $errors[] = 'This email is already registered.';
+        $existingAccount = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($existingAccount) {
+            $errors[] = $existingAccount['email'] === $old['email']
+                ? 'This email is already registered.'
+                : 'This IC or passport number is already registered.';
         }
     }
 
@@ -77,14 +102,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $hash = password_hash($password, PASSWORD_DEFAULT);
 
             $stmt = $pdo->prepare(
-                "INSERT INTO users (full_name, email, password, phone_number, role)
-                 VALUES (:name, :email, :password, :phone, 'passenger')"
+                "INSERT INTO users (
+                    full_name,
+                    email,
+                    password,
+                    phone_number,
+                    ic_number,
+                    role
+                 ) VALUES (
+                    :name,
+                    :email,
+                    :password,
+                    :phone,
+                    :ic_number,
+                    'passenger'
+                 )"
             );
             $stmt->execute([
                 'name' => $old['full_name'],
                 'email' => $old['email'],
                 'password' => $hash,
                 'phone' => $phoneClean,
+                'ic_number' => $icNumber,
             ]);
 
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
@@ -94,7 +133,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (PDOException $ex) {
             error_log($ex->getMessage());
             $errors[] = $ex->getCode() === '23000'
-                ? 'This email is already registered.'
+                ? 'This email or IC/passport number is already registered.'
                 : 'Registration failed. Please try again later.';
         }
     }
@@ -145,6 +184,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <label for="phone_number">Phone Number</label>
                     <input type="tel" id="phone_number" name="phone_number" placeholder="e.g. 012-3456789"
                            value="<?= e($old['phone_number']) ?>" autocomplete="tel" required>
+
+                    <label for="ic_number">IC or Passport Number</label>
+                    <input type="text" id="ic_number" name="ic_number" maxlength="30"
+                           placeholder="990101-14-5566 or A12345678"
+                           value="<?= e($old['ic_number']) ?>" autocomplete="off" required>
+                    <small>Used to identify passengers at boarding. Your number is masked in your profile.</small>
 
                     <label for="password">Password</label>
                     <input type="password" id="password" name="password" minlength="8"
