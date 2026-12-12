@@ -15,17 +15,10 @@
     --red: #b42318;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-
-body {
-    font-family: 'Figtree', Arial, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-}
+* { box-sizing: border-box; }
 
 /* ---------- Top navigation ---------- */
 /* ---------- Layout ---------- */
-.container { width: 92%; max-width: 920px; margin: 32px auto; }
 .page-header {
     display: flex; justify-content: space-between; align-items: center;
     gap: 16px; margin-bottom: 18px;
@@ -170,7 +163,7 @@ body {
 
     body { background: #fff; }
 
-    .container { width: 100%; max-width: none; margin: 0; }
+    .pn-page { width: 100%; max-width: none; margin: 0; padding: 0; }
     .page-header { margin-bottom: 12px; }
 
     /* Keep the two-column ticket layout on paper */

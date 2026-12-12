@@ -1,11 +1,7 @@
 /* RailMY passenger design system (same tokens as the team prototype) */
 :root{--navy:#0B2A5B;--navy2:#16407F;--sky:#E6F0FB;--sky2:#BDD6F2;--gold:#F4A21D;--gold2:#DD8F0A;--ink:#14213D;--mut:#4A5A73;--line:#D5DFEC;--bg:#F4F6FA;--mid:#1F5FA8;--ok:#0E7A4B;--okbg:#E3F5EC;--bad:#B3261E;--badbg:#FDEAE8;--warn:#7A5000;--warnbg:#FFF1CC}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Figtree',system-ui,sans-serif}
 a{color:var(--mid)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-.page{padding-top:24px;padding-bottom:40px;display:flex;flex-direction:column;gap:20px}
 
 /* Passenger navigation is provided by passenger-nav.css. */
 
