@@ -28,7 +28,7 @@ body.m5-profile-body {
     font: 15px/1.5 "Figtree", system-ui, sans-serif;
 }
 
-.m5-profile-body .pn-logout {
+.m5-profile-body .pn-logout-form {
     display: none;
 }
 
