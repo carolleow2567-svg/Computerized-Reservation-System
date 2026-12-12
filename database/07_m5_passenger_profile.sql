@@ -11,7 +11,7 @@ SET @sql = IF(
           AND COLUMN_NAME = 'ic_number'
     ) = 0,
     'ALTER TABLE users ADD COLUMN ic_number VARCHAR(30) NULL AFTER phone_number',
-    'SELECT 1'
+    'SET @migration_noop = 1'
 );
 PREPARE migration_statement FROM @sql;
 EXECUTE migration_statement;
@@ -26,7 +26,7 @@ SET @sql = IF(
           AND COLUMN_NAME = 'home_station'
     ) = 0,
     'ALTER TABLE users ADD COLUMN home_station VARCHAR(100) NULL AFTER ic_number',
-    'SELECT 1'
+    'SET @migration_noop = 1'
 );
 PREPARE migration_statement FROM @sql;
 EXECUTE migration_statement;
@@ -41,7 +41,7 @@ SET @sql = IF(
           AND INDEX_NAME = 'users_ic_number_unique'
     ) = 0,
     'ALTER TABLE users ADD UNIQUE KEY users_ic_number_unique (ic_number)',
-    'SELECT 1'
+    'SET @migration_noop = 1'
 );
 PREPARE migration_statement FROM @sql;
 EXECUTE migration_statement;
