@@ -49,6 +49,7 @@ function tabUrl(string $tab, array $filters): string
     <link rel="stylesheet" href="assets/css/passenger-nav.css">
 </head>
 <body>
+<?php $navActive = 'bookings'; require __DIR__ . '/../app/views/partials/passenger_nav.php'; ?>
 
 
 
