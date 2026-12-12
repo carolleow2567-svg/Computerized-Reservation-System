@@ -50,7 +50,7 @@ function tabUrl(string $tab, array $filters): string
 </head>
 <body>
 
-<?php require __DIR__ . '/../app/views/bookings/nav.php'; ?>
+
 
 <div class="container">
 
