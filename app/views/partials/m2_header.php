@@ -18,7 +18,7 @@ $stepNames = ['Search', 'Seats', 'Passenger details', 'Payment', 'E-ticket'];
 <link rel="stylesheet" href="assets/css/passenger-nav.css">
 </head>
 <body>
-<?php $navActive = 'search'; require __DIR__ . '/passenger_nav.php'; ?>
+<?php $navActive = $navActive ?? 'search'; require __DIR__ . '/passenger_nav.php'; ?>
 <main class="wrap page">
 <?php if ($step): ?>
   <ol class="steps" aria-label="Booking progress">
