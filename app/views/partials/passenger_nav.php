@@ -36,7 +36,10 @@ $navEsc = static fn($v) => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
       <a class="pn-me<?= $navActive === 'profile' ? ' on' : '' ?>" href="passenger-profile.php">
         <span class="pn-av"><?= $navEsc($navInit) ?></span><?= $navEsc($navName) ?>
       </a>
-      <a class="pn-logout" href="logout.php">Logout</a>
+      <form method="POST" action="logout.php" class="pn-logout-form">
+        <input type="hidden" name="csrf_token" value="<?= $navEsc(csrf_token()) ?>">
+        <button class="pn-logout" type="submit">Logout</button>
+      </form>
     </div>
   </div>
 </header>
