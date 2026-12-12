@@ -47,6 +47,7 @@ Create database `computerized_reservation_system` in phpMyAdmin, then import in 
 7. `06_m1_demo_accounts.sql`
 8. `enquiries.sql`
 9. `07_m5_passenger_profile.sql`
+10. `08_m6_admin_login_attempts.sql`
 
 Do **not** import `01_core_tables.sql` / `02_sample_data.sql`; they are older schemas that conflict with M7.
 
