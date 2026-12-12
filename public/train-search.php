@@ -11,7 +11,7 @@ $pageTitle = 'Search trains';
 $step = 1;
 require __DIR__ . '/../app/views/partials/m2_header.php';
 ?>
-  <h1 class="h1">Search trains</h1>
+  <h1 class="h1 pn-page-heading">Search trains</h1>
 
   <section class="card" aria-label="Search form">
     <form id="sf" method="get" action="train-search.php" novalidate>
