@@ -46,6 +46,7 @@ Create database `computerized_reservation_system` in phpMyAdmin, then import in 
 6. `03_m4_extra.sql`
 7. `06_m1_demo_accounts.sql`
 8. `enquiries.sql`
+9. `07_m5_passenger_profile.sql`
 
 Do **not** import `01_core_tables.sql` / `02_sample_data.sql`; they are older schemas that conflict with M7.
 
@@ -58,3 +59,5 @@ Passenger: `login` → `home` → `train-search` → `seat-selection` → *(M3: 
 Admin: `admin-login.php` → `admin-dashboard.php`, `admin-profile.php`, `admin-trains.php`, `admin-schedules.php`, `admin-bookings.php`, `admin-seat-inventory.php`; supporting pages are `admin-train-create.php`, `admin-train-edit.php`, `admin-train-deactivate.php`, `admin-schedule-create.php`, `admin-schedule-edit.php`, `admin-schedule-cancel.php`, and `admin-booking-edit.php`; logout: `admin-logout.php`.
 
 Shared look: passenger pages use `app/views/partials/passenger_nav.php` + `assets/css/passenger-nav.css` (navy `#0B2A5B`, gold `#F4A21D`, Figtree).
+
+The passenger profile stores the account holder's IC/passport number in `users.ic_number` and masks it on screen. Home station and notification/language preferences are stored separately from booking passenger records. The Help & Contact form continues to store submissions in `enquiries`; there is no separate administrator Enquiries module.
