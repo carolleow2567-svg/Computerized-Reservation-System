@@ -134,3 +134,14 @@ SELECT c.coach_id, CONCAT(r.n, l.letter)
         UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12) r
        ON r.n <= c.total_rows
   JOIN (SELECT 'A' letter UNION ALL SELECT 'B' UNION ALL SELECT 'C' UNION ALL SELECT 'D') l;
+
+-- Backfill booking_seats.seat_id for existing sample bookings (when the match is unambiguous)
+UPDATE booking_seats bs
+  JOIN bookings  b  ON b.booking_id  = bs.booking_id
+  JOIN schedules sc ON sc.schedule_id = b.schedule_id
+  JOIN coaches   co ON co.train_id = sc.train_id AND co.class_name = bs.class_name
+  JOIN seats     se ON se.coach_id = co.coach_id AND se.seat_number = bs.seat_number
+   SET bs.seat_id = se.seat_id
+ WHERE bs.seat_id IS NULL
+   AND (SELECT COUNT(*) FROM coaches c3
+         WHERE c3.train_id = sc.train_id AND c3.class_name = bs.class_name) = 1;
