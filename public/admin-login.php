@@ -116,38 +116,184 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <title>Administrator Sign In | RailMY CRS</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap');
-:root{--teal:#0F766E;--teal2:#0B5E58;--ink:#1B2430;--mut:#55616F;--line:#D9DFE6;--bad:#A62A20;--badbg:#FBE3E0;--ok:#0F6B3F;--okbg:#DCF2E5}
-*{box-sizing:border-box}
-.btn-primary{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:0 18px;border:1px solid var(--teal);border-radius:6px;background:var(--teal);color:#fff;font:inherit;font-weight:600;cursor:pointer}
-.btn-primary:hover{background:var(--teal2)}
-.error-message,.success-message{padding:10px 12px;border-radius:6px;font-weight:500}
-.error-message{background:var(--badbg);color:var(--bad)}
-.success-message{background:var(--okbg);color:var(--ok)}
-body {min-height:97vh;display:grid;place-items:center;padding:24px;background:linear-gradient(180deg,rgba(22,31,44,.70),rgba(22,31,44,.84)),url('assets/images/train2.jpg') center/cover no-repeat}
-a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}
-.login-wrap{width:min(100%,440px)}
-.login-brand{display:flex;align-items:center;gap:12px;margin-bottom:18px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.3)}
-.login-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:9px;background:var(--teal);color:#fff;font-size:22px}
-.login-card{padding:28px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px rgba(16,24,40,.28);backdrop-filter:blur(8px)}
-.login-card h1{font-size:24px;margin-bottom:5px}
-.login-intro{color:var(--mut);margin-bottom:18px}
-.login-field{margin-bottom:16px}
-.login-field label{display:block;margin-bottom:6px;font-weight:600}
-.login-field input{display:block;width:100%;min-height:44px;padding:0 12px;border:1px solid #8c98a6;border-radius:6px;font:inherit;background:#fff}
-.login-field input:focus{outline:3px solid #a8dad5;border-color:var(--teal)}
-.login-submit{width:100%}
-.login-demo{margin:0 0 18px;padding:12px;background:#f5f7fa;border:1px solid var(--line);border-radius:7px;color:var(--mut);font-size:12px}
-.login-demo-fill{display:inline-flex;align-items:center;justify-content:center;min-height:34px;margin-top:9px;padding:0 12px;border:1px solid var(--teal);border-radius:6px;background:var(--teal);color:#fff;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
-.login-demo-fill:hover{background:var(--teal2)}
-.login-links{display:flex;justify-content:space-between;gap:10px;margin-top:18px;font-size:13px}
-.login-error{margin-bottom:16px;padding:11px 13px;border-radius:6px;background:var(--badbg);color:var(--bad)}
-@media (max-width: 480px) {
-    body{padding:16px;}
-    .login-card{padding:22px 18px;}
-    .login-links{flex-direction:column;}
+:root {
+    --teal:#0F766E;
+    --teal2:#0B5E58;
+    --ink:#1B2430;
+    --mut:#55616F;
+    --line:#D9DFE6;
+    --bad:#A62A20;
+    --badbg:#FBE3E0;
+    --ok:#0F6B3F;
+    --okbg:#DCF2E5
+}
+* {
+    box-sizing:border-box
+}
+.btn-primary {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    min-height:44px;
+    padding:0 18px;
+    border:1px solid var(--teal);
+    border-radius:6px;
+    background:var(--teal);
+    color:#fff;
+    font:inherit;
+    font-weight:600;
+    cursor:pointer
+}
+.btn-primary:hover {
+    background:var(--teal2)
+}
+.error-message,.success-message {
+    padding:10px 12px;
+    border-radius:6px;
+    font-weight:500
+}
+.error-message {
+    background:var(--badbg);
+    color:var(--bad)
+}
+.success-message {
+    background:var(--okbg);
+    color:var(--ok)
+}
+body  {
+    min-height:97vh;
+    display:grid;
+    place-items:center;
+    padding:24px;
+    background:linear-gradient(180deg,rgba(22,31,44,.70),rgba(22,31,44,.84)),url('assets/images/train2.jpg') center/cover no-repeat
+}
+a {
+    color:var(--teal);
+    text-decoration:none
+}
+a:hover {
+    text-decoration:underline
+}
+.login-wrap {
+    width:min(100%,440px)
+}
+.login-brand {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:18px;
+    color:#fff;
+    text-shadow:0 1px 3px rgba(0,0,0,.3)
+}
+.login-mark {
+    width:42px;
+    height:42px;
+    display:grid;
+    place-items:center;
+    border-radius:9px;
+    background:var(--teal);
+    color:#fff;
+    font-size:22px
+}
+.login-card {
+    padding:28px;
+    background:rgba(255,255,255,.96);
+    border:1px solid var(--line);
+    border-radius:10px;
+    box-shadow:0 14px 40px rgba(16,24,40,.28);
+    backdrop-filter:blur(8px)
+}
+.login-card h1 {
+    font-size:24px;
+    margin-bottom:5px
+}
+.login-intro {
+    color:var(--mut);
+    margin-bottom:18px
+}
+.login-field {
+    margin-bottom:16px
+}
+.login-field label {
+    display:block;
+    margin-bottom:6px;
+    font-weight:600
+}
+.login-field input {
+    display:block;
+    width:100%;
+    min-height:44px;
+    padding:0 12px;
+    border:1px solid #8c98a6;
+    border-radius:6px;
+    font:inherit;
+    background:#fff
+}
+.login-field input:focus {
+    outline:3px solid #a8dad5;
+    border-color:var(--teal)
+}
+.login-submit {
+    width:100%
+}
+.login-demo {
+    margin:0 0 18px;
+    padding:12px;
+    background:#f5f7fa;
+    border:1px solid var(--line);
+    border-radius:7px;
+    color:var(--mut);
+    font-size:12px
+}
+.login-demo-fill {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-height:34px;
+    margin-top:9px;
+    padding:0 12px;
+    border:1px solid var(--teal);
+    border-radius:6px;
+    background:var(--teal);
+    color:#fff;
+    font:inherit;
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer
+}
+.login-demo-fill:hover {
+    background:var(--teal2)
+}
+.login-links {
+    display:flex;
+    justify-content:space-between;
+    gap:10px;
+    margin-top:18px;
+    font-size:13px
+}
+.login-error {
+    margin-bottom:16px;
+    padding:11px 13px;
+    border-radius:6px;
+    background:var(--badbg);
+    color:var(--bad)
+}
+@media (max-width: 480px)  {
+    body {
+        padding:16px;
+    }
+    .login-card {
+        padding:22px 18px;
+    }
+    .login-links {
+        flex-direction:column;
+    }
 }
 /* Match the M7 admin pages typography. */
-body{font-family:'IBM Plex Sans',system-ui,-apple-system,"Segoe UI",sans-serif;}
+body {
+    font-family:'IBM Plex Sans',system-ui,-apple-system,"Segoe UI",sans-serif;
+}
 </style>
 </head>
 <body>
