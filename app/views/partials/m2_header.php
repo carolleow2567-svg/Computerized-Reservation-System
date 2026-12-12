@@ -1,5 +1,5 @@
 <?php
-/** Expects: $pageTitle (string), $step (1 = Search, 2 = Seats, 3 = Passenger details) */
+/** Expects: $pageTitle (string), $step (1 = Search, 2 = Seats, 3 = Passenger details, 4 = Payment, 5 = E-ticket) */
 $pageTitle = $pageTitle ?? 'RailMY';
 $step      = $step ?? 0;
 $userName  = $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'Passenger';
