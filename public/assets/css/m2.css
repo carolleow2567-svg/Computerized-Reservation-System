@@ -228,6 +228,28 @@ a.chip-link {
   text-decoration: none;
 }
 a.chip-link.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+
+/* Coach selector buttons on the passenger seat-selection page. */
+button.chip-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 99px;
+  border: 1px solid #8FA3BF;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.chip-link.on {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+button.chip-link:hover:not(.on) { background: var(--sky); }
+button.chip-link:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .tr {
   display: flex;
   flex-wrap: wrap;
