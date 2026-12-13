@@ -107,6 +107,8 @@ CREATE OR REPLACE VIEW v_schedule_stops AS
       FROM schedules s
      WHERE NOT EXISTS (SELECT 1 FROM schedule_stops x WHERE x.schedule_id = s.schedule_id);
 
+-- IMPORTANT: booking_seats.seat_id is the booking row's primary key.
+-- Never store seats.seat_id in that column; use inventory_seat_id instead.
 -- Keep the booking-seat record ID separate from the physical inventory seat ID.
 -- booking_seats.seat_id is already the primary key of the booking_seats row.
 -- inventory_seat_id references seats.seat_id and may remain NULL for historical bookings.
