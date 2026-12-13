@@ -2,16 +2,15 @@
 -- M7 QUALITY TRAIN-SCHEDULE DEMO DATA
 -- Safe to run repeatedly. Creates 56 future schedules (14 days x 4 services)
 -- with realistic stop sequences, journey times and cumulative fares.
--- Requires: M7 stations/trains plus M2 schedule_stops and coach/seat tables.
+-- Requires the M7 station/train records and M2 schedule_stops table.
 -- ==========================================================
 USE computerized_reservation_system;
 
--- Four services on two established rail corridors:
--- Northbound: Kuala Lumpur -> Ipoh -> Taiping -> Butterworth ->
---             Sungai Petani -> Alor Setar -> Padang Besar.
--- Southbound: reverse of the northern corridor.
--- Southern:   Kuala Lumpur -> Seremban -> Gemas -> Johor Bahru.
--- These are illustrative project timetable records, not an official timetable.
+-- Illustrative project services using station codes already in the M7 seed:
+-- Northbound: KL -> IP -> SP -> PG
+-- Southbound: PG -> SP -> IP -> KL
+-- Southern corridor: KL -> JB and JB -> KL.
+-- These records are sample data, not an official railway timetable.
 
 INSERT INTO schedules
     (train_id, origin_station_id, destination_station_id,
@@ -29,9 +28,9 @@ SELECT
     'scheduled'
 FROM (
     SELECT 'TR1001' AS train_number, '06:50:00' AS departure_time, 'KL' AS origin_code, 'PG' AS destination_code, 305 AS duration_minutes, 58.00 AS final_fare
-    UNION ALL SELECT 'TR1002', '07:20:00', 'PG', 'KL', '305', '58.00'
-    UNION ALL SELECT 'TR1003', '08:10:00', 'KL', 'JB', '280', '52.00'
-    UNION ALL SELECT 'TR1004', '15:30:00', 'JB', 'KL', '280', '52.00'
+    UNION ALL SELECT 'TR1002', '07:20:00', 'PG', 'KL', 305, 58.00
+    UNION ALL SELECT 'TR1003', '08:10:00', 'KL', 'JB', 280, 52.00
+    UNION ALL SELECT 'TR1004', '15:30:00', 'JB', 'KL', 280, 52.00
 ) services
 CROSS JOIN (
     SELECT 1 AS day_offset UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
@@ -50,7 +49,8 @@ WHERE NOT EXISTS (
           TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL days.day_offset DAY), services.departure_time)
 );
 
--- Define cumulative stop times and fares for the northern corridor.
+-- Add intermediate station times and cumulative base fares for each service.
+-- The origin has a departure time only; the destination has an arrival time only.
 INSERT INTO schedule_stops
     (schedule_id, station_id, stop_seq, arrival_datetime, departure_datetime, fare_from_origin)
 SELECT
@@ -65,30 +65,20 @@ SELECT
 FROM schedules s
 JOIN trains t ON t.train_id = s.train_id
 JOIN (
-    SELECT 'TR1001' train_number, '06:50:00' departure_time, 'KL' station_code, 1 stop_seq, 0 minutes_after_start, 0.00 fare_from_origin, 7 last_stop
-    UNION ALL SELECT 'TR1001','06:50:00','IP',2,120,18.00,7
-    UNION ALL SELECT 'TR1001','06:50:00','IP',3,165,26.00,7
-    UNION ALL SELECT 'TR1001','06:50:00','SP',4,205,34.00,7
+    SELECT 'TR1001' AS train_number, '06:50:00' AS departure_time, 'KL' AS station_code, 1 AS stop_seq, 0 AS minutes_after_start, 0.00 AS fare_from_origin, 4 AS last_stop
+    UNION ALL SELECT 'TR1001','06:50:00','IP',2,120,18.00,4
     UNION ALL SELECT 'TR1001','06:50:00','SP',3,245,43.00,4
-    UNION ALL SELECT 'TR1001','06:50:00','SP',6,275,50.00,7
     UNION ALL SELECT 'TR1001','06:50:00','PG',4,305,58.00,4
 
     UNION ALL SELECT 'TR1002','07:20:00','PG',1,0,0.00,4
-    UNION ALL SELECT 'TR1002','07:20:00','SP',2,30,8.00,7
     UNION ALL SELECT 'TR1002','07:20:00','SP',2,60,15.00,4
-    UNION ALL SELECT 'TR1002','07:20:00','SP',4,100,24.00,7
     UNION ALL SELECT 'TR1002','07:20:00','IP',3,185,40.00,4
-    UNION ALL SELECT 'TR1002','07:20:00','IP',6,185,40.00,7
     UNION ALL SELECT 'TR1002','07:20:00','KL',4,305,58.00,4
 
-    UNION ALL SELECT 'TR1003','08:10:00','KL',1,0,0.00,4
-    UNION ALL SELECT 'TR1003','08:10:00','SBN',2,70,12.00,4
-    UNION ALL SELECT 'TR1003','08:10:00','GMS',3,165,30.00,4
+    UNION ALL SELECT 'TR1003','08:10:00','KL',1,0,0.00,2
     UNION ALL SELECT 'TR1003','08:10:00','JB',2,280,52.00,2
 
     UNION ALL SELECT 'TR1004','15:30:00','JB',1,0,0.00,2
-    UNION ALL SELECT 'TR1004','15:30:00','GMS',2,115,22.00,4
-    UNION ALL SELECT 'TR1004','15:30:00','SBN',3,210,40.00,4
     UNION ALL SELECT 'TR1004','15:30:00','KL',2,280,52.00,2
 ) route
     ON route.train_number = t.train_number
