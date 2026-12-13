@@ -1,5 +1,6 @@
+@import url("railmy-buttons.css?v=20261213-1");
 /* Passenger home (dashboard). Shared header/footer/frame come from passenger-nav.css. */
-.hm-hero { background: var(--railmy-navy, #0B2A5B); color: #fff; }
+.hm-hero { background: linear-gradient(90deg, rgba(11, 42, 91, .92) 0%, rgba(11, 42, 91, .76) 54%, rgba(11, 42, 91, .48) 100%), url("../images/train2.jpg") center 45% / cover no-repeat; color: #fff; }
 .hm-hero-inner { position: relative; max-width: 1180px; margin: 0 auto; padding: 30px 20px 84px; box-sizing: border-box; overflow: hidden; }
 .hm-hero h1 { margin: 0 0 6px; font-size: 28px; font-weight: 800; line-height: 1.2; }
 .hm-hero p { margin: 0; color: #C9D8EE; font-size: 15px; }
