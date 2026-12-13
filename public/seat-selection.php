@@ -71,7 +71,7 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
           <div class="row" style="gap:8px;margin-top:6px">
             <?php foreach ($coaches as $code => $c): ?>
               <button type="button" class="chip-link <?= $code === $firstCoach ? 'on' : '' ?>" data-coach-tab="<?= e($code) ?>" aria-pressed="<?= $code === $firstCoach ? 'true' : 'false' ?>"
-                      aria-label="Coach <?= e($code) ?>, <?= (int) $c['free'] ?> seats free for your journey">Coach <?= e($code) ?> <span class="mut sm" style="margin-left:6px"><?= (int) $c['free'] ?> free</span></button>
+                      aria-label="Coach <?= e($code) ?>, <?= (int) $c['free'] ?> seats free for your journey">Coach <?= e($code) ?> <span class="coach-free">(<?= (int) $c['free'] ?> free)</span></button>
             <?php endforeach; ?>
           </div>
         </div>
