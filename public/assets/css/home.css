@@ -1,0 +1,128 @@
+/* Passenger home (dashboard). Shared header/footer/frame come from passenger-nav.css. */
+.hm-hero { background: linear-gradient(90deg, rgba(11, 42, 91, .92) 0%, rgba(11, 42, 91, .76) 54%, rgba(11, 42, 91, .48) 100%), url("../images/train2.jpg") center 45% / cover no-repeat; color: #fff; }
+.hm-hero-inner { position: relative; max-width: 1180px; margin: 0 auto; padding: 30px 20px 84px; box-sizing: border-box; overflow: hidden; }
+.hm-hero h1 { margin: 0 0 6px; font-size: 28px; font-weight: 800; line-height: 1.2; }
+.hm-hero p { margin: 0; color: #C9D8EE; font-size: 15px; }
+.hm-track { position: absolute; right: 20px; bottom: 0; width: 300px; height: 60px; opacity: .8; }
+
+body:has(.pn-bar) .hm-main { padding-top: 0; }
+.hm-search {
+  position: relative;
+  margin-top: -58px;
+  padding: 16px 18px 18px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(11, 42, 91, .14);
+}
+.hm-search h2 { margin: 0 0 12px; color: var(--railmy-navy); font-size: 14px; font-weight: 800; }
+.hm-search-form { display: grid; grid-template-columns: 1.1fr 1fr 1fr auto auto; gap: 12px; align-items: end; }
+.hm-field { min-width: 0; }
+.hm-field label { display: block; margin-bottom: 5px; color: var(--railmy-navy); font-size: 11px; font-weight: 700; }
+.hm-field select,
+.hm-field input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid #8FA3BF;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--railmy-ink);
+  font: 500 13px Figtree, system-ui, sans-serif;
+}
+.hm-field select:focus,
+.hm-field input:focus { border-color: var(--railmy-navy); outline: 3px solid rgba(189, 214, 242, .7); }
+.hm-stepper { display: flex; align-items: center; gap: 10px; }
+.hm-stepper button {
+  width: 28px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #8FA3BF;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--railmy-navy);
+  font: 700 16px Figtree, system-ui, sans-serif;
+  cursor: pointer;
+}
+.hm-stepper button:first-child, .hm-stepper button:last-child { width: 26px; }
+.hm-stepper output { min-width: 14px; color: var(--railmy-navy); font-size: 14px; font-weight: 700; text-align: center; }
+
+.hm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font: 800 12.5px Figtree, system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, filter .18s ease;
+}
+.hm-btn-gold { background: var(--railmy-gold); color: var(--railmy-navy); padding: 0 26px; }
+.hm-btn-gold:hover { background: var(--railmy-gold-2); border-color: var(--railmy-gold-2); filter: brightness(.96); }
+.hm-btn-navy { background: var(--railmy-navy); color: #fff; }
+.hm-btn-navy:hover { background: #BDD6F2; border-color: #BDD6F2; color: var(--railmy-navy); filter: none; }
+.hm-btn-outline { border-color: #8FA3BF; background: #fff; color: var(--railmy-navy); }
+.hm-btn-outline:hover { background: #E6F0FB; border-color: #8FA3BF; }
+.hm-btn-sm { min-height: 34px; padding: 0 16px; }
+
+.hm-section { margin-top: 26px; }
+.hm-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.hm-section-head h2 { margin: 0; color: var(--railmy-navy); font-size: 14px; font-weight: 800; }
+.hm-section-head a { color: #1F5FA8; font-size: 11.5px; text-decoration: underline; }
+
+.hm-card { border: 1px solid var(--railmy-line); border-radius: 12px; background: #fff; box-sizing: border-box; }
+.hm-grid { display: grid; gap: 14px; }
+.hm-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.hm-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.hm-trip { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 16px 14px; }
+.hm-trip h3 { margin: 6px 0 2px; color: var(--railmy-navy); font-size: 19px; font-weight: 800; }
+.hm-trip-meta { margin: 0; color: var(--railmy-muted); font-size: 11px; }
+.hm-trip-time { margin: 0; color: var(--railmy-muted); font-size: 12px; }
+.hm-trip-detail { margin: 2px 0 0; color: var(--railmy-muted); font-size: 10.5px; }
+.hm-trip-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.hm-chip { display: inline-block; margin-right: 6px; padding: 2px 8px; border-radius: 99px; background: #E3F5EC; color: #0E7A4B; font-size: 10px; font-weight: 800; }
+.hm-empty h3 { margin-top: 0; }
+
+.hm-link { display: block; padding: 14px; color: inherit; text-decoration: none; }
+.hm-link:hover { border-color: #9DB6D6; box-shadow: 0 4px 14px rgba(11, 42, 91, .08); }
+.hm-link strong { display: block; margin-bottom: 6px; color: var(--railmy-navy); font-size: 13px; }
+.hm-link span { color: var(--railmy-muted); font-size: 10.5px; line-height: 1.5; }
+
+.hm-dest { padding: 12px; }
+.hm-tile { display: grid; place-items: center; height: 58px; margin-bottom: 10px; border-radius: 6px; color: #fff; font-size: 22px; font-weight: 800; letter-spacing: .18em; }
+.hm-tile.t1 { background: #16407F; }
+.hm-tile.t2 { background: #1F5A9C; }
+.hm-tile.t3 { background: #0B2A5B; }
+.hm-tile.t4 { background: #245C99; }
+.hm-dest h3 { margin: 0 0 2px; color: var(--railmy-navy); font-size: 12.5px; font-weight: 800; }
+.hm-dest-desc { min-height: 30px; margin: 0 0 8px; color: var(--railmy-muted); font-size: 10.5px; line-height: 1.45; }
+.hm-dest-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--railmy-muted); font-size: 11px; }
+
+.hm-dest-foot span { white-space: nowrap; }
+.hm-dest-foot strong { color: var(--railmy-navy); }
+
+.hm-promo { padding: 14px; }
+.hm-tag { display: inline-block; margin-bottom: 8px; padding: 2px 9px; border-radius: 99px; background: #FFF0C7; color: #7A5000; font-size: 9.5px; font-weight: 800; }
+.hm-promo h3 { margin: 0 0 6px; color: var(--railmy-navy); font-size: 14px; font-weight: 800; }
+.hm-promo p { margin: 0; color: var(--railmy-muted); font-size: 12px; line-height: 1.5; }
+
+@media (max-width: 760px) {
+  .hm-search-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-search-form .hm-btn-gold { grid-column: 1 / -1; }
+  .hm-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hm-grid-3 { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .hm-hero-inner { padding: 22px 18px 76px; }
+  .hm-hero h1 { font-size: 24px; }
+  .hm-track { display: none; }
+  .hm-search-form { grid-template-columns: 1fr; }
+  .hm-grid-4 { grid-template-columns: 1fr; }
+  .hm-trip-actions { width: 100%; }
+}

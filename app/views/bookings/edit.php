@@ -22,7 +22,7 @@ require __DIR__ . '/../partials/admin_start.php';
             <p>Review booking information and status.</p>
         </div>
 
-        <a href="bookings.php" class="btn-edit">Back to Bookings</a>
+        <a href="admin-bookings.php" class="btn-edit">Back to Bookings</a>
     </header>
 
     <section class="table-section">

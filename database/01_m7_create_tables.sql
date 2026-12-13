@@ -10,12 +10,27 @@ USE `computerized_reservation_system`;
 -- ------------------------------
 -- Table: users
 -- ------------------------------
+CREATE TABLE IF NOT EXISTS `admin_login_attempts` (
+  `attempt_id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `ip_hash` char(64) NOT NULL,
+  `email_hash` char(64) NOT NULL,
+  `attempt_count` int unsigned NOT NULL DEFAULT 0,
+  `window_started_at` datetime NOT NULL,
+  `locked_until` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`attempt_id`),
+  UNIQUE KEY `uq_admin_login_attempts_ip_email` (`ip_hash`, `email_hash`),
+  KEY `idx_admin_login_attempts_locked_until` (`locked_until`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 CREATE TABLE `users` (
   `user_id` int(11) NOT NULL,
   `full_name` varchar(100) NOT NULL,
   `email` varchar(100) NOT NULL,
   `password` varchar(255) NOT NULL,
   `phone_number` varchar(20) DEFAULT NULL,
+  `home_station_id` int(11) DEFAULT NULL,
   `role` enum('passenger','admin') NOT NULL DEFAULT 'passenger',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -125,7 +140,8 @@ CREATE TABLE `booking_seats` (
 -- ------------------------------
 ALTER TABLE `users`
   ADD PRIMARY KEY (`user_id`),
-  ADD UNIQUE KEY `email` (`email`);
+  ADD UNIQUE KEY `email` (`email`),
+  ADD KEY `idx_users_home_station` (`home_station_id`);
 
 ALTER TABLE `stations`
   ADD PRIMARY KEY (`station_id`),
@@ -195,6 +211,11 @@ ALTER TABLE `booking_seats`
 -- ------------------------------
 -- Foreign keys
 -- ------------------------------
+ALTER TABLE `users`
+  ADD CONSTRAINT `fk_users_home_station`
+    FOREIGN KEY (`home_station_id`) REFERENCES `stations` (`station_id`)
+    ON UPDATE CASCADE ON DELETE SET NULL;
+
 ALTER TABLE `train_classes`
   ADD CONSTRAINT `train_classes_ibfk_1` FOREIGN KEY (`train_id`) REFERENCES `trains` (`train_id`) ON DELETE CASCADE,
   ADD CONSTRAINT `train_classes_ibfk_2` FOREIGN KEY (`class_id`) REFERENCES `classes` (`class_id`) ON DELETE CASCADE;

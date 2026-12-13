@@ -120,8 +120,7 @@ if (!$printMode) {
             body { background: #fff; padding: 0; }
             .ticket { box-shadow: none; }
         }
-    </style>
-</head>
+    </style></head>
 <body>
 
 <?php if ($printMode): ?>

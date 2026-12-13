@@ -1,0 +1,465 @@
+/* Passenger profile — follows the P10 prototype layout and design tokens. */
+
+.m5-profile-body,
+.m5-profile-body *,
+.m5-profile-body *::before,
+.m5-profile-body *::after {
+    box-sizing: border-box;
+}
+
+.m5-profile-body {
+    min-height: 100vh;
+    background: #F4F6FA;
+    color: #14213D;
+    font-family: Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.m5-profile-page {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 24px 20px 40px;
+}
+
+.m5-profile-title {
+    margin: 0 0 20px;
+    color: #0B2A5B;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.m5-profile-columns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.m5-profile-left {
+    display: flex;
+    flex: 1 1 300px;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 380px;
+}
+
+.m5-profile-right {
+    display: flex;
+    flex: 999 1 480px;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+}
+
+.m5-profile-card {
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid #D5DFEC;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.m5-profile-identity {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.m5-profile-avatar {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #F4A21D;
+    color: #0B2A5B;
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.m5-profile-avatar.large {
+    width: 72px;
+    height: 72px;
+    font-size: 26px;
+}
+
+.m5-profile-identity-details {
+    min-width: 0;
+}
+
+.m5-profile-identity-details h2 {
+    margin: 0;
+    color: #14213D;
+    font-size: 20px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.m5-profile-identity-details p {
+    margin: 2px 0 6px;
+    color: #4A5A73;
+    font-size: 13px;
+}
+
+.m5-profile-tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 99px;
+    background: #E6F0FB;
+    color: #0B2A5B;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.m5-profile-section-title {
+    margin: 0 0 12px;
+    color: #0B2A5B;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.m5-profile-card-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.m5-profile-card-heading .m5-profile-section-title {
+    margin: 0;
+}
+
+.m5-profile-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.m5-profile-stat {
+    padding: 12px;
+    border-radius: 10px;
+    background: #E6F0FB;
+}
+
+.m5-profile-stat strong {
+    display: block;
+    color: #0B2A5B;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.m5-profile-stat span {
+    font-size: 13px;
+}
+
+.m5-profile-total-spent {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 14px;
+}
+
+.m5-profile-total-spent span {
+    color: #4A5A73;
+}
+
+.m5-profile-total-spent strong {
+    color: #0B2A5B;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.m5-profile-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border: 1px solid #0B2A5B;
+    border-radius: 10px;
+    background: #0B2A5B;
+    color: #fff;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.m5-profile-button:hover {
+    background: #12366D;
+    border-color: #12366D;
+    color: #fff;
+    transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.m5-profile-button.gold {
+    border-color: #F4A21D;
+    background: #F4A21D;
+    color: #0B2A5B;
+}
+
+.m5-profile-button.gold:hover {
+    border-color: #DD8F0A;
+    background: #DD8F0A;
+}
+
+.m5-profile-button.ghost {
+    border-color: #BDD6F2;
+    background: #fff;
+    color: #0B2A5B;
+}
+
+.m5-profile-button.ghost:hover {
+    background: #DCEAF8;
+    border-color: #AFCBEA;
+}
+
+.m5-profile-button.danger {
+    border-color: #E4A9A5;
+    background: #fff;
+    color: #B3261E;
+}
+
+.m5-profile-button.danger:hover {
+    background: #FDEAE8;
+}
+
+.m5-profile-button.full-width {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    align-self: stretch;
+    margin-top: 12px;
+}
+
+.m5-profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.m5-profile-field-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    column-gap: 22px;
+    row-gap: 20px;
+    align-items: start;
+}
+
+.m5-profile-field-grid > .m5-profile-field {
+    width: 100%;
+    min-width: 0;
+}
+
+.m5-profile-field-grid .m5-profile-input {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.m5-profile-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.m5-profile-label {
+    display: block;
+    margin-bottom: 6px;
+    color: #14213D;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.m5-profile-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid #8FA3BF;
+    border-radius: 10px;
+    background: #fff;
+    color: #14213D;
+    font: inherit;
+}
+
+.m5-profile-input:focus {
+    outline: 3px solid #BDD6F2;
+    border-color: #0B2A5B;
+}
+
+.m5-profile-input:disabled,
+.m5-profile-input[readonly] {
+    border-color: #D5DFEC;
+    background: #EEF2F8;
+    color: #14213D;
+    opacity: 1;
+}
+
+.m5-profile-hint {
+    margin-top: 5px;
+    color: #4A5A73;
+    font-size: 12px;
+}
+
+.m5-profile-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.m5-profile-form-actions[hidden] {
+    display: none;
+}
+
+.m5-profile-settings {
+    display: flex;
+    flex-direction: column;
+}
+
+.m5-profile-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 8px 0;
+    border-bottom: 1px solid #D5DFEC;
+    cursor: pointer;
+}
+
+.m5-profile-toggle strong,
+.m5-profile-toggle small {
+    display: inline-block;
+}
+
+.m5-profile-toggle strong {
+    color: #14213D;
+    font-size: 14px;
+}
+
+.m5-profile-toggle small {
+    color: #4A5A73;
+    font-size: 13px;
+}
+
+.m5-profile-toggle input {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    accent-color: #0B2A5B;
+}
+
+.m5-profile-language {
+    max-width: 320px;
+    margin-top: 14px;
+}
+
+.m5-profile-toast {
+    position: fixed;
+    z-index: 60;
+    bottom: 24px;
+    left: 50%;
+    max-width: calc(100% - 32px);
+    padding: 12px 20px;
+    transform: translateX(-50%);
+    border-radius: 10px;
+    background: #0B2A5B;
+    color: #fff;
+    font-weight: 600;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(11, 42, 91, .18);
+}
+
+.m5-profile-toast.error {
+    background: #B3261E;
+}
+
+.m5-profile-dialog {
+    width: min(100% - 32px, 440px);
+    max-width: 440px;
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    background: #fff;
+}
+
+.m5-profile-dialog::backdrop {
+    background: rgba(11, 42, 91, .55);
+}
+
+.m5-profile-dialog-content {
+    padding: 24px;
+}
+
+.m5-profile-dialog-content h2 {
+    margin: 0 0 8px;
+    color: #14213D;
+    font-size: 20px;
+}
+
+.m5-profile-dialog-content p {
+    margin: 0 0 20px;
+    color: #5A6B85;
+}
+
+.m5-profile-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+@media (max-width: 760px) {
+    .m5-profile-page {
+        padding: 20px 18px 32px;
+    }
+
+    .m5-profile-left {
+        max-width: none;
+    }
+
+    .m5-profile-right {
+        flex-basis: 100%;
+    }
+
+    .m5-profile-identity {
+        align-items: flex-start;
+    }
+}
+
+@media (max-width: 480px) {
+    .m5-profile-field-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .m5-profile-card {
+        padding: 16px;
+    }
+
+    .m5-profile-card-heading {
+        align-items: flex-start;
+    }
+
+    .m5-profile-dialog-actions {
+        flex-direction: column-reverse;
+    }
+
+    .m5-profile-dialog-actions .m5-profile-button {
+        width: 100%;
+    }
+}

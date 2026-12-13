@@ -1,26 +1,29 @@
 <?php
-// public/admin-logout.php - Secure Admin Session Termination (M6)
-session_start();
 
-// Wipe all session variables
+require_once __DIR__ . '/../app/helpers/auth.php';
+
+start_secure_session();
+
 $_SESSION = [];
 
-// Destroy session cookie on client side
-if (ini_get("session.use_cookies")) {
-    $params = session_get_cookie_params();
+if (ini_get('session.use_cookies')) {
+    $cookieParams = session_get_cookie_params();
+
     setcookie(
         session_name(),
         '',
-        time() - 42000,
-        $params["path"],
-        $params["domain"],
-        $params["secure"],
-        $params["httponly"]
+        [
+            'expires' => time() - 42000,
+            'path' => $cookieParams['path'],
+            'domain' => $cookieParams['domain'],
+            'secure' => $cookieParams['secure'],
+            'httponly' => $cookieParams['httponly'],
+            'samesite' => $cookieParams['samesite'] ?? 'Lax',
+        ]
     );
 }
 
-// Destroy session on server
 session_destroy();
 
-header("Location: admin-login.php?logged_out=1");
-exit();
+header('Location: admin-login.php?logged_out=1');
+exit;

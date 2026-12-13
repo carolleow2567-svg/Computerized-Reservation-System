@@ -1,0 +1,129 @@
+/* Shared styling for the dashboard and dedicated train-search form. */
+.hm-search {
+  padding: 16px 18px 18px;
+  border: 1px solid #D5DFEC;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(11, 42, 91, .10);
+}
+.hm-search h2 {
+  margin: 0 0 12px;
+  color: #0B2A5B;
+  font-size: 14px;
+  font-weight: 800;
+}
+.hm-search-form .rail-search-submit,
+.hm-search-form .rail-search-submit:visited {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 24px;
+  border: 1px solid #F4A21D;
+  border-radius: 10px;
+  background: #F4A21D;
+  color: #0B2A5B;
+  font: 800 12.5px Figtree, system-ui, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.hm-search-form .rail-search-submit:hover,
+.hm-search-form .rail-search-submit:focus-visible {
+  background: #DD8F0A;
+  border-color: #DD8F0A;
+  color: #0B2A5B;
+}
+.hm-search-form .rail-search-submit:active {
+  background: #C77E08;
+  border-color: #C77E08;
+}
+.hm-search-form .rail-search-submit:focus-visible {
+  outline: 3px solid rgba(189, 214, 242, .9);
+  outline-offset: 2px;
+}
+.hm-search-extended {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) 40px minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.hm-search-extended .hm-field {
+  min-width: 0;
+}
+.hm-search-extended .hm-field .lbl {
+  display: block;
+  margin-bottom: 5px;
+  color: #0B2A5B;
+  font-size: 11px;
+  font-weight: 700;
+}
+.hm-search-extended .hm-field .in {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid #8FA3BF;
+  border-radius: 10px;
+  background: #fff;
+  color: #14213D;
+  font: 500 13px Figtree, system-ui, sans-serif;
+}
+.hm-search-extended .hm-field .in:focus {
+  border-color: #0B2A5B;
+  outline: 3px solid rgba(189, 214, 242, .7);
+}
+.hm-search-extended .hm-swap-wrap {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+}
+.hm-search-extended .swap {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #BDD6F2;
+  border-radius: 50%;
+  background: #E6F0FB;
+  color: #0B2A5B;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hm-search-extended .swap:hover {
+  background: #BDD6F2;
+}
+@media (max-width: 900px) {
+  .hm-search-extended {
+    grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr);
+  }
+  .hm-search-extended .hm-field:nth-of-type(3),
+  .hm-search-extended .hm-field:nth-of-type(4) {
+    grid-column: span 1;
+  }
+  .hm-search-extended .rail-search-submit {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 520px) {
+  .hm-search {
+    padding: 15px;
+  }
+  .hm-search-extended {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hm-search-extended .hm-swap-wrap,
+  .hm-search-extended .rail-search-submit {
+    grid-column: 1;
+  }
+  .hm-search-extended .hm-swap-wrap {
+    justify-content: flex-start;
+  }
+  .hm-search-form .rail-search-submit {
+    width: 100%;
+  }
+}

@@ -13,10 +13,11 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
 ?>
   <h1 class="h1">Search trains</h1>
 
-  <section class="card" aria-label="Search form">
+  <section class="card hm-search" aria-label="Search form">
+    <h2>Plan your journey</h2>
     <form id="sf" method="get" action="train-search.php" novalidate>
-      <div class="sf">
-        <div>
+      <div class="hm-search-form hm-search-extended">
+        <div class="hm-field">
           <label class="lbl" for="from">Departure station</label>
           <select id="from" name="from" class="in" required>
             <option value="">Select station</option>
@@ -26,8 +27,10 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
           </select>
           <?php if (isset($errors['from'])): ?><div class="err" role="alert"><?= e($errors['from']) ?></div><?php endif; ?>
         </div>
-        <div style="flex:0"><button class="swap" id="swap" type="button" aria-label="Swap departure and arrival stations">&#8646;</button></div>
-        <div>
+        <div class="hm-swap-wrap">
+          <button class="swap" id="swap" type="button" aria-label="Swap departure and arrival stations">&#8646;</button>
+        </div>
+        <div class="hm-field">
           <label class="lbl" for="to">Arrival station</label>
           <select id="to" name="to" class="in" required>
             <option value="">Select station</option>
@@ -37,14 +40,14 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
           </select>
           <?php if (isset($errors['to'])): ?><div class="err" role="alert"><?= e($errors['to']) ?></div><?php endif; ?>
         </div>
-        <div>
+        <div class="hm-field">
           <label class="lbl" for="date">Travel date</label>
           <input id="date" name="date" class="in" type="date" required
                  min="<?= e(date('Y-m-d')) ?>" max="<?= e(date('Y-m-d', strtotime('+' . MAX_ADVANCE_DAYS . ' days'))) ?>"
                  value="<?= e($submitted && isset($errors['date']) ? ($_GET['date'] ?? '') : $q['date']) ?>">
           <?php if (isset($errors['date'])): ?><div class="err" role="alert"><?= e($errors['date']) ?></div><?php endif; ?>
         </div>
-        <div>
+        <div class="hm-field">
           <label class="lbl" for="n">Passengers</label>
           <select id="n" name="n" class="in">
             <?php for ($i = 1; $i <= MAX_PASSENGERS; $i++): ?>
@@ -52,7 +55,7 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
             <?php endfor; ?>
           </select>
         </div>
-        <button class="btn gold" type="submit">Search</button>
+        <button class="btn gold rail-search-submit" type="submit">Search trains</button>
       </div>
     </form>
   </section>
