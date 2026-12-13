@@ -340,7 +340,15 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                     <?php foreach ($hoverAllBookings as $hb): ?>
                                         <div class="pop-row">
                                             <div class="pop-row-main">
-                                                <div class="pop-row-title"><span class="mono"><?= esc($hb['booking_reference']) ?></span> · <?= esc(!empty($hb['passenger_names']) ? $hb['passenger_names'] : (($hb['account_holder'] ?? 'Guest') . ' (account holder)')) ?></div>
+                                                <div class="pop-row-title">
+    <span class="mono"><?= esc($hb['booking_reference']) ?></span>
+    ·
+    <?= esc(
+        !empty($hb['passenger_names'])
+            ? $hb['passenger_names']
+            : (($hb['account_holder'] ?? 'Guest') . ' (account holder)')
+    ) ?>
+</div>
                                                 <div class="pop-row-sub"><?= esc($hb['train_number']) ?> · <?= ucfirst(esc($hb['booking_status'])) ?></div>
                                             </div>
                                             <div class="pop-row-right">RM <?= number_format($hb['total_amount'], 0) ?></div>
@@ -378,7 +386,15 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                     <?php foreach ($hoverConfirmedBookings as $hc): ?>
                                         <div class="pop-row">
                                             <div class="pop-row-main">
-                                                <div class="pop-row-title"><span class="mono"><?= esc($hc['booking_reference']) ?></span> · <?= esc(!empty($hc['passenger_names']) ? $hc['passenger_names'] : (($hc['account_holder'] ?? 'Guest') . ' (account holder)')) ?></div>
+                                                <div class="pop-row-title">
+    <span class="mono"><?= esc($hc['booking_reference']) ?></span>
+    ·
+    <?= esc(
+        !empty($hc['passenger_names'])
+            ? $hc['passenger_names']
+            : (($hc['account_holder'] ?? 'Guest') . ' (account holder)')
+    ) ?>
+</div>
                                                 <div class="pop-row-sub"><?= esc($hc['origin']) ?> &rarr; <?= esc($hc['destination']) ?></div>
                                             </div>
                                             <div class="pop-row-right" style="color:var(--accent-text);">RM <?= number_format($hc['total_amount'], 2) ?></div>
@@ -416,7 +432,15 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                     <?php foreach ($hoverCancelledBookings as $hx): ?>
                                         <div class="pop-row">
                                             <div class="pop-row-main">
-                                                <div class="pop-row-title"><span class="mono"><?= esc($hx['booking_reference']) ?></span> · <?= esc(!empty($hx['passenger_names']) ? $hx['passenger_names'] : (($hx['account_holder'] ?? 'Guest') . ' (account holder)')) ?></div>
+                                                <div class="pop-row-title">
+    <span class="mono"><?= esc($hx['booking_reference']) ?></span>
+    ·
+    <?= esc(
+        !empty($hx['passenger_names'])
+            ? $hx['passenger_names']
+            : (($hx['account_holder'] ?? 'Guest') . ' (account holder)')
+    ) ?>
+</div>
                                                 <div class="pop-row-sub"><?= esc($hx['train_number']) ?> · <?= date('M d, H:i', strtotime($hx['booking_date'])) ?></div>
                                             </div>
                                             <div class="pop-row-right" style="color:var(--danger-text);">-RM <?= number_format($hx['total_amount'], 2) ?></div>
@@ -465,7 +489,16 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                 ?>
                                     <rect x="<?= round($bx, 1) ?>" y="<?= 74 - $cH ?>" width="<?= round($bw, 1) ?>" height="<?= max(2, $cH) ?>" rx="2" fill="var(--accent)" />
                                     <rect x="<?= round($bx + $bw + 2, 1) ?>" y="<?= 74 - $xH ?>" width="<?= round($bw, 1) ?>" height="<?= max(2, $xH) ?>" rx="2" fill="var(--danger)" opacity="0.85" />
-                                    <text x="<?= round($bx + $bw, 1) ?>" y="88" text-anchor="middle" font-size="8.5" fill="var(--ink-muted)" font-family="IBM Plex Mono, monospace"><?= date('d', strtotime($dr['day'])) ?></text>
+                                    <text
+                                        x="<?= round($bx + $bw, 1) ?>"
+                                        y="88"
+                                        text-anchor="middle"
+                                        font-size="8.5"
+                                        fill="var(--ink-muted)"
+                                        font-family="IBM Plex Mono, monospace"
+                                    >
+                                        <?= date('d', strtotime($dr['day'])) ?>
+                                    </text>
                                 <?php endforeach; ?>
                             </svg>
                             <div class="pop-row">
@@ -575,7 +608,16 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                        data-cnt="<?= (int)$dRow['confirmed_cnt'] ?>/<?= (int)$dRow['cancelled_cnt'] ?>">
                                         <rect x="<?= round($gx, 1) ?>" y="<?= 88 - max(2, $confH) ?>" width="<?= round($barW, 1) ?>" height="<?= max(2, $confH) ?>" rx="3" fill="var(--accent)" />
                                         <rect x="<?= round($gx + $barW + 2, 1) ?>" y="<?= 88 - max(2, $cancH) ?>" width="<?= round($barW, 1) ?>" height="<?= max(2, $cancH) ?>" rx="3" fill="var(--danger)" opacity="0.85" />
-                                        <text x="<?= round($gx + $barW, 1) ?>" y="104" text-anchor="middle" font-size="9.5" fill="var(--ink-muted)" font-family="IBM Plex Mono, monospace"><?= date('d/m', strtotime($dRow['day'])) ?></text>
+                                        <text
+                                            x="<?= round($gx + $barW, 1) ?>"
+                                            y="104"
+                                            text-anchor="middle"
+                                            font-size="9.5"
+                                            fill="var(--ink-muted)"
+                                            font-family="IBM Plex Mono, monospace"
+                                        >
+                                            <?= date('d/m', strtotime($dRow['day'])) ?>
+                                        </text>
                                     </g>
                                 <?php endforeach; ?>
                             </svg>
