@@ -1,4 +1,3 @@
-@import url("railmy-buttons.css?v=20261213-1");
 /* Passenger home (dashboard). Shared header/footer/frame come from passenger-nav.css. */
 .hm-hero { background: linear-gradient(90deg, rgba(11, 42, 91, .92) 0%, rgba(11, 42, 91, .76) 54%, rgba(11, 42, 91, .48) 100%), url("../images/train2.jpg") center 45% / cover no-repeat; color: #fff; }
 .hm-hero-inner { position: relative; max-width: 1180px; margin: 0 auto; padding: 30px 20px 84px; box-sizing: border-box; overflow: hidden; }
@@ -66,7 +65,7 @@ body:has(.pn-bar) .hm-main { padding-top: 0; }
 .hm-btn-gold { background: var(--railmy-gold); color: var(--railmy-navy); padding: 0 26px; }
 .hm-btn-gold:hover { background: var(--railmy-gold-2); border-color: var(--railmy-gold-2); filter: brightness(.96); }
 .hm-btn-navy { background: var(--railmy-navy); color: #fff; }
-.hm-btn-navy:hover { background: var(--railmy-navy-2); border-color: var(--railmy-navy-2); filter: brightness(.90); }
+.hm-btn-navy:hover { background: #BDD6F2; border-color: #BDD6F2; color: var(--railmy-navy); filter: none; }
 .hm-btn-outline { border-color: #8FA3BF; background: #fff; color: var(--railmy-navy); }
 .hm-btn-outline:hover { background: #E6F0FB; border-color: #8FA3BF; }
 .hm-btn-sm { min-height: 34px; padding: 0 16px; }
