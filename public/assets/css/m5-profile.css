@@ -1,5 +1,12 @@
 /* Passenger profile — follows the P10 prototype layout and design tokens. */
 
+.m5-profile-body,
+.m5-profile-body *,
+.m5-profile-body *::before,
+.m5-profile-body *::after {
+    box-sizing: border-box;
+}
+
 .m5-profile-body {
     min-height: 100vh;
     background: #F4F6FA;
@@ -282,7 +289,7 @@
 
 .m5-profile-input {
     width: 100%;
-    min-height: 44px;
+    height: 44px;
     padding: 0 12px;
     border: 1px solid #8FA3BF;
     border-radius: 10px;

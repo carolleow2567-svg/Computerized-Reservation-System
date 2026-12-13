@@ -36,6 +36,9 @@ body:has(.pn-bar) {
   font-size: 14px;
 }
 
+.pn-bar,
+.pn-bar * { box-sizing: border-box; }
+
 .pn-inner {
   display: flex;
   align-items: center;
