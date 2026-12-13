@@ -279,19 +279,55 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
                         <div class="pd-fields">
                             <div class="pd-field">
                                 <label for="passenger_name_<?= $i ?>">Full Name *</label>
-                                <input class="in" type="text" id="passenger_name_<?= $i ?>" name="passengers[<?= $i ?>][name]" maxlength="100" autocomplete="name" required value="<?= e($passenger['name'] ?? '') ?>">
+                                <input
+    class="in"
+    type="text"
+    id="passenger_name_<?= $i ?>"
+    name="passengers[<?= $i ?>][name]"
+    maxlength="100"
+    autocomplete="name"
+    required
+    value="<?= e($passenger['name'] ?? '') ?>"
+>
                             </div>
                             <div class="pd-field">
                                 <label for="passenger_email_<?= $i ?>">Email Address *</label>
-                                <input class="in" type="email" id="passenger_email_<?= $i ?>" name="passengers[<?= $i ?>][email]" maxlength="100" autocomplete="email" required value="<?= e($passenger['email'] ?? '') ?>">
+                                <input
+    class="in"
+    type="email"
+    id="passenger_email_<?= $i ?>"
+    name="passengers[<?= $i ?>][email]"
+    maxlength="100"
+    autocomplete="email"
+    required
+    value="<?= e($passenger['email'] ?? '') ?>"
+>
                             </div>
                             <div class="pd-field">
                                 <label for="passenger_phone_<?= $i ?>">Phone Number *</label>
-                                <input class="in" type="tel" id="passenger_phone_<?= $i ?>" name="passengers[<?= $i ?>][phone]" maxlength="20" autocomplete="tel" required value="<?= e($passenger['phone'] ?? '') ?>">
+                                <input
+    class="in"
+    type="tel"
+    id="passenger_phone_<?= $i ?>"
+    name="passengers[<?= $i ?>][phone]"
+    maxlength="20"
+    autocomplete="tel"
+    required
+    value="<?= e($passenger['phone'] ?? '') ?>"
+>
                             </div>
                             <div class="pd-field">
                                 <label for="passenger_ic_<?= $i ?>">NRIC / Passport Number *</label>
-                                <input class="in" type="text" id="passenger_ic_<?= $i ?>" name="passengers[<?= $i ?>][ic]" maxlength="30" autocomplete="off" required value="<?= e($passenger['ic'] ?? '') ?>">
+                                <input
+    class="in"
+    type="text"
+    id="passenger_ic_<?= $i ?>"
+    name="passengers[<?= $i ?>][ic]"
+    maxlength="30"
+    autocomplete="off"
+    required
+    value="<?= e($passenger['ic'] ?? '') ?>"
+>
                             </div>
                         </div>
                     </fieldset>
@@ -313,7 +349,11 @@ require __DIR__ . '/../app/views/partials/m2_header.php';
 
         <aside class="card pd-summary">
             <h2 class="h2">Journey Summary</h2>
-            <p class="pd-route"><?= e($stations[(int) $draft['from_station_id']] ?? 'Departure') ?> <span aria-hidden="true">→</span> <?= e($stations[(int) $draft['to_station_id']] ?? 'Arrival') ?></p>
+            <p class="pd-route">
+                <?= e($stations[(int) $draft['from_station_id']] ?? 'Departure') ?>
+                <span aria-hidden="true">→</span>
+                <?= e($stations[(int) $draft['to_station_id']] ?? 'Arrival') ?>
+            </p>
             <p class="mut sm"><?= e(date('D, j M Y', strtotime($segment['dep']))) ?></p>
 
             <dl class="pd-summary-list">
