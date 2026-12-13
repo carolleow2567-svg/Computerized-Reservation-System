@@ -56,8 +56,8 @@ $hours = static function (?int $minutes): string {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Passenger Home - RailMY CRS</title>
-    <link rel="stylesheet" href="assets/css/passenger-nav.css?v=20261213-2">
-    <link rel="stylesheet" href="assets/css/home.css?v=20261213-3">
+    <link rel="stylesheet" href="assets/css/passenger-nav.css?v=20261213-3">
+    <link rel="stylesheet" href="assets/css/home.css?v=20261213-4">
     <link rel="stylesheet" href="assets/css/train-search-form.css?v=20261213-1">
 </head>
 
