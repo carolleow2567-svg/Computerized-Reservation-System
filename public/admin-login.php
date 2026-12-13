@@ -389,6 +389,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             background: var(--teal-hover);
         }
 
+        .demo-creds {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 16px;
+            padding: 11px 12px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: #F5F8FA;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .demo-creds strong {
+            color: var(--ink);
+        }
+
+        .demo-creds button {
+            padding: 4px 8px;
+            border: 0;
+            background: transparent;
+            color: var(--teal);
+            cursor: pointer;
+            font: inherit;
+            font-weight: 600;
+        }
+
         .login-links {
             display: flex;
             justify-content: flex-end;
@@ -473,10 +501,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 </button>
             </form>
 
+            <div class="demo-creds">
+                <span>Demo: <strong>admin@crs.com</strong> / <strong>admin123</strong></span>
+                <button type="button" id="fillDemoBtn">Fill</button>
+            </div>
+
             <div class="login-links">
+                <a href="setup_crs_database.php">Initialize Database</a>
                 <a href="login.php">Passenger sign in</a>
             </div>
         </section>
     </main>
+    <script>
+        const fillDemoBtn = document.getElementById('fillDemoBtn');
+        if (fillDemoBtn) {
+            fillDemoBtn.addEventListener('click', () => {
+                document.getElementById('email').value = 'admin@crs.com';
+                document.getElementById('password').value = 'admin123';
+            });
+        }
+    </script>
 </body>
 </html>
