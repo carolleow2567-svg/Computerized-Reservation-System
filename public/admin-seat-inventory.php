@@ -139,32 +139,29 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                 ? 'selected'
                                 : '' ?>
                         >
-                            <?= e($train['train_number'] . ' · ' . $train['train_name']) ?>
+                            <?= e($train['train_number'] . ' · ' . $train['origin_name'] . ' → ' . $train['destination_name']) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
             </div>
 
-            <div class="inventory-field inventory-field-wide">
+            <div class="inventory-field">
                 <label for="scheduleSelect">Schedule</label>
                 <select id="scheduleSelect">
                     <?php foreach ($schedules as $schedule): ?>
                         <option
                             value="<?= (int) $schedule['schedule_id'] ?>"
                             data-train="<?= (int) $schedule['train_id'] ?>"
+                            data-date="<?= e(date('D, d M Y', strtotime($schedule['departure_datetime']))) ?>"
                             <?= (int) $schedule['schedule_id'] === $scheduleId
                                 ? 'selected'
                                 : '' ?>
                         >
                             <?= e(
                                 date(
-                                    'd M Y · H:i',
+                                    'D d M · H:i',
                                     strtotime($schedule['departure_datetime'])
                                 )
-                                . ' · '
-                                . $schedule['origin_name']
-                                . ' → '
-                                . $schedule['destination_name']
                             ) ?>
                         </option>
                     <?php endforeach; ?>
@@ -202,7 +199,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
             <div class="inventory-field">
                 <label for="classSelect">Class</label>
                 <select id="classSelect">
-                    <option value="">All classes</option>
+                    <option value="">All</option>
                     <?php foreach ($classes as $className): ?>
                         <option value="<?= e($className) ?>">
                             <?= e($className) ?>
@@ -214,7 +211,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
             <div class="inventory-field">
                 <label for="coachSelect">Coach</label>
                 <select id="coachSelect">
-                    <option value="">All coaches</option>
+                    <option value="">All</option>
                     <?php foreach ($coaches as $coach): ?>
                         <option value="<?= (int) $coach['coach_id'] ?>">
                             <?= e($coach['coach_code']) ?>
@@ -226,7 +223,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
             <div class="inventory-field">
                 <label for="statusSelect">Seat status</label>
                 <select id="statusSelect">
-                    <option value="">All statuses</option>
+                    <option value="">All</option>
                     <option value="available">Available</option>
                     <option value="occupied">Occupied</option>
                     <option value="reserved">Reserved</option>
@@ -246,14 +243,11 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
 
         <div class="inventory-filter-footer">
             <p id="routeNote">
-                Viewing:
-                <?= e(
-                    $selected['train_number']
-                    . ' · '
-                    . $selected['origin_name']
-                    . ' → '
-                    . $selected['destination_name']
-                ) ?>
+                Viewing
+                <strong><?= e($selected['train_number']) ?></strong>
+                &middot; <?= e(date('D, d M Y', strtotime($selected['departure_datetime']))) ?>
+                &middot; segment
+                <strong><?= e($selected['origin_name'] . ' → ' . $selected['destination_name']) ?></strong>
             </p>
 
             <button
@@ -261,7 +255,7 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                 id="resetFiltersBtn"
                 type="button"
             >
-                Reset filters
+                Reset to full route
             </button>
         </div>
     </section>
@@ -270,31 +264,31 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
         <article class="inventory-stat">
             <span>Total seats</span>
             <strong id="total">0</strong>
-            <small>In selected view</small>
+            <small id="totalNote">0 coach(es) in view</small>
         </article>
 
         <article class="inventory-stat">
             <span>Available seats</span>
             <strong id="available">0</strong>
-            <small>Ready for booking</small>
+            <small>for this segment</small>
         </article>
 
         <article class="inventory-stat">
             <span>Occupied seats</span>
             <strong id="occupied">0</strong>
-            <small>Confirmed bookings</small>
+            <small id="occupancyNote">0% occupancy</small>
         </article>
 
         <article class="inventory-stat">
             <span>Reserved seats</span>
             <strong id="reserved">0</strong>
-            <small>Active seat holds</small>
+            <small>operations hold</small>
         </article>
 
         <article class="inventory-stat">
-            <span>Unavailable seats</span>
+            <span>Unavailable / maintenance</span>
             <strong id="unavailable">0</strong>
-            <small>Out of service</small>
+            <small>out of service</small>
         </article>
     </section>
 
@@ -302,17 +296,17 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
         <section class="table-section">
             <div class="table-heading">
                 <h2>Coach seat map</h2>
-                <span class="mut">Select a seat to view details.</span>
+                <span class="mut">Select a seat to view its details</span>
             </div>
 
             <div id="coachTabs" class="inventory-coach-tabs"></div>
 
             <div class="inventory-legend">
-                <span><i class="available"></i>Available</span>
-                <span><i class="occupied"></i>Occupied</span>
-                <span><i class="reserved"></i>Reserved</span>
-                <span><i class="unavailable"></i>Unavailable</span>
-                <span><i class="selected"></i>Selected</span>
+                <span><i class="available">A</i>Available</span>
+                <span><i class="occupied">O</i>Occupied</span>
+                <span><i class="reserved">R</i>Reserved</span>
+                <span><i class="unavailable">U</i>Unavailable</span>
+                <span><i class="selected">S</i>Selected</span>
             </div>
 
             <div class="inventory-seat-map-wrap">
@@ -329,8 +323,8 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
 
         <aside class="table-section inventory-detail-panel">
             <h2>Seat information</h2>
-            <p class="mut">
-                Select a seat on the map to see its details and available actions.
+            <p class="mut inventory-detail-hint">
+                Select a seat on the map or in the table to see its allocation details and available actions.
             </p>
 
             <div id="seatInfo" class="inventory-seat-info">

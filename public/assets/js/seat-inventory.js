@@ -87,7 +87,7 @@
         classes = data.classes || [];
 
         const previousClass = elements.class.value;
-        elements.class.replaceChildren(new Option('All classes', ''));
+        elements.class.replaceChildren(new Option('All', ''));
 
         classes.forEach((className) => {
             elements.class.add(new Option(className, className));
@@ -98,7 +98,7 @@
         }
 
         const previousCoach = elements.coach.value;
-        elements.coach.replaceChildren(new Option('All coaches', ''));
+        elements.coach.replaceChildren(new Option('All', ''));
 
         (data.coaches || []).forEach((coach) => {
             elements.coach.add(new Option(
@@ -118,21 +118,32 @@
         updateRouteLabel();
     }
 
-    function updateRouteLabel() {
-        const trainName = elements.train.selectedOptions[0]?.textContent;
-        const scheduleName = elements.schedule.selectedOptions[0]?.textContent;
-        const fromName = elements.from.selectedOptions[0]?.textContent;
-        const toName = elements.to.selectedOptions[0]?.textContent;
+    function shortClass(name) {
+        return String(name || '').replace(/^ETS\s+/i, '');
+    }
 
-        elements.route.textContent = (
-            'Viewing: '
-            + trainName
-            + ' · '
-            + scheduleName
-            + ' · '
-            + fromName
-            + ' → '
-            + toName
+    function updateRouteLabel() {
+        const trainNumber = (elements.train.selectedOptions[0]?.textContent || '')
+            .split('·')[0].trim();
+        const activeCoach = coaches.find((coach) => {
+            return Number(coach.coach_id) === activeCoachId;
+        });
+        const scheduleOption = elements.schedule.selectedOptions[0];
+        const dateText = scheduleOption?.dataset.date || '';
+        const fromName = elements.from.selectedOptions[0]?.textContent.trim();
+        const toName = elements.to.selectedOptions[0]?.textContent.trim();
+
+        elements.route.replaceChildren();
+        const strong = (text) => {
+            const node = document.createElement('strong');
+            node.textContent = text;
+            return node;
+        };
+        elements.route.append(
+            'Viewing ',
+            strong((trainNumber + ' ' + (activeCoach ? activeCoach.class_name : '')).trim()),
+            (dateText ? ' · ' + dateText : '') + ' · segment ',
+            strong(fromName + ' → ' + toName)
         );
     }
 
@@ -242,10 +253,20 @@
             return;
         }
 
-        const rear = document.createElement('div');
-        rear.className = 'inventory-coach-end';
-        rear.innerHTML = '<span>←</span> REAR OF TRAIN';
-        elements.map.append(rear);
+        const heading = document.createElement('div');
+        heading.className = 'inventory-coach-end';
+        heading.textContent = '← Rear | Coach ' + activeCoach.coach_code + ' | Front →';
+        elements.map.append(heading);
+
+        const columns = document.createElement('div');
+        columns.className = 'inventory-seat-row inventory-columns';
+        ['A', 'B', '', 'C', 'D'].forEach((letter) => {
+            const cell = document.createElement('span');
+            cell.className = letter ? 'inventory-column' : 'inventory-aisle';
+            cell.textContent = letter;
+            columns.append(cell);
+        });
+        elements.map.append(columns);
 
         const coachSeats = visibleSeats.filter((seat) => {
             return Number(seat.coach_id) === activeCoachId;
@@ -277,10 +298,6 @@
                 );
             });
 
-        const front = document.createElement('div');
-        front.className = 'inventory-coach-end';
-        front.innerHTML = 'FRONT OF TRAIN <span>→</span>';
-        elements.map.append(front);
     }
 
     function renderSeatDetails() {
@@ -408,6 +425,12 @@
             getElement(key).textContent = counts[key];
         });
 
+        const coachCount = new Set(visibleSeats.map((seat) => seat.coach_id)).size;
+        getElement('totalNote').textContent = coachCount + ' coach(es) in view';
+        getElement('occupancyNote').textContent = (
+            counts.total ? Math.round(counts.occupied * 100 / counts.total) : 0
+        ) + '% occupancy';
+
         elements.tabs.replaceChildren();
 
         coaches.forEach((coach) => {
@@ -416,12 +439,13 @@
 
             button.type = 'button';
             button.className = 'inventory-tab' + (isActive ? ' active' : '');
-            button.textContent = coach.coach_code + ' · ' + coach.class_name;
+            button.textContent = 'Coach ' + coach.coach_code + ' · ' + shortClass(coach.class_name);
 
             button.addEventListener('click', () => {
                 activeCoachId = Number(coach.coach_id);
                 selectedSeatId = 0;
                 render();
+                updateRouteLabel();
             });
 
             elements.tabs.append(button);

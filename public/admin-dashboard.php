@@ -256,16 +256,11 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                 <p>Live passenger, booking, revenue, and seat occupancy summary.</p>
             </div>
             <div class="topbar-actions">
-                <a href="admin-trains.php" class="quick-pill">Trains</a>
-                <a href="admin-schedules.php" class="quick-pill">Schedules</a>
-                <a href="admin-bookings.php" class="quick-pill">Bookings</a>
-                <a href="seat-selection.php" class="quick-pill">Seats</a>
-                <a href="admin-profile.php" class="quick-pill">Profile</a>
-
-                <button type="button" id="toggleEditLayout" class="btn-secondary">Move Panels</button>
-                <button type="button" id="resetLayoutBtn" class="btn-secondary">Reset Layout</button>
                 <div class="clock-pill" id="liveClock"><?= date('Y-m-d H:i:s') ?></div>
-                <a href="admin-train-create.php" class="btn-primary">+ Add Train</a>
+                <div class="layout-actions">
+                    <button type="button" id="toggleEditLayout" class="btn-secondary">Move Panels</button>
+                    <button type="button" id="resetLayoutBtn" class="btn-secondary">Reset Layout</button>
+                </div>
             </div>
         </header>
 
