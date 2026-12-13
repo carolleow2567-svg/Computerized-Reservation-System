@@ -247,9 +247,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
                 padding: 22px 18px;
             }
         }
-    </style>
-    <link rel="stylesheet" href="assets/css/railmy-buttons.css?v=20261213-1">
-</head>
+    </style></head>
 <body>
     <main class="login-wrap">
         <div class="login-brand">
