@@ -1,0 +1,77 @@
+/* RailMY shared action-button theme: navy at rest, light blue on hover. */
+:root {
+  --railmy-action-navy: #0B2A5B;
+  --railmy-action-hover: #BDD6F2;
+  --railmy-action-hover-text: #0B2A5B;
+}
+
+/* Apply one consistent style to action buttons and button-like links. */
+button,
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+a.btn,
+a[class*="btn-"],
+a.hm-btn,
+a.quick-pill,
+a.pn-logout,
+.filter-pill,
+.show-more-row,
+.tab-btn,
+.chip-btn {
+  background-color: var(--railmy-action-navy) !important;
+  border-color: var(--railmy-action-navy) !important;
+  color: #FFFFFF !important;
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+
+button:hover:not(:disabled),
+input[type="button"]:hover:not(:disabled),
+input[type="submit"]:hover:not(:disabled),
+input[type="reset"]:hover:not(:disabled),
+a.btn:hover,
+a[class*="btn-"]:hover,
+a.hm-btn:hover,
+a.quick-pill:hover,
+a.pn-logout:hover,
+.filter-pill:hover,
+.show-more-row:hover,
+.tab-btn:hover,
+.chip-btn:hover {
+  background-color: var(--railmy-action-hover) !important;
+  border-color: var(--railmy-action-hover) !important;
+  color: var(--railmy-action-hover-text) !important;
+}
+
+button:disabled,
+input[type="button"]:disabled,
+input[type="submit"]:disabled,
+input[type="reset"]:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input[type="button"]:focus-visible,
+input[type="submit"]:focus-visible,
+input[type="reset"]:focus-visible,
+a.btn:focus-visible,
+a[class*="btn-"]:focus-visible,
+a.hm-btn:focus-visible,
+a.quick-pill:focus-visible,
+a.pn-logout:focus-visible {
+  outline: 3px solid #BDD6F2;
+  outline-offset: 2px;
+}
+
+/* Keep password visibility controls discreet rather than turning them into primary actions. */
+.pw-toggle {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--railmy-action-navy) !important;
+}
+.pw-toggle:hover {
+  background: #E6F0FB !important;
+  border-color: #E6F0FB !important;
+  color: var(--railmy-action-navy) !important;
+}
