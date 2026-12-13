@@ -71,6 +71,23 @@ try {
     $pdo->exec("CREATE DATABASE IF NOT EXISTS `computerized_reservation_system` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci");
     $pdo->exec("USE `computerized_reservation_system`");
 
+    // Ensure the administrator login rate-limit table exists on both fresh and existing databases.
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS admin_login_attempts (
+            attempt_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            ip_hash CHAR(64) NOT NULL,
+            email_hash CHAR(64) NOT NULL,
+            attempt_count INT UNSIGNED NOT NULL DEFAULT 0,
+            window_started_at DATETIME NOT NULL,
+            locked_until DATETIME NULL DEFAULT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (attempt_id),
+            UNIQUE KEY uq_admin_login_attempts_ip_email (ip_hash, email_hash),
+            KEY idx_admin_login_attempts_locked_until (locked_until)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+    ");
+
     // 1. Run core tables only if 'users' table does not exist yet
     $hasUsers = $pdo->query("SHOW TABLES LIKE 'users'")->fetch();
     if (!$hasUsers) {
