@@ -2,7 +2,7 @@ name: CRS database setup validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, phase-5-m6-m7-admin-layout]
     paths:
       - "app/config/database.example.php"
       - "database/**"
@@ -67,5 +67,9 @@ jobs:
           test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bookings' AND COLUMN_NAME = 'verification_token' AND NON_UNIQUE = 0 GROUP BY INDEX_NAME HAVING COUNT(*) = 1")" = "1"
           test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM users WHERE email = 'demoPass@crs.com'")" = "1"
           test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM enquiries")" = "0"
+          test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'booking_seats' AND COLUMN_NAME = 'inventory_seat_id'")" = "1"
+          test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'booking_seats' AND COLUMN_NAME = 'inventory_seat_id' AND REFERENCED_TABLE_NAME = 'seats'")" = "1"
+          test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM classes cl LEFT JOIN travel_classes tc ON tc.class_name = cl.class_name WHERE tc.class_name IS NULL")" = "0"
+          test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM coaches co LEFT JOIN travel_classes tc ON tc.class_name = co.class_name WHERE tc.class_name IS NULL")" = "0"
           test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM bookings WHERE booking_reference BETWEEN 'CRS-2001' AND 'CRS-2150'")" = "150"
           test "$(mysql -h 127.0.0.1 -uroot -proot "$CRS_DB_NAME" -Nse "SELECT COUNT(*) FROM users WHERE email = 'passenger001@crs.com'")" = "1"
