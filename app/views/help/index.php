@@ -15,7 +15,7 @@ $faqs = [
     ],
     [
         'question' => 'Are there discounts for children and seniors?',
-        'answer' => 'Any concessions or promotional discounts will be shown during checkout when they are available. Review the applicable terms before confirming your booking.'
+        'answer' => 'Child and senior discounts are not currently calculated by this CRS prototype. The fare displayed during checkout is the fare applied to your booking.'
     ],
     [
         'question' => 'Which payment methods are accepted?',
@@ -27,7 +27,7 @@ $faqs = [
     ],
     [
         'question' => 'Can I change my seat after booking?',
-        'answer' => 'Seat changes depend on the booking status and available seats. If no change option is shown in My Bookings, submit an enquiry for assistance.'
+        'answer' => 'Seat changes are not currently available in this CRS prototype. Submit an enquiry if you need assistance with an existing reservation.'
     ],
     [
         'question' => 'How early should I arrive at the station?',
@@ -35,7 +35,7 @@ $faqs = [
     ],
     [
         'question' => 'How much luggage can I bring?',
-        'answer' => 'Luggage allowances depend on the applicable railway travel policy. Check the latest operator guidance before travelling.'
+        'answer' => 'This prototype does not define a luggage allowance. Please check the railway operator’s current travel policy before travelling.'
     ]
 ];
 
@@ -58,7 +58,7 @@ $formMessageType = $formMessageType ?? '';
 <main class="m5-help-page">
     <header class="m5-help-heading">
         <h1>Help &amp; contact</h1>
-        <p>Find quick answers or send us an enquiry. We reply within one working day.</p>
+        <p>Find quick answers or use the contact form to submit an enquiry.</p>
     </header>
 
     <div class="m5-help-layout">
