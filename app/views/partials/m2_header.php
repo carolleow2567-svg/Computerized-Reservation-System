@@ -14,6 +14,7 @@ $stepNames = ['Search', 'Seats', 'Passenger details', 'Payment', 'E-ticket'];
 <title><?= e($pageTitle) ?> | RailMY</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="assets/css/m2.css?v=20261213-2">
+<link rel="stylesheet" href="assets/css/train-search-form.css?v=20261213-1">
 <?php if (isset($pageStyles) && is_array($pageStyles)): ?>
   <?php foreach ($pageStyles as $pageStyle): ?>
     <link rel="stylesheet" href="<?= e($pageStyle) ?>">
