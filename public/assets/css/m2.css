@@ -1,4 +1,3 @@
-@import url("railmy-buttons.css?v=20261213-1");
 :root {
   --navy: #0B2A5B;
   --navy2: #16407F;
@@ -51,7 +50,7 @@ a { color: var(--mid); }
   text-decoration: none;
   cursor: pointer;
 }
-.btn:hover { background: var(--navy2); }
+.btn:hover { background: #BDD6F2; border-color: #BDD6F2; color: var(--navy); }
 .btn.gold { background: var(--gold); border-color: var(--gold); color: var(--navy); }
 .btn.gold:hover { background: var(--gold2); border-color: var(--gold2); }
 .btn.ghost { background: #fff; color: var(--navy); border-color: var(--sky2); }
