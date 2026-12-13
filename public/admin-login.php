@@ -13,6 +13,7 @@ try{
         exit;}
 
     $error=$dbError;
+$successMessage='';
 if(empty($_SESSION['csrf_token']))$_SESSION['csrf_token']=bin2hex(random_bytes(32));
 if($_SERVER['REQUEST_METHOD']==='POST'){
  $token=(string)($_POST['csrf_token']??'');
