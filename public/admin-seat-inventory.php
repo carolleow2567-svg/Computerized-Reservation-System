@@ -367,6 +367,42 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
             </table>
         </div>
     </section>
+
+    <section class="table-section card-flush" aria-label="Seat table">
+        <div class="table-heading">
+            <h2>Seat table</h2>
+            <span id="seatTableCount">0 seat(s) match the filters</span>
+        </div>
+
+        <div class="table-wrapper">
+            <table id="seatInventoryTable" class="inventory-seat-table">
+                <thead>
+                    <tr>
+                        <th><button type="button" class="inventory-sort-button" data-seat-sort="seat">Seat <span aria-hidden="true"></span></button></th>
+                        <th><button type="button" class="inventory-sort-button" data-seat-sort="coach">Coach <span aria-hidden="true"></span></button></th>
+                        <th>Class</th>
+                        <th>Train</th>
+                        <th>Schedule</th>
+                        <th><button type="button" class="inventory-sort-button" data-seat-sort="status">Status <span aria-hidden="true"></span></button></th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="seatTable">
+                    <tr>
+                        <td colspan="7" class="empty">Loading seat inventory…</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="inventory-pagination">
+            <span id="seatTablePageInfo">Page 1 of 1</span>
+            <div class="inventory-pagination-buttons" id="seatTablePaginationButtons">
+                <button type="button" id="seatTablePrev" disabled>Prev</button>
+                <button type="button" id="seatTableNext" disabled>Next</button>
+            </div>
+        </div>
+    </section>
 <?php endif; ?>
 
 <script>
