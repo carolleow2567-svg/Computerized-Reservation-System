@@ -18,6 +18,12 @@
         info: getElement('seatInfo'),
         actions: getElement('seatActions'),
         table: getElement('coachTable'),
+        seatTable: getElement('seatTable'),
+        seatTableCount: getElement('seatTableCount'),
+        seatTablePageInfo: getElement('seatTablePageInfo'),
+        seatTablePaginationButtons: getElement('seatTablePaginationButtons'),
+        seatTablePrev: getElement('seatTablePrev'),
+        seatTableNext: getElement('seatTableNext'),
         message: getElement('inventoryMessage'),
         route: getElement('routeNote'),
     };
@@ -31,6 +37,9 @@
     let classes = [];
     let activeCoachId = 0;
     let selectedSeatId = 0;
+    let seatTablePage = 1;
+    let seatTableSort = { key: 'seat', direction: 'asc' };
+    const seatTablePageSize = 10;
 
     const buildUrl = (params) => {
         return config.api + '?' + new URLSearchParams(params);
@@ -407,6 +416,191 @@
         });
     }
 
+    function renderSeatTable(visibleSeats) {
+        if (!elements.seatTable) {
+            return;
+        }
+
+        const statusOrder = {
+            available: 1,
+            occupied: 2,
+            reserved: 3,
+            unavailable: 4,
+        };
+
+        const sortedSeats = [...visibleSeats].sort((first, second) => {
+            let comparison = 0;
+
+            if (seatTableSort.key === 'coach') {
+                comparison = String(first.coach_code).localeCompare(
+                    String(second.coach_code),
+                    undefined,
+                    { numeric: true, sensitivity: 'base' }
+                );
+            } else if (seatTableSort.key === 'status') {
+                comparison = (statusOrder[first.seat_status] || 99)
+                    - (statusOrder[second.seat_status] || 99);
+            } else {
+                comparison = String(first.seat_number).localeCompare(
+                    String(second.seat_number),
+                    undefined,
+                    { numeric: true, sensitivity: 'base' }
+                );
+            }
+
+            if (comparison === 0) {
+                comparison = String(first.coach_code).localeCompare(
+                    String(second.coach_code),
+                    undefined,
+                    { numeric: true, sensitivity: 'base' }
+                );
+            }
+
+            return seatTableSort.direction === 'asc' ? comparison : -comparison;
+        });
+
+        const pageCount = Math.max(1, Math.ceil(sortedSeats.length / seatTablePageSize));
+        seatTablePage = Math.min(Math.max(1, seatTablePage), pageCount);
+
+        const start = (seatTablePage - 1) * seatTablePageSize;
+        const pageSeats = sortedSeats.slice(start, start + seatTablePageSize);
+        const trainLabel = (
+            elements.train.selectedOptions[0]?.textContent || ''
+        ).split('·')[0].trim() || '—';
+        const scheduleLabel = (
+            elements.schedule.selectedOptions[0]?.dataset.date || ''
+        ) || '—';
+
+        elements.seatTable.replaceChildren();
+        elements.seatTableCount.textContent = (
+            sortedSeats.length + ' seat(s) match the filters'
+        );
+
+        if (!pageSeats.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 7;
+            cell.className = 'empty';
+            cell.textContent = 'No seats match the current filters.';
+            row.append(cell);
+            elements.seatTable.append(row);
+        } else {
+            pageSeats.forEach((seat) => {
+                const row = document.createElement('tr');
+
+                [
+                    { value: seat.seat_number, className: 'b' },
+                    { value: seat.coach_code },
+                    { value: seat.class_name },
+                    { value: trainLabel },
+                    { value: scheduleLabel },
+                ].forEach((item) => {
+                    const cell = document.createElement('td');
+                    cell.textContent = item.value;
+                    if (item.className) {
+                        cell.className = item.className;
+                    }
+                    row.append(cell);
+                });
+
+                const statusCell = document.createElement('td');
+                const statusTag = document.createElement('span');
+                statusTag.className = 'inventory-seat-status ' + seat.seat_status;
+                statusTag.textContent = (
+                    seat.seat_status.charAt(0).toUpperCase()
+                    + seat.seat_status.slice(1)
+                );
+                statusCell.append(statusTag);
+                row.append(statusCell);
+
+                const actionCell = document.createElement('td');
+                const viewButton = document.createElement('button');
+                viewButton.type = 'button';
+                viewButton.className = 'btn-view';
+                viewButton.textContent = 'View';
+                viewButton.setAttribute(
+                    'aria-label',
+                    'View seat ' + seat.coach_code + ' ' + seat.seat_number
+                );
+                viewButton.addEventListener('click', () => {
+                    activeCoachId = Number(seat.coach_id);
+                    selectedSeatId = Number(seat.seat_id);
+                    render();
+                    updateRouteLabel();
+                    elements.info.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'nearest',
+                    });
+                });
+                actionCell.append(viewButton);
+                row.append(actionCell);
+
+                elements.seatTable.append(row);
+            });
+        }
+
+        elements.seatTablePageInfo.textContent = (
+            'Page ' + seatTablePage + ' of ' + pageCount
+        );
+        elements.seatTablePrev.disabled = seatTablePage <= 1;
+        elements.seatTableNext.disabled = seatTablePage >= pageCount;
+
+        elements.seatTablePaginationButtons
+            .querySelectorAll('[data-seat-page]')
+            .forEach((button) => button.remove());
+
+        const pageButtons = [];
+        const maxButtons = 6;
+        const firstPage = Math.max(
+            1,
+            Math.min(
+                seatTablePage - Math.floor(maxButtons / 2),
+                pageCount - maxButtons + 1
+            )
+        );
+        const lastPage = Math.min(pageCount, firstPage + maxButtons - 1);
+
+        for (let number = firstPage; number <= lastPage; number++) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.seatPage = String(number);
+            button.textContent = String(number);
+            button.setAttribute('aria-label', 'Page ' + number);
+            button.setAttribute('aria-current', number === seatTablePage ? 'page' : 'false');
+            if (number === seatTablePage) {
+                button.className = 'active';
+            }
+            button.addEventListener('click', () => {
+                seatTablePage = number;
+                render();
+            });
+            pageButtons.push(button);
+        }
+
+        pageButtons.forEach((button) => {
+            elements.seatTablePaginationButtons.insertBefore(
+                button,
+                elements.seatTableNext
+            );
+        });
+
+        document.querySelectorAll('[data-seat-sort]').forEach((button) => {
+            const isActive = button.dataset.seatSort === seatTableSort.key;
+            const indicator = button.querySelector('span');
+            if (indicator) {
+                indicator.textContent = isActive
+                    ? (seatTableSort.direction === 'asc' ? ' ↑' : ' ↓')
+                    : '';
+            }
+            button.setAttribute(
+                'aria-sort',
+                isActive
+                    ? (seatTableSort.direction === 'asc' ? 'ascending' : 'descending')
+                    : 'none'
+            );
+        });
+    }
+
     function render() {
         const visibleSeats = getVisibleSeats();
         const counts = {
@@ -454,6 +648,7 @@
         renderSeatMap(visibleSeats);
         renderSeatDetails();
         renderCoachTable();
+        renderSeatTable(visibleSeats);
     }
 
     async function loadInventory() {
@@ -686,8 +881,37 @@
         });
     });
 
-    elements.status.addEventListener('change', render);
-    elements.search.addEventListener('input', render);
+    elements.status.addEventListener('change', () => {
+        seatTablePage = 1;
+        render();
+    });
+    elements.search.addEventListener('input', () => {
+        seatTablePage = 1;
+        render();
+    });
+
+    document.querySelectorAll('[data-seat-sort]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const key = button.dataset.seatSort;
+            if (seatTableSort.key === key) {
+                seatTableSort.direction = seatTableSort.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                seatTableSort = { key, direction: 'asc' };
+            }
+            seatTablePage = 1;
+            render();
+        });
+    });
+
+    elements.seatTablePrev?.addEventListener('click', () => {
+        seatTablePage = Math.max(1, seatTablePage - 1);
+        render();
+    });
+
+    elements.seatTableNext?.addEventListener('click', () => {
+        seatTablePage++;
+        render();
+    });
 
     getElement('resetFiltersBtn')?.addEventListener('click', () => {
         elements.class.value = '';
@@ -698,6 +922,7 @@
         elements.to.selectedIndex = elements.to.options.length - 1;
 
         selectedSeatId = 0;
+        seatTablePage = 1;
         loadInventory();
     });
 
