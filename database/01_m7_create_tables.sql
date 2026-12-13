@@ -10,6 +10,20 @@ USE `computerized_reservation_system`;
 -- ------------------------------
 -- Table: users
 -- ------------------------------
+CREATE TABLE IF NOT EXISTS `admin_login_attempts` (
+  `attempt_id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `ip_hash` char(64) NOT NULL,
+  `email_hash` char(64) NOT NULL,
+  `attempt_count` int unsigned NOT NULL DEFAULT 0,
+  `window_started_at` datetime NOT NULL,
+  `locked_until` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`attempt_id`),
+  UNIQUE KEY `uq_admin_login_attempts_ip_email` (`ip_hash`, `email_hash`),
+  KEY `idx_admin_login_attempts_locked_until` (`locked_until`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 CREATE TABLE `users` (
   `user_id` int(11) NOT NULL,
   `full_name` varchar(100) NOT NULL,
