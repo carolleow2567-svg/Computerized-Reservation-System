@@ -189,8 +189,10 @@
 }
 
 .m5-profile-button:hover {
-    background: #16407F;
+    background: #12366D;
+    border-color: #12366D;
     color: #fff;
+    transition: background .18s ease, border-color .18s ease, color .18s ease;
 }
 
 .m5-profile-button.gold {
@@ -211,7 +213,8 @@
 }
 
 .m5-profile-button.ghost:hover {
-    background: #E6F0FB;
+    background: #DCEAF8;
+    border-color: #AFCBEA;
 }
 
 .m5-profile-button.danger {
@@ -225,7 +228,12 @@
 }
 
 .m5-profile-button.full-width {
+    display: flex;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    align-self: stretch;
     margin-top: 12px;
 }
 
@@ -239,8 +247,23 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
-    max-width: 680px;
-    gap: 16px;
+    max-width: 720px;
+    column-gap: 22px;
+    row-gap: 20px;
+    align-items: start;
+}
+
+.m5-profile-field-grid > .m5-profile-field {
+    width: 100%;
+    min-width: 0;
+}
+
+.m5-profile-field-grid .m5-profile-input {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
 }
 
 .m5-profile-field {
