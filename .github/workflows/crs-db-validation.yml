@@ -4,7 +4,8 @@ on:
   pull_request:
     branches: [main, phase-5-m6-m7-admin-layout]
     paths:
-      - "app/config/database.example.php"
+      - "app/**/*.php"
+      - "public/**/*.php"
       - "database/**"
       - "public/setup_crs_database.php"
       - ".github/workflows/crs-db-validation.yml"
