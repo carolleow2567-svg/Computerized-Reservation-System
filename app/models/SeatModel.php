@@ -8,14 +8,14 @@ class SeatModel
     /** Seat is blocked for a journey when another allocation overlaps its segment. */
     private const OVERLAP = "a.from_seq < ? AND a.to_seq > ?";
 
-    /** True when booking_seats has a seat_id column (then seats are matched by id). */
-    private bool $hasSeatId = false;
+    /** True when booking_seats has an inventory_seat_id column (then seats are matched by id). */
+    private bool $hasInventorySeatId = false;
 
     public function __construct(private PDO $pdo)
     {
         $this->pdo->exec("SET time_zone = '+08:00'");
         try {
-            $this->hasSeatId = (bool) $this->pdo->query("SHOW COLUMNS FROM booking_seats LIKE 'seat_id'")->fetch();
+            $this->hasSeatId = (bool) $this->pdo->query("SHOW COLUMNS FROM booking_seats LIKE 'inventory_seat_id'")->fetch();
         } catch (PDOException $ex) {
             $this->hasSeatId = false;
         }
@@ -23,7 +23,7 @@ class SeatModel
 
     /**
      * SQL: this seat (alias se, coach alias co) is taken by a pending/confirmed booking.
-     * With booking_seats.seat_id the match is by id. Rows without seat_id (older bookings) and
+     * With booking_seats.inventory_seat_id the match is by ID. Rows without inventory_seat_id (older bookings) and
      * databases without the column are matched by text: a real coach code matches that coach,
      * any other value (F, C, A) matches by class + seat number.
      * $schedule = SQL expression for the schedule id.
@@ -34,7 +34,7 @@ class SeatModel
                  AND (bs.coach_number = co.coach_code
                       OR NOT EXISTS (SELECT 1 FROM coaches c2
                                       WHERE c2.train_id = co.train_id AND c2.coach_code = bs.coach_number))";
-        $match = $this->hasSeatId ? "(bs.seat_id = se.seat_id OR (bs.seat_id IS NULL AND $text))" : "($text)";
+        $match = $this->hasSeatId ? "(bs.inventory_seat_id = se.seat_id OR (bs.inventory_seat_id IS NULL AND $text))" : "($text)";
         return "EXISTS (SELECT 1 FROM booking_seats bs
                          JOIN bookings b ON b.booking_id = bs.booking_id
                         WHERE b.schedule_id = $schedule AND b.booking_status IN ('pending','confirmed')
