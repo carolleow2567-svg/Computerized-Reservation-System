@@ -250,6 +250,11 @@ button.chip-link.on {
 }
 button.chip-link:hover:not(.on) { background: var(--sky); }
 button.chip-link:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+button.chip-link .coach-free {
+  margin-left: 6px;
+  font-size: 13px;
+}
+button.chip-link.on .coach-free { color: #fff; }
 .tr {
   display: flex;
   flex-wrap: wrap;
