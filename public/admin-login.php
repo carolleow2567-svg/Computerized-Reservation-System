@@ -419,10 +419,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         .login-links {
             display: flex;
-            justify-content: flex-end;
+            justify-content: space-between;
             gap: 10px;
             margin-top: 18px;
             font-size: 13px;
+        }
+
+        .login-links a:first-child {
+            margin-right: auto;
         }
 
         @media (max-width: 480px) {
