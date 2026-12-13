@@ -1,6 +1,6 @@
 -- =====================================================
--- M2 / M8: seat & route tables (extends 01_m7_create_tables.sql)
--- Run AFTER 01_m7_create_tables.sql. Does not change any existing table.
+-- M2 / M8: seat & route tables (extends 01_core_tables.sql)
+-- Run AFTER 01_core_tables.sql. Does not change any existing table.
 -- =====================================================
 USE computerized_reservation_system;
 
@@ -10,8 +10,28 @@ CREATE TABLE IF NOT EXISTS travel_classes (
     fare_multiplier DECIMAL(4,2) NOT NULL DEFAULT 1.00,
     sort_order      TINYINT NOT NULL DEFAULT 0
 );
-INSERT IGNORE INTO travel_classes (class_name, fare_multiplier, sort_order) VALUES
-    ('Platinum', 1.40, 1), ('Gold', 1.00, 2), ('Silver', 0.70, 3);
+-- Keep the M2 fare classes aligned with the classes configured by M7.
+-- This supports both the default Silver/Gold/Platinum setup and renamed classes.
+INSERT IGNORE INTO travel_classes (
+    class_name,
+    fare_multiplier,
+    sort_order
+)
+SELECT
+    class_name,
+    CASE
+        WHEN class_label IN ('P', 'V') THEN 1.40
+        WHEN class_label IN ('G', 'B') THEN 1.00
+        WHEN class_label IN ('S', 'E') THEN 0.70
+        ELSE 1.00
+    END,
+    CASE
+        WHEN class_label IN ('P', 'V') THEN 1
+        WHEN class_label IN ('G', 'B') THEN 2
+        WHEN class_label IN ('S', 'E') THEN 3
+        ELSE class_id
+    END
+FROM classes;
 
 -- Intermediate stops of a schedule (optional). A schedule WITHOUT rows here is
 -- treated as a 2-stop trip (origin -> destination) by the view below, so
@@ -86,3 +106,52 @@ CREATE OR REPLACE VIEW v_schedule_stops AS
     SELECT s.schedule_id, s.destination_station_id, 2, s.arrival_datetime, NULL, s.base_fare
       FROM schedules s
      WHERE NOT EXISTS (SELECT 1 FROM schedule_stops x WHERE x.schedule_id = s.schedule_id);
+
+-- IMPORTANT: booking_seats.seat_id is the booking row's primary key.
+-- Never store seats.seat_id in that column; use inventory_seat_id instead.
+-- Keep the booking-seat record ID separate from the physical inventory seat ID.
+-- booking_seats.seat_id is already the primary key of the booking_seats row.
+-- inventory_seat_id references seats.seat_id and may remain NULL for historical bookings.
+SET @inventory_seat_id_missing = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'booking_seats'
+      AND COLUMN_NAME = 'inventory_seat_id'
+);
+
+SET @add_inventory_seat_id = IF(
+    @inventory_seat_id_missing = 0,
+    'ALTER TABLE booking_seats
+        ADD COLUMN inventory_seat_id INT NULL,
+        ADD INDEX idx_booking_seats_inventory_seat (inventory_seat_id)',
+    'SELECT 1'
+);
+
+PREPARE add_inventory_seat_id_stmt FROM @add_inventory_seat_id;
+EXECUTE add_inventory_seat_id_stmt;
+DEALLOCATE PREPARE add_inventory_seat_id_stmt;
+
+SET @inventory_seat_fk_missing = (
+    SELECT COUNT(*)
+    FROM information_schema.TABLE_CONSTRAINTS
+    WHERE CONSTRAINT_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'booking_seats'
+      AND CONSTRAINT_NAME = 'fk_booking_seats_inventory_seat'
+      AND CONSTRAINT_TYPE = 'FOREIGN KEY'
+);
+
+SET @add_inventory_seat_fk = IF(
+    @inventory_seat_fk_missing = 0,
+    'ALTER TABLE booking_seats
+        ADD CONSTRAINT fk_booking_seats_inventory_seat
+        FOREIGN KEY (inventory_seat_id)
+        REFERENCES seats (seat_id)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL',
+    'SELECT 1'
+);
+
+PREPARE add_inventory_seat_fk_stmt FROM @add_inventory_seat_fk;
+EXECUTE add_inventory_seat_fk_stmt;
+DEALLOCATE PREPARE add_inventory_seat_fk_stmt;

@@ -116,3 +116,45 @@
   .pd-actions { flex-direction: column-reverse; }
   .pd-actions .btn { width: 100%; }
 }
+
+
+/* Optional account-holder prefill for Passenger 1. */
+.pd-account-option {
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    border: 1px solid #BDD6F2;
+    border-radius: 10px;
+    background: #F4F8FD;
+}
+
+.pd-account-option label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    cursor: pointer;
+}
+
+.pd-account-option input {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    accent-color: #0B2A5B;
+}
+
+.pd-account-option strong,
+.pd-account-option small {
+    display: block;
+}
+
+.pd-account-option strong {
+    color: #0B2A5B;
+    font-size: 13px;
+}
+
+.pd-account-option small {
+    margin-top: 3px;
+    color: #4A5A73;
+    font-size: 12px;
+    line-height: 1.45;
+}

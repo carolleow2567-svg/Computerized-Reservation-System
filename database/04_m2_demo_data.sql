@@ -65,15 +65,30 @@ SELECT s.schedule_id, st.station_id, x.seq,
  WHERE t.train_number IN ('ETS 9','ETS 23','ETS 31','ETS 10','ETS 24')
    AND NOT EXISTS (SELECT 1 FROM schedule_stops z WHERE z.schedule_id = s.schedule_id);
 
--- Coaches: Platinum P1; Gold G1 + G2; Silver S1
-INSERT IGNORE INTO coaches (train_id, coach_code, class_name, total_rows)
-SELECT train_id, 'P1', 'Platinum', 12 FROM trains WHERE train_number IN ('ETS 9','ETS 10');
-INSERT IGNORE INTO coaches (train_id, coach_code, class_name, total_rows)
-SELECT t.train_id, c.code, 'Gold', 12 FROM trains t
-  JOIN (SELECT 'G1' code UNION ALL SELECT 'G2') c
- WHERE t.train_number IN ('ETS 9','ETS 23','ETS 31','ETS 10','ETS 24');
-INSERT IGNORE INTO coaches (train_id, coach_code, class_name, total_rows)
-SELECT train_id, 'S1', 'Silver', 12 FROM trains WHERE train_number IN ('ETS 23','ETS 31','ETS 24');
+-- Give the demo trains the classes configured in the CRS class table.
+INSERT IGNORE INTO train_classes (train_id, class_id)
+SELECT t.train_id, cl.class_id
+FROM trains t
+CROSS JOIN classes cl
+WHERE t.train_number IN ('ETS 9', 'ETS 23', 'ETS 31', 'ETS 10', 'ETS 24');
+
+INSERT IGNORE INTO coaches (
+    train_id,
+    coach_code,
+    class_name,
+    total_rows
+)
+SELECT
+    tc.train_id,
+    CONCAT(cl.class_label, '1'),
+    cl.class_name,
+    12
+FROM train_classes tc
+INNER JOIN classes cl
+    ON cl.class_id = tc.class_id
+INNER JOIN trains t
+    ON t.train_id = tc.train_id
+WHERE t.train_number IN ('ETS 9', 'ETS 23', 'ETS 31', 'ETS 10', 'ETS 24');
 
 -- Seats 1A..ND for every coach
 INSERT IGNORE INTO seats (coach_id, seat_number)
@@ -84,12 +99,19 @@ SELECT c.coach_id, CONCAT(r.n, l.letter)
        ON r.n <= c.total_rows
   JOIN (SELECT 'A' letter UNION ALL SELECT 'B' UNION ALL SELECT 'C' UNION ALL SELECT 'D') l;
 
--- Seats the admin marked unavailable: coach G1 seats 1A and 1B on ETS 9
+-- Mark seats unavailable in the second configured travel class on ETS 9.
 UPDATE seats se
   JOIN coaches co ON co.coach_id = se.coach_id
   JOIN trains  t  ON t.train_id = co.train_id
    SET se.status = 'unavailable'
- WHERE t.train_number = 'ETS 9' AND co.coach_code = 'G1' AND se.seat_number IN ('1A','1B');
+ WHERE t.train_number = 'ETS 9'
+  AND co.coach_code = (
+      SELECT CONCAT(class_label, '1')
+      FROM classes
+      ORDER BY class_id
+      LIMIT 1 OFFSET 1
+  )
+  AND se.seat_number IN ('1A', '1B');
 
 -- Sample confirmed seats on tomorrow's ETS 9 (to test segment overlap), booked by the "other" passenger:
 --   2A,3A-3D : Butterworth(1) -> Ipoh(3)       2B : Ipoh(3) -> Gemas(6)
@@ -98,7 +120,14 @@ SELECT s.schedule_id, se.seat_id, u.user_id,
        IF(se.seat_number = '2B', 3, 1), IF(se.seat_number = '2B', 6, 3), 'confirmed'
   FROM schedules s
   JOIN trains  t  ON t.train_id = s.train_id AND t.train_number = 'ETS 9'
-  JOIN coaches co ON co.train_id = t.train_id AND co.coach_code = 'G1'
+  JOIN coaches co
+    ON co.train_id = t.train_id
+   AND co.coach_code = (
+       SELECT CONCAT(class_label, '1')
+       FROM classes
+       ORDER BY class_id
+       LIMIT 1 OFFSET 1
+   )
   JOIN seats   se ON se.coach_id = co.coach_id AND se.seat_number IN ('2A','2B','3A','3B','3C','3D')
   JOIN users   u  ON u.email = 'm2other@example.com'
  WHERE DATE(s.departure_datetime) = DATE_ADD(CURDATE(), INTERVAL 1 DAY)
@@ -134,3 +163,14 @@ SELECT c.coach_id, CONCAT(r.n, l.letter)
         UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12) r
        ON r.n <= c.total_rows
   JOIN (SELECT 'A' letter UNION ALL SELECT 'B' UNION ALL SELECT 'C' UNION ALL SELECT 'D') l;
+
+-- Backfill the physical inventory seat reference for existing bookings when the match is unambiguous.
+UPDATE booking_seats bs
+  JOIN bookings  b  ON b.booking_id  = bs.booking_id
+  JOIN schedules sc ON sc.schedule_id = b.schedule_id
+  JOIN coaches   co ON co.train_id = sc.train_id AND co.class_name = bs.class_name
+  JOIN seats     se ON se.coach_id = co.coach_id AND se.seat_number = bs.seat_number
+   SET bs.inventory_seat_id = se.seat_id
+ WHERE bs.inventory_seat_id IS NULL
+   AND (SELECT COUNT(*) FROM coaches c3
+         WHERE c3.train_id = sc.train_id AND c3.class_name = bs.class_name) = 1;

@@ -6,17 +6,28 @@
 -- =====================================================
 USE computerized_reservation_system;
 
--- One Gold and one Silver coach for each train that has none
-INSERT IGNORE INTO coaches (train_id, coach_code, class_name, total_rows)
-SELECT t.train_id, 'G1', 'Gold', 8
-  FROM trains t
- WHERE NOT EXISTS (SELECT 1 FROM coaches c WHERE c.train_id = t.train_id);
-
-INSERT IGNORE INTO coaches (train_id, coach_code, class_name, total_rows)
-SELECT t.train_id, 'S1', 'Silver', 8
-  FROM trains t
- WHERE NOT EXISTS (SELECT 1 FROM coaches c WHERE c.train_id = t.train_id AND c.coach_code = 'S1')
-   AND t.train_number LIKE 'TR%';
+-- Create a coach for each configured train class that does not have one yet.
+-- Class names and coach codes come from the existing M7 classes table.
+INSERT IGNORE INTO coaches (
+    train_id,
+    coach_code,
+    class_name,
+    total_rows
+)
+SELECT
+    tc.train_id,
+    CONCAT(cl.class_label, '1'),
+    cl.class_name,
+    8
+FROM train_classes tc
+INNER JOIN classes cl
+    ON cl.class_id = tc.class_id
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM coaches existing
+    WHERE existing.train_id = tc.train_id
+      AND existing.class_name = cl.class_name
+);
 
 -- Seats 1A..8D for every coach that has no seats yet
 INSERT IGNORE INTO seats (coach_id, seat_number)

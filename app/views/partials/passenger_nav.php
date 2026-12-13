@@ -5,8 +5,32 @@
  * home | search | bookings | help | profile
  */
 $navActive = $navActive ?? '';
-$navName   = $_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'Passenger';
-$navInit   = strtoupper(mb_substr($navName, 0, 2));
+$navName = (string) ($_SESSION['full_name'] ?? $_SESSION['user_name'] ?? 'Passenger');
+$navNameParts = preg_split('/\\s+/', trim($navName), -1, PREG_SPLIT_NO_EMPTY);
+$navInitialParts = [];
+
+if (!empty($navNameParts)) {
+    $navInitialParts[] = $navNameParts[0];
+    $lastNamePart = $navNameParts[count($navNameParts) - 1];
+
+    if ($lastNamePart !== $navNameParts[0]) {
+        $navInitialParts[] = $lastNamePart;
+    }
+}
+
+$navInitials = '';
+
+foreach ($navInitialParts as $namePart) {
+    $initial = function_exists('mb_substr')
+        ? mb_substr($namePart, 0, 1, 'UTF-8')
+        : substr($namePart, 0, 1);
+
+    $navInitials .= $initial;
+}
+
+$navInit = function_exists('mb_strtoupper')
+    ? mb_strtoupper($navInitials, 'UTF-8')
+    : strtoupper($navInitials);
 $navItems  = [
     'home'     => ['Home',          'home.php'],
     'search'   => ['Search Trains', 'train-search.php'],

@@ -11,31 +11,31 @@ $faqs = [
     ],
     [
         'question' => 'How do I cancel a booking and get a refund?',
-        'answer' => 'Open My Bookings, choose an upcoming booking and select Cancel. Bookings cancelled at least 48 hours before departure receive an 80% refund within 7 working days.'
+        'answer' => 'Open My Bookings and check whether the booking is eligible for cancellation. The available refund amount and status are shown with the booking details before you confirm.'
     ],
     [
         'question' => 'Are there discounts for children and seniors?',
-        'answer' => 'Children aged 12 and below pay 50% of the fare and passengers aged 60 and above pay 20% less. Proof of age is required when boarding. Promo codes such as RAILMY10 and STUDENT can be applied at payment.'
+        'answer' => 'Child and senior discounts are not currently calculated by this CRS prototype. The fare displayed during checkout is the fare applied to your booking.'
     ],
     [
         'question' => 'Which payment methods are accepted?',
-        'answer' => "Credit and debit cards, online banking (Maybank2u, CIMB Clicks, Public Bank, RHB Now, Bank Islam) and e-wallets such as Touch 'n Go eWallet and GrabPay."
+        'answer' => "The checkout page displays the available payment methods. The current prototype demonstrates card, online banking and e-wallet payment options."
     ],
     [
         'question' => 'I did not receive my e-ticket. What should I do?',
-        'answer' => 'Check your spam folder first, then open My Bookings and select View e-ticket. You can download or print the ticket there at any time.'
+        'answer' => 'Check your spam folder, then open My Bookings and select the e-ticket for your reservation. If it is still unavailable, submit an enquiry using this page.'
     ],
     [
         'question' => 'Can I change my seat after booking?',
-        'answer' => 'Seat changes are not available after payment. Please cancel eligible bookings and rebook, or contact support for help.'
+        'answer' => 'Seat changes are not currently available in this CRS prototype. Submit an enquiry if you need assistance with an existing reservation.'
     ],
     [
         'question' => 'How early should I arrive at the station?',
-        'answer' => 'Please arrive at least 30 minutes before departure. Gates close 10 minutes before the train leaves.'
+        'answer' => 'Check your e-ticket for the departure time and boarding information. Arrive early enough to locate your platform and prepare for boarding.'
     ],
     [
         'question' => 'How much luggage can I bring?',
-        'answer' => 'Each passenger may bring one large bag up to 25 kg and one carry-on bag. Oversized items such as bicycles need prior approval.'
+        'answer' => 'This prototype does not define a luggage allowance. Please check the railway operator’s current travel policy before travelling.'
     ]
 ];
 
@@ -58,7 +58,7 @@ $formMessageType = $formMessageType ?? '';
 <main class="m5-help-page">
     <header class="m5-help-heading">
         <h1>Help &amp; contact</h1>
-        <p>Find quick answers or send us an enquiry. We reply within one working day.</p>
+        <p>Find quick answers or use the contact form to submit an enquiry.</p>
     </header>
 
     <div class="m5-help-layout">

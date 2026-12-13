@@ -1,8 +1,10 @@
 <?php
 // public/admin-dashboard.php - Fully Dynamic Admin Dashboard (M6)
-session_start();
-require_once __DIR__ . '/../app/config/database.php';
 require_once __DIR__ . '/../app/helpers/auth.php';
+
+start_secure_session();
+
+require_once __DIR__ . '/../app/config/database.php';
 
 // Strict Role-Based Access Control: Admin only
 require_admin();
@@ -32,46 +34,133 @@ try {
     // 7. Active Trains count
     $activeTrains = (int)$pdo->query("SELECT COUNT(*) FROM trains WHERE status = 'active'")->fetchColumn();
 
-    // 8. Seat Occupancy Rate calculation + Per-Train Occupancy Breakdown
+    // 8. Seat occupancy across active and upcoming schedules.
+    // Count each schedule-seat pair once to keep the figures consistent.
     $totalSeats = 0;
     $occupiedSeats = 0;
     $unavailableSeats = 0;
+    $availableSeats = 0;
     $seatOccupancy = 0.0;
     $trainOccupancy = [];
 
-    $tableCheck = $pdo->query("SHOW TABLES LIKE 'seats'")->fetch();
-    if ($tableCheck) {
-        $totalSeats = (int)$pdo->query("SELECT COUNT(*) FROM seats")->fetchColumn();
-        $unavailableSeats = (int)$pdo->query("SELECT COUNT(*) FROM seats WHERE status = 'unavailable'")->fetchColumn();
-        $allocCheck = $pdo->query("SHOW TABLES LIKE 'seat_allocations'")->fetch();
-        if ($allocCheck) {
-            $occupiedSeats = (int)$pdo->query("SELECT COUNT(*) FROM seat_allocations WHERE allocation_status = 'confirmed'")->fetchColumn();
-            $coachesCheck = $pdo->query("SHOW TABLES LIKE 'coaches'")->fetch();
-            if ($coachesCheck) {
-                try {
-                    $trainOccStmt = $pdo->query("
-                        SELECT t.train_number, t.train_name,
-                               COUNT(DISTINCT se.seat_id) AS total_seats,
-                               COUNT(DISTINCT CASE WHEN sa.allocation_status = 'confirmed' THEN sa.seat_id END) AS occ_seats
-                        FROM trains t
-                        JOIN coaches co ON co.train_id = t.train_id
-                        JOIN seats se ON se.coach_id = co.coach_id
-                        LEFT JOIN seat_allocations sa ON sa.seat_id = se.seat_id AND sa.allocation_status = 'confirmed'
-                        GROUP BY t.train_id, t.train_number, t.train_name
-                        ORDER BY occ_seats DESC, t.train_number ASC
-                        LIMIT 5
-                    ");
-                    $trainOccupancy = $trainOccStmt->fetchAll();
-                } catch (Throwable $e) {
-                    $trainOccupancy = [];
-                }
+    $seatsTableExists = $pdo->query("SHOW TABLES LIKE 'seats'")->fetch();
+    $schedulesTableExists = $pdo->query("SHOW TABLES LIKE 'schedules'")->fetch();
+    $coachesTableExists = $pdo->query("SHOW TABLES LIKE 'coaches'")->fetch();
+    $allocationsTableExists = $pdo->query("SHOW TABLES LIKE 'seat_allocations'")->fetch();
+
+    if ($seatsTableExists && $schedulesTableExists && $coachesTableExists) {
+        $activeScheduleFilter = "s.status IN ('scheduled', 'delayed')";
+
+        $totalSeats = (int) $pdo->query("
+            SELECT COUNT(
+                DISTINCT CONCAT(s.schedule_id, ':', se.seat_id)
+            )
+            FROM schedules s
+            INNER JOIN coaches co
+                ON co.train_id = s.train_id
+            INNER JOIN seats se
+                ON se.coach_id = co.coach_id
+            WHERE {$activeScheduleFilter}
+        ")->fetchColumn();
+
+        $unavailableSeats = (int) $pdo->query("
+            SELECT COUNT(
+                DISTINCT CONCAT(s.schedule_id, ':', se.seat_id)
+            )
+            FROM schedules s
+            INNER JOIN coaches co
+                ON co.train_id = s.train_id
+            INNER JOIN seats se
+                ON se.coach_id = co.coach_id
+            WHERE {$activeScheduleFilter}
+              AND se.status = 'unavailable'
+        ")->fetchColumn();
+
+        if ($allocationsTableExists) {
+            $occupiedSeats = (int) $pdo->query("
+                SELECT COUNT(
+                    DISTINCT CONCAT(sa.schedule_id, ':', sa.seat_id)
+                )
+                FROM seat_allocations sa
+                INNER JOIN schedules s
+                    ON s.schedule_id = sa.schedule_id
+                INNER JOIN coaches co
+                    ON co.train_id = s.train_id
+                INNER JOIN seats se
+                    ON se.seat_id = sa.seat_id
+                   AND se.coach_id = co.coach_id
+                WHERE sa.allocation_status = 'confirmed'
+                  AND {$activeScheduleFilter}
+            ")->fetchColumn();
+
+            try {
+                $trainOccupancyQuery = $pdo->query("
+                    SELECT
+                        t.train_number,
+                        t.train_name,
+                        COUNT(
+                            DISTINCT CONCAT(s.schedule_id, ':', se.seat_id)
+                        ) AS total_seats,
+                        COUNT(
+                            DISTINCT CASE
+                                WHEN sa.allocation_status = 'confirmed'
+                                THEN CONCAT(sa.schedule_id, ':', se.seat_id)
+                            END
+                        ) AS occ_seats
+                    FROM trains t
+                    INNER JOIN schedules s
+                        ON s.train_id = t.train_id
+                       AND s.status IN ('scheduled', 'delayed')
+                    INNER JOIN coaches co
+                        ON co.train_id = t.train_id
+                    INNER JOIN seats se
+                        ON se.coach_id = co.coach_id
+                    LEFT JOIN seat_allocations sa
+                        ON sa.schedule_id = s.schedule_id
+                       AND sa.seat_id = se.seat_id
+                       AND sa.allocation_status = 'confirmed'
+                    GROUP BY
+                        t.train_id,
+                        t.train_number,
+                        t.train_name
+                    HAVING total_seats > 0
+                    ORDER BY
+                        (occ_seats / total_seats) DESC,
+                        occ_seats DESC,
+                        t.train_number ASC
+                    LIMIT 5
+                ");
+
+                $trainOccupancy = $trainOccupancyQuery->fetchAll(PDO::FETCH_ASSOC);
+            } catch (Throwable $exception) {
+                error_log(
+                    'CRS per-train occupancy query: '
+                    . $exception->getMessage()
+                );
+                $trainOccupancy = [];
             }
-        } else {
-            $occupiedSeats = $unavailableSeats;
         }
-        $seatOccupancy = $totalSeats > 0 ? round(($occupiedSeats / $totalSeats) * 100, 1) : 0.0;
+
+        $occupiedSeats = min($occupiedSeats, $totalSeats);
+        $unavailableSeats = min(
+            $unavailableSeats,
+            max(0, $totalSeats - $occupiedSeats)
+        );
+        $availableSeats = max(
+            0,
+            $totalSeats - $occupiedSeats - $unavailableSeats
+        );
+
+        $seatOccupancy = $totalSeats > 0
+            ? min(
+                100.0,
+                max(
+                    0.0,
+                    round(($occupiedSeats / $totalSeats) * 100, 1)
+                )
+            )
+            : 0.0;
     }
-    $availableSeats = max(0, $totalSeats - $occupiedSeats - $unavailableSeats);
 
     // 9. Top 10 Most Recent Passengers (for Total Passengers hover card)
     $recentPassengers = $pdo->query("
@@ -251,7 +340,15 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                     <?php foreach ($hoverAllBookings as $hb): ?>
                                         <div class="pop-row">
                                             <div class="pop-row-main">
-                                                <div class="pop-row-title"><span class="mono"><?= esc($hb['booking_reference']) ?></span> · <?= esc(!empty($hb['passenger_names']) ? $hb['passenger_names'] : (($hb['account_holder'] ?? 'Guest') . ' (account holder)')) ?></div>
+                                                <div class="pop-row-title">
+    <span class="mono"><?= esc($hb['booking_reference']) ?></span>
+    ·
+    <?= esc(
+        !empty($hb['passenger_names'])
+            ? $hb['passenger_names']
+            : (($hb['account_holder'] ?? 'Guest') . ' (account holder)')
+    ) ?>
+</div>
                                                 <div class="pop-row-sub"><?= esc($hb['train_number']) ?> · <?= ucfirst(esc($hb['booking_status'])) ?></div>
                                             </div>
                                             <div class="pop-row-right">RM <?= number_format($hb['total_amount'], 0) ?></div>
@@ -289,7 +386,15 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                     <?php foreach ($hoverConfirmedBookings as $hc): ?>
                                         <div class="pop-row">
                                             <div class="pop-row-main">
-                                                <div class="pop-row-title"><span class="mono"><?= esc($hc['booking_reference']) ?></span> · <?= esc(!empty($hc['passenger_names']) ? $hc['passenger_names'] : (($hc['account_holder'] ?? 'Guest') . ' (account holder)')) ?></div>
+                                                <div class="pop-row-title">
+    <span class="mono"><?= esc($hc['booking_reference']) ?></span>
+    ·
+    <?= esc(
+        !empty($hc['passenger_names'])
+            ? $hc['passenger_names']
+            : (($hc['account_holder'] ?? 'Guest') . ' (account holder)')
+    ) ?>
+</div>
                                                 <div class="pop-row-sub"><?= esc($hc['origin']) ?> &rarr; <?= esc($hc['destination']) ?></div>
                                             </div>
                                             <div class="pop-row-right" style="color:var(--accent-text);">RM <?= number_format($hc['total_amount'], 2) ?></div>
@@ -327,7 +432,15 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                     <?php foreach ($hoverCancelledBookings as $hx): ?>
                                         <div class="pop-row">
                                             <div class="pop-row-main">
-                                                <div class="pop-row-title"><span class="mono"><?= esc($hx['booking_reference']) ?></span> · <?= esc(!empty($hx['passenger_names']) ? $hx['passenger_names'] : (($hx['account_holder'] ?? 'Guest') . ' (account holder)')) ?></div>
+                                                <div class="pop-row-title">
+    <span class="mono"><?= esc($hx['booking_reference']) ?></span>
+    ·
+    <?= esc(
+        !empty($hx['passenger_names'])
+            ? $hx['passenger_names']
+            : (($hx['account_holder'] ?? 'Guest') . ' (account holder)')
+    ) ?>
+</div>
                                                 <div class="pop-row-sub"><?= esc($hx['train_number']) ?> · <?= date('M d, H:i', strtotime($hx['booking_date'])) ?></div>
                                             </div>
                                             <div class="pop-row-right" style="color:var(--danger-text);">-RM <?= number_format($hx['total_amount'], 2) ?></div>
@@ -376,7 +489,16 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                 ?>
                                     <rect x="<?= round($bx, 1) ?>" y="<?= 74 - $cH ?>" width="<?= round($bw, 1) ?>" height="<?= max(2, $cH) ?>" rx="2" fill="var(--accent)" />
                                     <rect x="<?= round($bx + $bw + 2, 1) ?>" y="<?= 74 - $xH ?>" width="<?= round($bw, 1) ?>" height="<?= max(2, $xH) ?>" rx="2" fill="var(--danger)" opacity="0.85" />
-                                    <text x="<?= round($bx + $bw, 1) ?>" y="88" text-anchor="middle" font-size="8.5" fill="var(--ink-muted)" font-family="IBM Plex Mono, monospace"><?= date('d', strtotime($dr['day'])) ?></text>
+                                    <text
+                                        x="<?= round($bx + $bw, 1) ?>"
+                                        y="88"
+                                        text-anchor="middle"
+                                        font-size="8.5"
+                                        fill="var(--ink-muted)"
+                                        font-family="IBM Plex Mono, monospace"
+                                    >
+                                        <?= date('d', strtotime($dr['day'])) ?>
+                                    </text>
                                 <?php endforeach; ?>
                             </svg>
                             <div class="pop-row">
@@ -486,7 +608,16 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                        data-cnt="<?= (int)$dRow['confirmed_cnt'] ?>/<?= (int)$dRow['cancelled_cnt'] ?>">
                                         <rect x="<?= round($gx, 1) ?>" y="<?= 88 - max(2, $confH) ?>" width="<?= round($barW, 1) ?>" height="<?= max(2, $confH) ?>" rx="3" fill="var(--accent)" />
                                         <rect x="<?= round($gx + $barW + 2, 1) ?>" y="<?= 88 - max(2, $cancH) ?>" width="<?= round($barW, 1) ?>" height="<?= max(2, $cancH) ?>" rx="3" fill="var(--danger)" opacity="0.85" />
-                                        <text x="<?= round($gx + $barW, 1) ?>" y="104" text-anchor="middle" font-size="9.5" fill="var(--ink-muted)" font-family="IBM Plex Mono, monospace"><?= date('d/m', strtotime($dRow['day'])) ?></text>
+                                        <text
+                                            x="<?= round($gx + $barW, 1) ?>"
+                                            y="104"
+                                            text-anchor="middle"
+                                            font-size="9.5"
+                                            fill="var(--ink-muted)"
+                                            font-family="IBM Plex Mono, monospace"
+                                        >
+                                            <?= date('d/m', strtotime($dRow['day'])) ?>
+                                        </text>
                                     </g>
                                 <?php endforeach; ?>
                             </svg>

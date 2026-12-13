@@ -106,6 +106,8 @@ try {
         '05_m2_seats_for_existing_trains.sql',
         '03_m4_extra.sql',
         '06_m1_demo_accounts.sql',
+        '08_m6_admin_login_attempts.sql',
+        '09_m5_profile_fields.sql',
         'enquiries.sql'
     ] as $sqlFile) {
         $runSqlFile($pdo, $databaseDir . $sqlFile);

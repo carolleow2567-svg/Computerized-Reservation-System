@@ -2,65 +2,103 @@
 
 class Passenger
 {
-    private $pdo;
+    private PDO $pdo;
 
-    public function __construct($pdo)
+    public function __construct(PDO $pdo)
     {
         $this->pdo = $pdo;
     }
 
-    // Find a passenger from the shared users table.
-    public function findById($id)
+    /**
+     * Retrieve the authenticated passenger's account information.
+     */
+    public function findById(int $id): array|false
     {
-        $sql = "SELECT
-                    user_id AS id,
-                    full_name AS fullname,
-                    email,
-                    phone_number AS phone,
-                    role,
-                    created_at
-                FROM users
-                WHERE user_id = :id
-                  AND role = 'passenger'
-                LIMIT 1";
+        $sql = "
+            SELECT
+                u.user_id AS id,
+                u.full_name AS fullname,
+                u.email,
+                u.phone_number AS phone,
+                u.home_station_id,
+                u.role,
+                u.created_at,
+                s.station_name AS home_station
+            FROM users u
+            LEFT JOIN stations s
+                ON s.station_id = u.home_station_id
+            WHERE u.user_id = :id
+              AND u.role = 'passenger'
+            LIMIT 1
+        ";
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute(['id' => $id]);
 
-        return $stmt->fetch();
+        return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    // Update only the authenticated passenger's profile fields.
-    public function updateProfile($id, $fullname, $email, $phone)
-    {
-        $sql = "UPDATE users
-                SET full_name = :fullname,
-                    email = :email,
-                    phone_number = :phone
-                WHERE user_id = :id
-                  AND role = 'passenger'";
-
-        $stmt = $this->pdo->prepare($sql);
-
-        return $stmt->execute([
+    /**
+     * Update the passenger's editable profile fields.
+     */
+    public function updateProfile(
+        int $id,
+        string $fullname,
+        string $email,
+        string $phone,
+        ?int $homeStationId = null
+    ): bool {
+        $parameters = [
             'fullname' => $fullname,
             'email' => $email,
             'phone' => $phone,
-            'id' => $id
-        ]);
+            'id' => $id,
+        ];
+
+        $homeStationUpdate = '';
+
+        if ($homeStationId !== null) {
+            $homeStationUpdate = ', home_station_id = :home_station_id';
+            $parameters['home_station_id'] = $homeStationId > 0
+                ? $homeStationId
+                : null;
+        }
+
+        $sql = "
+            UPDATE users
+            SET
+                full_name = :fullname,
+                email = :email,
+                phone_number = :phone
+                {$homeStationUpdate}
+            WHERE user_id = :id
+              AND role = 'passenger'
+        ";
+
+        $stmt = $this->pdo->prepare($sql);
+
+        return $stmt->execute($parameters);
     }
 
-    // Verify the current password before replacing its stored hash.
-    public function changePassword($id, $currentPassword, $newPassword)
-    {
+    /**
+     * Verify the current password before replacing its stored hash.
+     */
+    public function changePassword(
+        int $id,
+        string $currentPassword,
+        string $newPassword
+    ): bool {
         $stmt = $this->pdo->prepare(
-            "SELECT password
-             FROM users
-             WHERE user_id = :id
-               AND role = 'passenger'
-             LIMIT 1"
+            "
+                SELECT password
+                FROM users
+                WHERE user_id = :id
+                  AND role = 'passenger'
+                LIMIT 1
+            "
         );
         $stmt->execute(['id' => $id]);
+
         $storedHash = $stmt->fetchColumn();
 
         if (!$storedHash || !password_verify($currentPassword, $storedHash)) {
@@ -70,15 +108,17 @@ class Passenger
         $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
 
         $update = $this->pdo->prepare(
-            "UPDATE users
-             SET password = :password
-             WHERE user_id = :id
-               AND role = 'passenger'"
+            "
+                UPDATE users
+                SET password = :password
+                WHERE user_id = :id
+                  AND role = 'passenger'
+            "
         );
 
         return $update->execute([
             'password' => $newHash,
-            'id' => $id
+            'id' => $id,
         ]);
     }
 }
