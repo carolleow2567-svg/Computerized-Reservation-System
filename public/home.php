@@ -57,7 +57,8 @@ $hours = static function (?int $minutes): string {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Passenger Home - RailMY CRS</title>
     <link rel="stylesheet" href="assets/css/passenger-nav.css?v=20261213-2">
-    <link rel="stylesheet" href="assets/css/home.css?v=20261213-2">
+    <link rel="stylesheet" href="assets/css/home.css?v=20261213-3">
+    <link rel="stylesheet" href="assets/css/train-search-form.css?v=20261213-1">
 </head>
 
 <body>
@@ -108,7 +109,7 @@ $hours = static function (?int $minutes): string {
                         <button type="button" data-step="1" aria-label="More passengers">+</button>
                     </div>
                 </div>
-                <button type="submit" class="hm-btn hm-btn-gold">Search trains</button>
+                <button type="submit" class="hm-btn hm-btn-gold rail-search-submit">Search trains</button>
             </form>
         </section>
 
