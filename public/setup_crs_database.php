@@ -232,7 +232,7 @@ try {
     }
 
     // 4. Run M2/M8 seat tables & demo data safely
-    foreach (['03_m2_seat_tables.sql', '04_m2_demo_data.sql', '05_m2_seats_for_existing_trains.sql', '03_m4_extra.sql', '06_m1_demo_accounts.sql', 'enquiries.sql'] as $sqlFile) {
+    foreach (['03_m2_seat_tables.sql', '04_m2_demo_data.sql', '05_m2_seats_for_existing_trains.sql', '03_m4_extra.sql', '07_m1_users_ic.sql', '06_m1_demo_accounts.sql', 'enquiries.sql'] as $sqlFile) {
         runSqlFileIfExists($pdo, __DIR__ . '/../database/' . $sqlFile, $warnings);
     }
 

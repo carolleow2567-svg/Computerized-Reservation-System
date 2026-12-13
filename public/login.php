@@ -87,9 +87,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Passenger Login - CRS</title>
-
+    <title>Passenger Sign In - RailMY CRS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap">
     <link rel="stylesheet" href="assets/css/auth.css">
 </head>
 
@@ -97,103 +97,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="login-layout">
 
-        <!-- LEFT PANEL -->
         <section class="login-left">
-
             <h1>CRS<span>.</span></h1>
-
             <h2>Welcome to Computerized Reservation System</h2>
-
-            <p>
-                Your journey starts here.
-                Log in to manage your train reservations
-                and travel information.
-            </p>
-
+            <p>Your journey starts here. Sign in to manage your train reservations and travel information.</p>
         </section>
 
-        <!-- RIGHT PANEL -->
         <section class="login-right">
-
             <div class="login-card">
 
-                <h2>Passenger Login</h2>
-
-                <p>
-                    Please enter your account details to continue.
-                </p>
+                <h2>Welcome back</h2>
+                <p class="auth-lead">Sign in to manage your bookings and e-tickets. Fields marked <span class="req">*</span> are required.</p>
 
                 <?php if ($error !== ''): ?>
-                    <p class="login-error" role="alert">
-                        <?= e($error) ?>
-                    </p>
+                    <p class="login-error" role="alert"><?= e($error) ?></p>
                 <?php endif; ?>
 
                 <?php if (isset($_GET['registered'])): ?>
-                    <p class="login-success" role="status">Account created. You can now log in.</p>
-                <?php endif; ?>
-
-                <?php if ($showDemoAccount): ?>
-                    <div class="demo-box">
-                        <strong>Demo account</strong>
-                        <span>Email: <code id="demoEmail"><?= e($demoEmail) ?></code></span>
-                        <span>Password: <code id="demoPassword"><?= e($demoPassword) ?></code></span>
-                        <button type="button" class="demo-fill" id="demoFill">
-                            Fill demo details
-                        </button>
-                    </div>
+                    <p class="login-success" role="status">Account created. You can now sign in.</p>
                 <?php endif; ?>
 
                 <form method="POST" action="login.php">
+                    <input type="hidden" name="csrf_token" value="<?= e($_SESSION['csrf_token']) ?>">
 
-                    <input type="hidden" name="csrf_token"
-                           value="<?= e($_SESSION['csrf_token']) ?>">
+                    <div class="auth-field">
+                        <label for="email">Email address <span class="req">*</span></label>
+                        <input type="email" id="email" name="email" placeholder="you@email.com"
+                               value="<?= e($email) ?>" autocomplete="username" required>
+                    </div>
 
-                    <label for="email">Email Address</label>
+                    <div class="auth-field">
+                        <label for="password">Password <span class="req">*</span></label>
+                        <div class="pw-wrap">
+                            <input type="password" id="password" name="password" placeholder="Min. 6 characters"
+                                   autocomplete="current-password" required>
+                            <button type="button" class="pw-toggle" data-target="password" aria-pressed="false">Show</button>
+                        </div>
+                    </div>
 
-                    <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        placeholder="Enter your email"
-                        value="<?= e($email) ?>"
-                        autocomplete="username"
-                        required
-                    >
+                    <div class="auth-row">
+                        <label class="auth-check"><input type="checkbox" id="remember"> Remember me</label>
+                        <a class="strong" href="help-contact.php">Forgot password?</a>
+                    </div>
 
-                    <label for="password">Password</label>
+                    <button type="submit" class="btn-auth">Sign in</button>
 
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        placeholder="Enter your password"
-                        autocomplete="current-password"
-                        required
-                    >
-
-                    <button type="submit">Login</button>
-
+                    <?php if ($showDemoAccount): ?>
+                        <button type="button" class="btn-auth-outline" id="demoFill"
+                                data-email="<?= e($demoEmail) ?>" data-password="<?= e($demoPassword) ?>">Use demo account</button>
+                        <p class="auth-demo-note">Demo: <?= e($demoEmail) ?> / <?= e($demoPassword) ?></p>
+                    <?php endif; ?>
                 </form>
 
-                <p class="auth-switch">New here? <a href="register.php">Create an account</a></p>
+                <p class="auth-switch">Don't have an account? <a class="strong" href="register.php">Create an account</a></p>
+
+                <p class="auth-foot">Staff? <a href="admin-login.php">Administrator sign-in</a> is a separate portal.</p>
 
             </div>
-
         </section>
 
     </div>
 
-    <?php if ($showDemoAccount): ?>
-    <script>
-        document.getElementById('demoFill').addEventListener('click', function () {
-            document.getElementById('email').value =
-                document.getElementById('demoEmail').textContent;
-            document.getElementById('password').value =
-                document.getElementById('demoPassword').textContent;
-        });
-    </script>
-    <?php endif; ?>
-
+    <script src="assets/js/auth.js"></script>
 </body>
 </html>
