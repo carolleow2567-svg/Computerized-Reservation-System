@@ -120,9 +120,7 @@ if (!$printMode) {
             body { background: #fff; padding: 0; }
             .ticket { box-shadow: none; }
         }
-    </style>
-    <link rel="stylesheet" href="assets/css/railmy-buttons.css?v=20261213-1">
-</head>
+    </style></head>
 <body>
 
 <?php if ($printMode): ?>
