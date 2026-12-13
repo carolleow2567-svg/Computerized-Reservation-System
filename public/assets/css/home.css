@@ -60,13 +60,14 @@ body:has(.pn-bar) .hm-main { padding-top: 0; }
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, filter .18s ease;
 }
 .hm-btn-gold { background: var(--railmy-gold); color: var(--railmy-navy); padding: 0 26px; }
-.hm-btn-gold:hover { background: var(--railmy-gold-2); }
+.hm-btn-gold:hover { background: var(--railmy-gold-2); border-color: var(--railmy-gold-2); filter: brightness(.96); }
 .hm-btn-navy { background: var(--railmy-navy); color: #fff; }
-.hm-btn-navy:hover { background: var(--railmy-navy-2); }
+.hm-btn-navy:hover { background: var(--railmy-navy-2); border-color: var(--railmy-navy-2); filter: brightness(.90); }
 .hm-btn-outline { border-color: #8FA3BF; background: #fff; color: var(--railmy-navy); }
-.hm-btn-outline:hover { background: #F4F8FD; }
+.hm-btn-outline:hover { background: #E6F0FB; border-color: #8FA3BF; }
 .hm-btn-sm { min-height: 34px; padding: 0 16px; }
 
 .hm-section { margin-top: 26px; }
