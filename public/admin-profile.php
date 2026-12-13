@@ -338,7 +338,15 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 17l-2 4M16 17l2 4M8 15h.01M16 15h.01"/></svg>
                             </button>
                             <button type="button" class="icon-pick-btn" data-avatar="terminal" title="Ops Terminal">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <polyline points="4 17 10 11 4 5"/>
+                                    <line x1="12" y1="19" x2="20" y2="19"/>
+                                </svg>
                             </button>
                             <button type="button" class="icon-pick-btn" data-avatar="initials" title="Initials Monogram">
                                 <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;"><?= esc($initials) ?></span>
