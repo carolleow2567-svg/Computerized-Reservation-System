@@ -310,10 +310,29 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                         <label>Avatar Icon Style</label>
                         <div class="picker-grid" id="avatarPicker">
                             <button type="button" class="icon-pick-btn active" data-avatar="user" title="Classic User">
-                                <svg viewBox="0 0 100 100"><circle cx="50" cy="27.5" r="19" fill="currentColor"/><path d="M 32 54 Q 50 66 68 54 C 79 54 90 61 90 74 L 90 83 C 90 92 83 96 73 96 L 27 96 C 17 96 10 92 10 83 L 10 74 C 10 61 21 54 32 54 Z" fill="currentColor"/></svg>
+                                <svg viewBox="0 0 100 100">
+                                    <circle
+                                        cx="50"
+                                        cy="27.5"
+                                        r="19"
+                                        fill="currentColor"
+                                    />
+                                    <path
+                                        d="M 32 54 Q 50 66 68 54 C 79 54 90 61 90 74 L 90 83 C 90 92 83 96 73 96 L 27 96 C 17 96 10 92 10 83 L 10 74 C 10 61 21 54 32 54 Z"
+                                        fill="currentColor"
+                                    />
+                                </svg>
                             </button>
                             <button type="button" class="icon-pick-btn" data-avatar="shield" title="Security Shield">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
+                                    <path d="m9 12 2 2 4-4"/>
+                                </svg>
                             </button>
                             <button type="button" class="icon-pick-btn" data-avatar="train" title="Rail Emblem">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 17l-2 4M16 17l2 4M8 15h.01M16 15h.01"/></svg>
@@ -454,9 +473,33 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
                 <section id="tab-workspace" class="panel tab-pane">
                     <div class="section-head"><h2>Workspace Defaults</h2><p>Choose the default number of recent bookings displayed on the dashboard.</p></div>
                     <div class="field"><label>Default Recent Bookings Shown</label><div class="picker-grid" id="defaultRowsPicker">
-                        <button type="button" class="chip-btn" data-rows="5">5 rows</button><button type="button" class="chip-btn" data-rows="10">10 rows</button><button type="button" class="chip-btn" data-rows="15">15 rows</button>
+                        <button type="button" class="chip-btn" data-rows="5">
+                            5 rows
+                        </button>
+                        <button type="button" class="chip-btn" data-rows="10">
+                            10 rows
+                        </button>
+                        <button type="button" class="chip-btn" data-rows="15">
+                            15 rows
+                        </button>
                     </div></div>
-                    <div style="padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;align-items:center;"><button type="button" id="resetAllPrefsBtn" class="chip-btn">Reset Profile Preferences</button></div>
+                    <div
+                        style="
+                            padding-top: 12px;
+                            border-top: 1px solid var(--border);
+                            display: flex;
+                            justify-content: flex-end;
+                            align-items: center;
+                        "
+                    >
+                        <button
+                            type="button"
+                            id="resetAllPrefsBtn"
+                            class="chip-btn"
+                        >
+                            Reset Profile Preferences
+                        </button>
+                    </div>
                 </section>
             </div>
         </div>
@@ -491,10 +534,53 @@ require __DIR__ . '/../app/views/partials/admin_start.php';
 
     // 4. Identity & Avatar Customizer
     const avatarSvgs = {
-        user: '<svg viewBox="0 0 100 100"><circle cx="50" cy="27.5" r="19" fill="var(--ink)"/><path d="M 32 54 Q 50 66 68 54 C 79 54 90 61 90 74 L 90 83 C 90 92 83 96 73 96 L 27 96 C 17 96 10 92 10 83 L 10 74 C 10 61 21 54 32 54 Z" fill="var(--ink)"/></svg>',
-        shield: '<svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>',
-        train: '<svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2"><rect x="4" y="3" width="16" height="14" rx="3"/><path d="M4 11h16M8 17l-2 4M16 17l2 4M8 15h.01M16 15h.01"/></svg>',
-        terminal: '<svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>',
+        user: `
+            <svg viewBox="0 0 100 100">
+                <circle
+                    cx="50"
+                    cy="27.5"
+                    r="19"
+                    fill="var(--ink)"
+                />
+                <path
+                    d="M 32 54 Q 50 66 68 54 C 79 54 90 61 90 74 L 90 83 C 90 92 83 96 73 96 L 27 96 C 17 96 10 92 10 83 L 10 74 C 10 61 21 54 32 54 Z"
+                    fill="var(--ink)"
+                />
+            </svg>
+        `,
+        shield: `
+            <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="var(--ink)"
+                stroke-width="2"
+            >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
+                <path d="m9 12 2 2 4-4"/>
+            </svg>
+        `,
+        train: `
+            <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="var(--ink)"
+                stroke-width="2"
+            >
+                <rect x="4" y="3" width="16" height="14" rx="3"/>
+                <path d="M4 11h16M8 17l-2 4M16 17l-2-4M8 15h.01M16 15h.01"/>
+            </svg>
+        `,
+        terminal: `
+            <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="var(--ink)"
+                stroke-width="2"
+            >
+                <polyline points="4 17 10 11 4 5"/>
+                <line x1="12" y1="19" x2="20" y2="19"/>
+            </svg>
+        `,
         initials: '<span class="id-initials-text"><?= esc($initials) ?></span>'
     };
 
