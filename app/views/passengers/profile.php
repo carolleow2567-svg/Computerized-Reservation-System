@@ -66,8 +66,8 @@ unset($_SESSION['success'], $_SESSION['error']);
         rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap"
     >
-    <link rel="stylesheet" href="assets/css/passenger-nav.css">
-    <link rel="stylesheet" href="assets/css/m5-profile.css">
+    <link rel="stylesheet" href="assets/css/passenger-nav.css?v=20261213-2">
+    <link rel="stylesheet" href="assets/css/m5-profile.css?v=20261213-2">
 </head>
 <body class="m5-profile-body">
 <?php
