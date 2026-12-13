@@ -216,9 +216,9 @@ class PassengerCheckout
                 );
                 $seatInsert = $this->db->prepare(
                     'INSERT INTO booking_seats
-                        (booking_id, passenger_id, class_id, seat_id, coach_number, seat_number, class_name)
+                        (booking_id, passenger_id, class_id, inventory_seat_id, coach_number, seat_number, class_name)
                      VALUES
-                        (:booking_id, :passenger_id, :class_id, :seat_id, :coach, :seat, :class_name)'
+                        (:booking_id, :passenger_id, :class_id, :inventory_seat_id, :coach, :seat, :class_name)'
                 );
 
                 foreach ($passengers as $index => $passenger) {
@@ -236,7 +236,7 @@ class PassengerCheckout
                         'booking_id' => $bookingId,
                         'passenger_id' => $passengerId,
                         'class_id' => (int) $classId,
-                        'seat_id' => (int) $seat['seat_id'],
+                        'inventory_seat_id' => (int) $seat['seat_id'],
                         'coach' => $seat['coach_code'],
                         'seat' => $seat['seat_number'],
                         'class_name' => (string) $draft['class'],
